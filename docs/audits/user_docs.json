@@ -1,7 +1,7 @@
 [
   {
     "path": "docs/source/api/index.rst",
-    "source_sha256": "4d4c18b8ba4163f105b47877e39cd8fef1e7fae5974812c513aee4477984e1a2",
+    "source_sha256": "46f1fddceb0477be99413af633a695bcc9a204d76221c30c1e65ddeb11482987",
     "audience": [
       "Python integrators",
       "application developers"
@@ -11,41 +11,80 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81",
+        "role": "Reuses the closed configuration declaration comparison: current PipelineConfig, GlobalPipelineConfig, ProcessingConfig and generated lazy configuration locations, and ownership of nested processing controls. No new whole-module behavior or default-field table is inferred."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
-        "role": "Declares FunctionStep and its callable, chain, and dictionary composition forms.",
-        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
-        "role": "Owns execution orchestration, worker submission, progress handling, and cleanup of compiled bundles.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
-        "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4",
+        "role": "Reuses the closed FunctionStep/callable-pattern declaration and constructor comparison for callable, tuple, chain and dictionary forms; the example retains processing_config as its owner, not flattened constructor controls."
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Declares ProgressExecutionContext and typed progress queue contracts passed to execute_compiled_bundle.",
-        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90",
+        "role": "Reads the14-line MemoryType declaration and checks the actual registered NUMPY member/value with the read-only matched interpreter. This is an enum/declaration carrier probe, not an array or scientific computation."
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/decorators.py",
+        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323",
+        "role": "Reads the complete37-line memory_types implementation: two required input/output role arguments, enum conversion and metadata writes on the returned callable."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
+        "sha256": "c8a560dcfffd44e323050d4bb217a85645da1169a64cec44bd8c2de9c3ce879f",
+        "role": "Reads the complete51-line callable-metadata wrapper,61-line image-payload boundary and one-line memory_types binding. The API example declares both roles explicitly; no claim of a complete unrelated decorator-module review is made."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/funcstep_contract_validator.py",
+        "sha256": "b5b3c4a40f9c504c40d401372ba1930070bd67bce37e989ac5e31e21ead534ae",
+        "role": "Reads the complete18-line _validate_callable_memory_contract helper requiring both memory roles and the declared execution-memory contract. Reuses the prior closed callable-lowering scope, not every validator path."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf",
+        "role": "Complete bounded methods: constructor39 lines, initialize74, get_effective_config21, compile_pipelines19, run_in_process16 and execute_compiled_bundle34. Saved ObjectState resolution, compile delegation, logged progress creation and explicit lower-level arguments support the application-scoped sketch. Other worker/cleanup implementations are not newly claimed."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438",
+        "role": "Reuses the closed core-model positive CompiledExecutionBundle declaration/assembly comparison; verifies its actual array_pipeline import location and typed compile/execute boundary. No new frozen-state or runtime-success claim is added."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/progress/types.py",
+        "sha256": "fb8f831e7442b4f329ff085644d2153fbc15a831505d733a761ec87f9bae0d28",
+        "role": "Reads the complete five-line LoggedProgressQueue implementation and the ProgressExecutionContext declaration/fields. These are ArrayPipe progress owners, not arraybridge.types. The API sketch delegates their construction to run_in_process instead of inventing raw queue/identity wiring."
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/global_config.py",
+        "sha256": "a1c922216f60aefcf111d7babf0aa45600ef8e6d5a62a109d69cffa34e7d848c",
+        "role": "Reads the complete20-line set_global_config boundary and reuses the closed active ObjectState-context comparison. The revised sketch assumes initialized application/global state instead of resetting a live global configuration."
+      },
+      {
+        "path": "openhcs/__init__.py",
+        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79",
+        "role": "Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e",
+        "role": "Reuses the closed Microscopy axis declaration/role comparison for the Site member used by ProcessingConfig. No new source-data discovery or execution result is implied."
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "role": "Owns the supported CellProfiler pipeline import boundary demonstrated by this API orientation.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef",
+        "role": "Reads the complete16-line public importer and reuses the closed25-group pipeline/module-lowering comparison, including enabled-module validation and rejection of interactive-only modules. It returns ordinary FunctionStep declarations plus PipelineConfig, not a runtime sidecar."
       }
     ],
     "findings": [
-      "API reference used stale config/compiled_execution import paths, tuple-typed ProcessingConfig.variable_components, legacy global-config/progress/execution names instead of set_global_config, ProgressExecutionContext, and execute_compiled_bundle."
+      "Complete current-page source/prose comparison: corrected the nonexistent execution.compiled_execution import, added both required callable memory roles, and replaced manual multiprocessing queue/hand-made progress identity wiring with the declared in-process driver.",
+      "The example is explicitly application-scoped with configured sources/global state; the compile-only and compile-plus-execute calls are alternatives. Current import locations do not promise cross-version stability; global defaults are scoped to the active ObjectState context.",
+      "Retained source comparisons are reused only at unchanged declaration/body scopes. New file digests bind those named scopes, not entire unread implementations or installed/scientific acceptance."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified imports, ProcessingConfig validation, PipelineOrchestrator methods, ProgressExecutionContext, and CellProfiler importer against current owners; fixed stale config/compiled_execution import paths, list-typed variable_components, set_global_config, ProgressExecutionContext, and execute_compiled_bundle."
+      "Source/prose comparison on OpenHCS cba40f5d, ArrayPipe eab09b57/0.50.10 and python-introspect e988827c/0.4.8. Complete API prose and stated declaration/body ranges read; actual memory enum member probed without processing data.",
+      "Exact original reads and retained/new scope limits are in /home/ts/wt/pi-openhcs1-verification/active/api-index-comparison-in-progress.json, api-next-*, api-owner-*, getting-api-* and api-resume-*; source-reference/Python-block checks are recorded separately.",
+      "This is source/API orientation qualification, not Sphinx cross-reference resolution, a standalone working installation, pipeline execution, scientific equivalence, or release acceptance."
     ]
   },
   {
@@ -389,8 +428,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares the benchmark console entrypoint, benchmark capability-extension entrypoint and package-discovery inclusion. Current metadata read; exactc4 wheel presence independently inspected without installation or command execution.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "role": "Declares the benchmark console entrypoint, benchmark capability-extension entrypoint and package-discovery inclusion. The complete research-impact page was compared again for the cba/eab/e988 join: only the two runtime dependency floors changed in this manifest; those entrypoints and inclusion declarations did not. The earlier exactc4 wheel inspection remains historical, not a new installed or scientific result.",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -1128,8 +1167,8 @@
       },
       {
         "path": "pyproject.toml",
-        "role": "Declares distributions, console and extension entrypoints and package/build inclusion, not final published-install qualification.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "role": "Declares distributions, console and extension entrypoints and package/build inclusion. The complete core-model page was compared again for the cba/eab/e988 join: the ArrayPipe0.50.10 and python-introspect0.4.8 floor changes leave its package ownership and declaration boundaries unchanged. This is a bounded manifest/source join, not final published-install or scientific qualification.",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2102,8 +2141,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares distributions, console and extension entrypoints and package/build inclusion, not final published-install qualification.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "role": "Declares distributions, console and extension entrypoints and package/build inclusion. The complete module-ownership page was compared again for the cba/eab/e988 join: only the ArrayPipe and python-introspect runtime floors changed; package names, entrypoints and inclusion remain the same. No new installed or release acceptance is inferred.",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
       },
       {
         "path": "openhcs/__init__.py",
@@ -3420,12 +3459,8 @@
       },
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
-        "symbols": [
-          "declared_enum_type",
-          "enum_input_values"
-        ],
-        "role": "Derives accepted enum/registered-choice input strings from their declared annotation owner.",
-        "sha256": "dceabdebe35712a8f6a258a1727372d5325f6158370e022d4e4a9dc3ed78022c"
+        "role": "Retains the reviewed declared_enum_type and enum_input_values bodies deriving accepted strings from enum/registered-choice owners. The e988 join additionally reads the native/backported TypeAliasType guard and complete unwrap_type_alias body, including the actual0.4.7-to-0.4.8 delta. The complete configuration guide was compared again; its field-help and declaration claims remain unchanged. The file digest binds this bounded source scope, not a whole-module implementation or new UI execution.",
+        "sha256": "32b692707164c1c3cc7ae6a68c257aadaa2e36b0e1cec571aa0393e997344bb6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/object_state_field_help_service.py",
@@ -3734,40 +3769,25 @@
   },
   {
     "path": "docs/source/guide_for_biologists/installation_and_setup.rst",
-    "source_sha256": "12516b7e28b02f223b15977b23d94b2396af6a32cb47fc9bc84e0396505aaedb",
+    "source_sha256": "103290faa70ec24090267c0b0b90cf5cc93b218396070e5ce0145e513fb88ce2",
     "audience": [
-      "returning users following an old documentation link"
+      "readers following the installation link"
     ],
     "user_need": "Reach the single maintained installation and first-launch procedure.",
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "pyproject.toml",
-        "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
-      },
-      {
-        "path": "openhcs/cli.py",
-        "role": "Declares the installed OpenHCS command entry points and their launch routing.",
-        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
-      },
-      {
-        "path": "packaging/installers/windows/Install-OpenHCS.ps1",
-        "role": "Implements the Windows installer, short managed paths, package installation, and shortcut creation.",
-        "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
-      },
-      {
-        "path": "packaging/installers/macos/install-openhcs.sh",
-        "role": "Implements the macOS application installer, managed environment creation, package installation, and launcher setup.",
-        "sha256": "3a0f43c57c14bd7f8ceeb38464e174728f903e0ec524d980dbdb2b5f9bc11544"
+        "path": ".readthedocs.yaml",
+        "role": "Complete publication configuration selects Sphinx at docs/source/conf.py and the package's docs/dev extras. This page is only a checked pointer to the existing getting_started/getting_started.rst source, not a duplicate installer procedure or an assessment of that target's behavior. No Sphinx link-resolution result is inferred.",
+        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
       }
     ],
     "findings": [
-      "A second installation procedure would duplicate volatile package and installer facts; the compatibility page correctly redirects to the canonical task."
+      "The short page makes no package, CLI or installer claim, so its four unrelated implementation pins were removed. The getting-started target remains a separate whole-page comparison; navigation-only status is unchanged."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified redirect target ../getting_started/getting_started and confirmed updated pyproject.toml, openhcs/cli.py, and Windows/macOS installer authority files exist and match."
+      "cba/eab/e988 source join: read the complete pointer, checked its target source exists, and read the complete .readthedocs.yaml publication route. No installer, launch, Sphinx cross-reference resolution or whole-target acceptance is claimed."
     ]
   },
   {
