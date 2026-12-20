@@ -602,7 +602,7 @@
   },
   {
     "path": "docs/source/architecture/artifact_contract_system.rst",
-    "source_sha256": "674001209bde0a84206d6953c5c6ca1cc749c80b3ac7caeb5d8fa94151876173",
+    "source_sha256": "baf87ddc8c48d8fa17aac49435dce83cf34debbd98b997be6c8164097f697495",
     "audience": [
       "OpenHCS compiler maintainers",
       "callable and artifact extension authors"
@@ -611,54 +611,297 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "role": "Defines ArtifactType nominal families and RuntimeValue bindings.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/artifacts/specs.py",
-        "role": "Defines ArtifactSpec and MainFlowStackOutputSpec declarations.",
+        "role": "Selected declaration/consumer spans: MeasurementFeatureOwner, ArtifactSpec, ArtifactSpecCollection.",
         "sha256": "aa0ae330326e6eac3307eb26e067515f207c957dd23e70dc878f5ef72374c633"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
-        "role": "Defines ArtifactSpecRelation, ObjectMeasurementSubjectRelation, ObjectArtifactMemberSubjectRelation, and ObjectArtifactSubjectBinding.",
-        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/artifacts/plans.py",
-        "role": "Defines ArtifactSpecRef, ArtifactInputPlan, and ArtifactOutputPlan compiled plan structures.",
+        "role": "Selected declaration/consumer spans: ArtifactSpecRef, DeclaredRelationsFields, ArtifactPlan, ArtifactOutputPlan.",
         "sha256": "243cc9ea48ac223ada5109cfbe92d4648b5d6102d8a976b04773bcd3353b1448"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
+        "role": "Selected declaration/consumer spans: ArtifactType, NominalPayloadKind, SpecialArtifactType, NamedTypedArtifact.",
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
+        "role": "Selected declaration/consumer spans: ArtifactSpecRelation, ArtifactSidecarSourceRelation, ArtifactSourceContextSourceRelation, GroupScopeSourceMixin, ArtifactGroupScopeSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation, InputGroupLineageSourceRelation, AssembledStackGroupLineageSourceRelation.",
+        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_relations.py",
+        "role": "Selected declaration/consumer spans: ObjectArtifactSubjectBinding, InputImageArtifactSourceContextRelation, InputImageSetContextSourceRelation, InputStackBroadcastSourceRelation, MaterializationSourceIdentityRelation, ObjectMeasurementSubjectRelation, InputObjectMeasurementSourceRelation, ObjectArtifactMemberSubjectRelation.",
+        "sha256": "b296089ec2fb9f8309d83f67cb46dcea8caf1696200eb103123446be4ab06fcc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_kinds.py",
+        "role": "Selected declaration/consumer spans: MeasurementsArtifactType, ImageArtifactType, ObjectLineageArtifactType, RelationshipsArtifactType, TableArtifactType.",
+        "sha256": "b58026a1aa4c6f194abfac2284b3c10c88381d38d9a1be6d49542b901777889a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/measurements/runtime_measurements.py",
+        "role": "Selected declaration/consumer spans: MeasurementTable.",
+        "sha256": "f70a3fdbf01d34202aa53cc7bed090843be0b1264f5b74fb2d3f3abc88c38502"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/runtime/adapter.py",
+        "role": "Selected declaration/consumer spans: CellProfilerRecordedArtifactOutputPolicy.",
+        "sha256": "6325ca9efe0c0084dc56d1e3b79a74a9751822e938e90cb32481d73c240b8d8a"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Defines callable artifact input and output ABI ownership and relation validation.",
+        "role": "Selected declaration/consumer spans: CallableContract.",
         "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
-        "role": "Defines FunctionInvocationKey, InvocationArtifactInputProjectionKey, InvocationArtifactInputEdgePlan, and MainFlowInputProjection.",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "Selected declaration/consumer spans: CallableDeclaration.",
+        "sha256": "5f9f04c076d11f053804dbbecde9cd6c7cd3f3a2902f0b8fa487742fa3a1314f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
+        "role": "Selected declaration/consumer spans: AutomaticArtifactOutputMaterializationStrategy, materialization_for_artifact, artifact_producers_for_outputs, ArtifactConsumer, ArtifactGraph, extract_artifact_declarations.",
+        "sha256": "3abe74701f5467faac3159dcfb2bc2b3a1d0c1800b14dfc295044b16136b79b0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/invocation_artifacts.py",
+        "role": "Selected declaration/consumer spans: pipeline_input_artifacts, unnamed_main_flow_artifact_name, ArtifactDeclarationStepContext, InvocationContractPlan.",
+        "sha256": "50ae6460515f4e34dd1712871dfcc55280dc8b40fa5308d3232e8178eec9bae8"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/invocation_contract_providers.py",
+        "role": "Selected declaration/consumer spans: callable_contract_artifact_declarations, InvocationContractProvider, InvocationContractProviderFactory, MainFlowArtifactContractProvider, CompositeInvocationContractProvider, compile_time_parameter_names, normalize_authoring_kwargs, provider_for_pipeline.",
+        "sha256": "dbedee8c55f4f02b1dbc02729ac60cec461c839a7a0821baf9029d4f3d254ae5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/main_flow_specs.py",
+        "role": "Selected declaration/consumer spans: MainFlowStackOutputSpec, MainFlowPlaneProjectionOutputSpec, ArtifactSpecAccumulator.",
+        "sha256": "29efb3aa8a1e668e2f23c86f4672bd36f619b083f7b99f835cbf5b9b796c372f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_artifact_stage.py",
+        "role": "Selected declaration/consumer spans: PathPlannerArtifactStage.",
+        "sha256": "0e4220d0775a6a7be9d5a6e6448b6f12ea392d6104ab8ba492fca8a378a3c076"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner.py",
-        "role": "Implements artifact satisfaction and exact compiled path planning.",
+        "role": "Selected declaration/consumer spans: PathPlanner.",
         "sha256": "0a9c1bce43b38ebbe2bd1c68cf4194a244ff9f71d1fe5b93dd67c1dce91454c5"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_syntax.py",
+        "role": "Selected declaration/consumer spans: FunctionNameGroupKeyMixin, FunctionInvocationKey, InvocationArtifactInputProjectionKey.",
+        "sha256": "b9eec9c2a8d109d2f8205ca1bb85c9e45d1305f3de83e8778f8fed755fe001a0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
+        "role": "Selected declaration/consumer spans: MainFlowInputProjection, InvocationArtifactInputEdgePlan, CompiledMetadataArtifactInputEdgePlan, CompiledFunctionInvocation.",
+        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/config/input_source.py",
-        "role": "Defines the nominal InputSource family (ReadPreviousStep and ReadPipelineStart).",
+        "role": "Selected declaration/consumer spans: InputSource, ReadPreviousStep, ReadPipelineStart.",
         "sha256": "8e446af9373de935d6635616988b0bd02cad801ea880f88acc02c14b5f800c41"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "role": "Selected declaration/consumer spans: ArtifactMaterializationTargetPlan, RuntimeArtifactMaterialization, runtime_artifact_materializations, actual_materialization_records.",
+        "sha256": "9033ef24183351278cda16c4b97678cc9917c233288dcfe1256016a921b9f5e6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/core.py",
+        "role": "Selected declaration/consumer spans: prepare_materialization.",
+        "sha256": "1ce78302b25cd836bd9f77c09605c23fdb29c5b8fac28b13e6672ae93d5613b4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/contracts.py",
+        "role": "Selected declaration/consumer spans: MaterializationTargetIdentityFields, MaterializationContext, WriterSpec, MaterializationSpec.",
+        "sha256": "86ee44e9873d25b5af729822a25c100df07906d662dfd24e255144595f4de447"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/materialization_authorities.py",
+        "role": "Selected declaration/consumer spans: MaterializationBatch.",
+        "sha256": "d540f6e38772b1203797669e70c87af8a6f732227a8938ac0902733ace8a499c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/backend_saver.py",
+        "role": "Selected declaration/consumer spans: BackendSaver.",
+        "sha256": "1e5b5318b1844043d86c415793af9f602e821867accc5f36bc51d2c10b3346bb"
+      },
+      {
+        "path": "openhcs/domains/microscopy/roi/writers.py",
+        "role": "Selected declaration/consumer spans: write_spatial_graph_roi_zip, _write_roi_zip, _write_spatial_graph_roi_zip.",
+        "sha256": "c066c602650b4b0b0d86b2d35e00d8c7941ca14924aeefaf173604b37703b1a9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/roi_source_metadata.py",
+        "role": "Selected declaration/consumer spans: ROIArchiveSourceMetadata.",
+        "sha256": "ac470bb0dddb8093b3d8a36f953cb92a98aa7d3e75bc6fdd1abb59091ad61158"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/filemanager.py",
+        "role": "Selected declaration/consumer spans: FileManager.",
+        "sha256": "feed0c101e6a3df2f32d7c2c06282cccc53946b33a66e6a83e5db01ea1cce7cb"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/disk.py",
+        "role": "Selected declaration/consumer spans: DiskStorageBackend.",
+        "sha256": "584ad99f6251261e51135295d06f8348ea222fc2c4c0eeccf68d61342dd1d696"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/roi_converters.py",
+        "role": "Selected declaration/consumer spans: rois_to_napari_shapes, FijiROIConverter.",
+        "sha256": "c2b0cff93d44e4dda8fe13759ec1215fb821b22e6060b4d2fe7aec024e0ef8df"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/roi.py",
+        "role": "Selected declaration/consumer spans: roi_zip_metadata_payload, load_roi_zip_metadata, _jsonable_roi_metadata, _restore_roi_metadata, load_rois_from_zip, _napari_coordinate_payload, PolygonShape, PolylineShape.",
+        "sha256": "64a8ae1b2a99d75fff5b1bc6e43a3701572e92c63b0f3ee55b802c5c250079b5"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/napari_stream.py",
+        "role": "Selected declaration/consumer spans: NapariStreamingBackend.",
+        "sha256": "54e480443dc2691d8d564c13cbe9ced064967f69cc7aa9f032f18b5ab2a4c7da"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_layer_display_handlers.py",
+        "role": "Selected declaration/consumer spans: NapariShapeLayerPayload, NapariShapesLayerDisplayHandler, NapariShapesLayerDisplayWork.",
+        "sha256": "f4b34d8c5bd6a6a1931a4082ec2e387d4bb5ec2747a7c1a7d120aa7d467acd80"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_result_selection.py",
+        "role": "Selected declaration/consumer spans: NapariResultSelectionGroupBinding, NapariResultSelectionGroupIndex, _is_feature_sequence, layer_feature_values, declared_result_selection_group_binding, result_selection_group_index, NapariResultElementSelections.",
+        "sha256": "c6cb1527bbefea6a58895eec275228ea6f6f8a87be282ed9d9fe27aad9c693b3"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_viewer_server.py",
+        "role": "Selected declaration/consumer spans: NapariResultLayerSelection, NapariViewerServer.",
+        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_declarations.py",
+        "role": "Selected declaration/consumer spans: CellProfilerModule.",
+        "sha256": "d745572c522575b9fca5a089d1d1915a23b784e5bfe9f148a401e3e94517be98"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/compile_time_contracts.py",
+        "role": "Selected declaration/consumer spans: CellProfilerInvocationContractProvider, CellProfilerInvocationContractProviderFactory.",
+        "sha256": "d713b692b7e6ad728ffb028c3d5da264d013e1f025500d94fbaf08a3402dc151"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
+        "role": "Selected declaration/consumer spans: CellProfilerModuleCallableABI.",
+        "sha256": "c6785abff332494ef37d2725835fb54b6d24dcdfd77f754404ab5f7319907e4e"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/settings_binder.py",
+        "role": "Selected declaration/consumer spans: SettingToKeywordBinding.",
+        "sha256": "3d77ef59a1c05df73d421817f16a051ec56aafa6ababcf446d103d467f64a641"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/artifact_key_selection.py",
+        "role": "Selected declaration/consumer spans: ArtifactOutputPolicy, NativeReturnArtifactOutputPolicy, AdapterRecordedArtifactOutputPolicy, ArtifactPlanKeySelector.",
+        "sha256": "9899e185f6f4c6998a364ae5750240bfc82e807ddda73d4f1f535e4d7242c7e0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
+        "role": "Selected declaration/consumer spans: RuntimeValueStore, RuntimeStoreObservationCursor, _validate_overwrite.",
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
+        "role": "Selected declaration/consumer spans: ArtifactKey, RuntimeValue.",
+        "sha256": "77f4f39ce27b6583af1fc170d06cd4d7c60c2e46e4030c1f297f53a22b68b6a6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/projected_image_output.py",
+        "role": "Selected declaration/consumer spans: SourceProjectedImageOutput, SelectedPlaneImageOutput.",
+        "sha256": "ca7f8ebc3dd8038918bb483e15abce75394b27d7d27d2db2a8b98ae2bb553e4c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/measurements/measurement_rows_axis_projections.py",
+        "role": "Selected declaration/consumer spans: measurement_rows_with_source_provenance.",
+        "sha256": "2c8264af6e3626760b23074a1a69f10ba7c685b04ce4183ba9dda1844618fe58"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_image_provenance.py",
+        "role": "Selected declaration/consumer spans: SourceImageProvenance.",
+        "sha256": "cf4d274f576ef8701b9e6b9b7751b58f70f71b01b690541cfd986aff058fde65"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_core_executor.py",
+        "role": "Selected declaration/consumer spans: _save_artifact_value.",
+        "sha256": "e39eeb796a7d023e92ecf5a48b42353a9c48b378b9d1eee7d197dd581aea2e67"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/image_payload_artifact_ops.py",
+        "role": "Selected declaration/consumer spans: SourceContextKind, ImagePayloadArtifactKind, contextualize_projected_output_for_kind, contextualize_artifact_output_from_projector, normalize_output_from_projector, materialization_metadata.",
+        "sha256": "5d8323c268708d54e246a4ec3651ec007b07ea9a9d593be58f6e70dccd6d7735"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_projection.py",
+        "role": "Selected declaration/consumer spans: RuntimeSliceProjection.",
+        "sha256": "9027a9ee607ea94db6e68b9cb2d9d0faf06d1edcef968f708d1bb58e2e376f31"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_image_identity.py",
+        "role": "Selected declaration/consumer spans: common_source_component_metadata, source_component_metadata_consensus, SourceImageIdentity.",
+        "sha256": "a4717bd92f8aca55ca43157804d7c4663c6818055825201e2541ca487ecacb7c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization_preview.py",
+        "role": "Selected declaration/consumer spans: ArtifactMaterializationPathFields, PlannedArtifactMaterializationPath, PlannedArtifactMaterializationPreview, planned_materialization_preview, _planned_materialization_path.",
+        "sha256": "b01461e73131193107671860d6bee2ebd1a547dd9512b3fcd17267ee097d529f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_output_manifest.py",
+        "role": "Selected declaration/consumer spans: StepPlanOutputManifest, StepOutputManifestStore, step_output_manifest.",
+        "sha256": "438d15ca85fd3e52ced45f82563d837c471927a5fd569fce52a64c72b5e9213d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_execution.py",
+        "role": "Selected declaration/consumer spans: FunctionStepExecutor.",
+        "sha256": "297e566acd48c8d0a1b038a3ff8cae21eb6e57251872c84c608f722f30f85246"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/pattern_discovery.py",
+        "role": "Selected declaration/consumer spans: PatternDiscoveryEngine.",
+        "sha256": "2f55ba8fb98e5fa2cfbe33b3f2e0a7043c883375a9bbba0d9e20286898604bb1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Selected declaration/consumer spans: StepMaterializationConfig.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/multi_template_matching_ops.py",
+        "role": "Selected declaration/consumer spans: _TEMPLATE_MATCH_OUTPUTS.",
+        "sha256": "6e93e78195c87cdf99c643043e720e83d740cbfb29a218ea8f752abf5e4b1080"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/skan_axon_analysis.py",
+        "role": "Selected declaration/consumer spans: SKELETON_VISUALIZATIONS_OUTPUT, skan_axon_skeletonize_and_analyze.",
+        "sha256": "84afb1d6997f7181ba04532d551b77a68eebc90c5ff1db87b15a12983efcfd98"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/multi_template_matching.py",
+        "role": "Selected declaration/consumer spans: multi_template_crop.",
+        "sha256": "1a22138c4fef5bf317d8337ca871f8377bb51590df1c7f4f8c48d0d3e233b293"
       }
     ],
     "findings": [
       "Referenced deleted PIPELINE_START enum value instead of the nominal ReadPipelineStart InputSource class.",
       "Referenced deleted InvocationArtifactInputEdgePlan.consumes_main_flow boolean instead of main_flow_projection: MainFlowInputProjection | None and unstored storage_plan=None semantics.",
-      "Authority paths pointed to moved modules (openhcs/core/artifacts.py and openhcs/core/callable_contract.py)."
+      "Authority paths pointed to moved modules (openhcs/core/artifacts.py and openhcs/core/callable_contract.py).",
+      "Moved shared module owners were still attributed to their former umbrella modules.",
+      "Source provenance/history/preview prose promised stronger validation or retention than the actual APIs.",
+      "Named implicit-main-flow regression source is absent from current OpenHCS and selected ArrayPipe checkout."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Checked all artifact, relation, invocation-edge, and runtime symbols against openhcs/core/artifacts/*, openhcs/core/callable/*, openhcs/constants/input_source.py, and tests/unit/test_implicit_main_flow_compilation.py; updated ReadPipelineStart and main_flow_projection claims and resolved moved authority paths."
+      "2026-12-20 source comparison: complete page mapped to retained byte-identical declaration/consumer spans, read Napari context delta and actual uncovered runtime/provenance/naming/preview/manifest/native-declaration owners. Exact private comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-complete-source-comparison-b8320e2b6.json. Source-only; filesystem lookup disproves the named regression path. No Sphinx cross-reference resolution, test/scientific/runtime or release result."
     ]
   },
   {

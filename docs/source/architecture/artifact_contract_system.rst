@@ -12,7 +12,7 @@ Declarations
 ------------
 
 ``ArtifactType``
-  A nominal semantic family. The registered core families are special
+  A nominal semantic family. Core declarations include special
   side-channel values, images, object labels, measurements, object lineage and
   relationships, tables, spatial grids, spatial graphs, and metadata. An
   external resource path is a typed setting/source binding, not an artifact
@@ -96,27 +96,39 @@ vocabulary.
 Measurement source provenance
 -----------------------------
 
-Measurement rows retain the exact biological coordinates of the runtime planes
-they represent. ``SourceImageProvenance`` is the authority for source image
-names and declared axis values such as well, site, channel, z-index, and
-timepoint. A row carrying the canonical ``slice_index`` receives the matching
-plane coordinates. A row without a slice axis receives only coordinates common
-to the whole represented stack; OpenHCS does not label an aggregate row with a
-representative first plane. Producer-declared coordinate columns are retained
-only after exact consistency validation against runtime provenance.
+Measurement-row projection uses declared ``SourceImageProvenance`` for source
+image names and axis values such as well, site, channel, z-index, and timepoint.
+Empty rows or absent runtime provenance are left unchanged. A nonmissing
+canonical ``slice_index`` selects that plane's metadata, with scalar source
+metadata filling missing fields. Rows without an index use scalar context;
+when per-plane provenance exists, the helper rebuilds that context through
+``common_source_component_metadata`` rather than selecting the first plane.
 
-The same rule controls persistence names. An aggregate measurement or artifact
-uses an aggregate descriptor containing only fixed execution-scope components;
-varying site/channel values remain on rows rather than being copied into the
-filename. Compile-time previews expose a ``shared_output_stem`` plus the
-concrete candidate paths for each applicable materialisation format. They do
-not present an ROI-shaped base path as though it were also the CSV output.
+When both runtime and producer supply an axis coordinate, their string values
+must agree or projection raises. Missing runtime coordinates do not invalidate
+producer-supplied values. Source-image names have a different merge rule:
+existing nonmissing producer names are retained, while runtime provenance fills
+missing names when exactly one source image can be projected for the row.
+
+Persistence names have their own materialisation policy. Source-derived names
+and artifact-owned aggregate identities are distinct paths through
+``RuntimeArtifactMaterialization._analysis_identity``. The aggregate form uses
+the execution axis, fixed non-partition scope components, output key, and step
+position rather than a representative plane. Measurement-row coordinates remain
+separate from that descriptor.
+
+Compile-time previews expose a ``shared_output_stem`` and representative
+candidate paths for each applicable materialisation format. Runtime payload and
+source metadata can refine names and add outputs; these candidates are not a
+final file manifest. Each writer derives its own candidate paths from the base
+path, rather than presenting an ROI-shaped path as though it were also CSV.
 
 Callable ABI versus semantic artifacts
 --------------------------------------
 
-The ``special_inputs`` decorator names callable ABI slots. They do not by themselves declare artifact types, producers,
-materialisation, or runtime-store identity.
+The ``special_inputs`` decorator names callable ABI slots. They do not by
+themselves declare artifact types, producers, materialisation, or runtime-store
+identity.
 
 Semantic ownership comes from ``artifact_inputs`` and ``artifact_outputs`` on
 the callable. A CellProfiler module derives those declarations through its
@@ -161,9 +173,10 @@ axis is reduced. This is separate from the family's nominal ``StackAxis`` role;
 see :doc:`component_system_integration`. After a channel composite, an artifact
 such as tile positions belongs to the shared output; the planner keeps that
 scope ungrouped. A representative channel in the image's storage filename does
-not create a new execution group. Runtime pattern discovery uses the selected
-producer's output manifest, which excludes earlier inputs still present in the
-shared storage directory.
+not create a new execution group. For step-output dependencies, runtime pattern
+discovery uses producer manifest paths rather than every file left in a shared
+storage directory. Other input dependencies may supply source-projection paths;
+directory discovery remains the fallback when neither supplies a path set.
 
 Satisfaction and exact selection
 --------------------------------
@@ -221,13 +234,6 @@ explicit modes:
   The current payload represents multiple declared images and the invocation
   selects the image named by its artifact declaration.
 
-The end-to-end regression in
-``tests/unit/test_implicit_main_flow_compilation.py`` compiles grouped native
-``percentile_normalize`` output into a CellProfiler ``Threshold`` consumer. It
-asserts the step dependency, channels ``1``/``2``/``4`` group scope,
-``main_flow_projection is not None``, ``storage_plan is None``, and axis
-execution scope.
-
 Compiled plans
 --------------
 
@@ -240,19 +246,27 @@ the occurrence-level authority described above.
 Runtime
 -------
 
-Workers record validated ``RuntimeValue`` instances in ``RuntimeValueStore``
-under ``ArtifactKey`` and an explicit backend location. Consumers resolve typed
-queries derived from compiled input edges. Repeated producers replace the
-current binding explicitly while the observation stream retains history.
+``RuntimeValue.normalize_for_execution_scope`` normalises a value against its
+compiled output plan, checks artifact and execution identity, and validates the
+payload. ``RuntimeValueStore`` records values under ``ArtifactKey`` with an
+explicit backend location; compiled-plan validation and store insertion are
+separate APIs. Consumers resolve typed queries derived from compiled input
+edges.
+
+An explicit store replacement changes a key's current binding. Retained
+observations preserve write order, but they are not an unbounded history:
+retiring dead payloads leaves empty observation slots, and clearing the context
+empties the stream.
 
 Materialisation is a plan over an artifact declaration. It is not a side effect
 of naming a Python return value or applying ``@artifact_outputs``.
 
 When an image result selects source planes, ``SelectedPlaneImageOutput`` carries
-the resulting array and the ordered source indices. The runtime resolves this
-through ``SourceProjectedImageOutput`` before storage. Bounds, cardinality, and
-source provenance are checked together, so selecting channel 2 retains channel
-2 in output names rather than relabeling it as the first input plane.
+the resulting array and ordered source indices. The runtime resolves this
+through ``SourceProjectedImageOutput`` before storage, validating bounds and
+cardinality and attaching the selected source provenance. Materialisation reads
+that declared provenance; the first position in the selected array does not by
+itself identify the first input plane.
 
 Runtime availability versus persistence
 ----------------------------------------
