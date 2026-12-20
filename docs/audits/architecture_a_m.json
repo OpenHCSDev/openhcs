@@ -329,7 +329,7 @@
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
         "role": "Defines the executable Official30 import, execution, equivalence, and viewer evidence boundary.",
-        "sha256": "3274ce39225d21e6fa4e838323b743441541f7d4737b981133a7ddcacf4601fb"
+        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
       },
       {
         "path": "benchmark/cellprofiler_reference_exports.py",
@@ -1560,7 +1560,7 @@
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Proves persistent protocol isolation, cold native imports after handshake, and process-handle restoration on normal and exceptional exits.",
-        "sha256": "b302062de6c296de874a1f1ee7eb82e7a3a2286c51a425ec7e83d4237b620920"
+        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -1736,7 +1736,7 @@
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
         "role": "Implements the headless and non-persistent Napari acceptance routes over all manifest cases.",
-        "sha256": "3274ce39225d21e6fa4e838323b743441541f7d4737b981133a7ddcacf4601fb"
+        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
       },
       {
         "path": "benchmark/cellprofiler_reference_exports.py",
