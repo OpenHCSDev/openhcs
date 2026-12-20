@@ -149,7 +149,7 @@ class RuntimeOutputSnapshot:
             metadata = WorkspaceMetadataSubdirectories.from_path(
                 workspace_metadata_config().metadata_path(root)
             ).metadata
-            workspace = VirtualWorkspaceSourceProjection.from_workspace_metadata(
+            workspace = VirtualWorkspaceSourceProjection.from_workspace_metadata_if_available(
                 root, metadata
             )
             projections = tuple(
