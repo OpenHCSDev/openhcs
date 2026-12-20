@@ -641,8 +641,11 @@ def _install_result_selection_toolbar(
 
     qt_window = surface.dock.window()
     toolbar = QToolBar("OpenHCS ROI selection", qt_window)
-    surface.subscriptions.callback(toolbar.deleteLater)
-    surface.subscriptions.callback(toolbar.hide)
+    # Qt retires these connections if the toolbar dies before the dock.
+    surface.manager.about_to_destroy.connect(toolbar.hide)
+    surface.manager.destroyed.connect(toolbar.deleteLater)
+    surface.dock.destroyed.connect(toolbar.hide)
+    surface.dock.destroyed.connect(toolbar.deleteLater)
     toolbar.setObjectName("openhcs_roi_selection_toolbar")
     label = QLabel("Selected ROI outline:", toolbar)
     thickness = QSpinBox(toolbar)
