@@ -1831,138 +1831,249 @@
   },
   {
     "path": "docs/source/guides/testing_guide.rst",
-    "source_sha256": "7aa6bc8e58397ca03aa00e18238d4e0f2ecbefef11b6daa8191716b02b860437",
+    "source_sha256": "ed3359fa12e09152f067592f7b41c89e7f4b280e993a423d70fce48329be1fb5",
     "audience": [
       "contributors",
       "integration-test operators"
     ],
-    "user_need": "Run the appropriate local test boundary and diagnose a failure.",
+    "user_need": "Select the actual local or CI test boundary and distinguish its prerequisites, implemented assertions and retained failure evidence.",
     "diataxis": "how-to",
     "authority": [
       {
         "path": "pytest.ini",
-        "role": "Declares the repository's pytest markers, collection rules, and default test configuration.",
+        "role": "Complete local pytest collection/default-option declaration compared to the guide; collection is not installation or service readiness.",
         "sha256": "d00f34c3bddc54800f38769af84f43dc2e91497fe7a7891eb06706bb257326be"
       },
       {
         "path": "tests/pytest_integration_options.py",
-        "role": "Defines the explicit command-line gates and fixtures required to opt into external integration tests.",
+        "role": "Complete option registration and value parsing compared to the focused commands and declared parameter axes.",
         "sha256": "de36c47ead5e45020fcd6f72cf5ab20bab195962d22ab8e69cde604a324a9ab8"
       },
       {
+        "path": "tests/integration/conftest.py",
+        "role": "Complete parameter-selection/collection implementation compared to the local integration-matrix description.",
+        "sha256": "555c0f63432ee6cdf5fa36e3d6de20242f191be1de508d9c40e6ff55b03d7f7b"
+      },
+      {
+        "path": "tests/integration/helpers/fixture_utils.py",
+        "role": "Selected declaration maps and complete plate_dir fixture compared: explicit OMERO selection calls the real manager and fails on unavailable stack readiness. No claim of reviewing all helper bodies.",
+        "sha256": "a855136c7a9a700c5ff343d72a203418a25b788a82e0aa9898c07aaab29f3479"
+      },
+      {
+        "path": ".vscode/settings.json",
+        "role": "Complete editor discovery configuration adds OMERO without installing its dependencies or making a deployment available.",
+        "sha256": "3e7bf4823a1a681cc4162d6f78c91e0d36b2472ddbcda3417750c29b0023a853"
+      },
+      {
         "path": ".github/workflows/integration-tests.yml",
-        "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
+        "role": "Actual workflow triggers, event/ref concurrency, job prerequisites, matrix selectors, source/public installation, baseline script, native UI/update probes, artifact retention, failure diagnostics and wheel/viewer invocations compared. Complete native-installer job source-read evidence was transferred from exact matching peer tool outputs; no CI success is inferred.",
         "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
-        "role": "Defines the pull-request unit-subset and smoke workflows that run on pull requests with event-and-ref concurrency.",
+        "role": "Complete two-job PR workflow compared; its smoke list prevents interpreting the Integration Tests single-lane observation scope as a claim across every workflow.",
         "sha256": "87e82f6947dabc03b9ad900faf5cdb2979ee3f7a20963609679cdb8257e9c45a"
       },
       {
         "path": ".github/workflows/refactor-guardrails.yml",
-        "role": "Defines the structural-ratchet and refactor guardrail checks that run on pull requests.",
+        "role": "Complete PR/manual workflow and structural-ratchet/NRA job definitions compared to the targeted-check description.",
         "sha256": "116067a603807d89b122b92611e794e56f76b26d19657f8a2244928328dfac47"
       },
       {
-        "path": "scripts/resolve_successful_job_baseline.py",
-        "role": "Resolves the cumulative changed-Python boundary from the latest successful code-quality job on an ancestor workflow run.",
-        "sha256": "3dff0fb556489d67453c3c0dc028cc92ce42f0ae94c1e87e39e2572fdd9a13a2"
-      },
-      {
-        "path": "scripts/smoke_windows_installer_window.ps1",
-        "role": "Drives the shipping Windows installer through its real native controls, synchronizes rendered child controls before capture, and retains exact welcome, progress, completion, failure, and durable-log evidence.",
-        "sha256": "c41cb5b5b0ae935e43843fe0589911b41dbbf616917866bf6d02b98d14dd8044"
-      },
-      {
-        "path": "scripts/smoke_macos_installer_window.sh",
-        "role": "Drives the shipping macOS installer application through installation and retains exact welcome, progress, completion, and durable-log evidence.",
-        "sha256": "8111d1a357b745cba9620656f46ed1e9ace52c65c028e9bf1f46277dff7aca06"
-      },
-      {
-        "path": "scripts/macos_installer_window_probe.swift",
-        "role": "Queries one exact macOS installer window, projects its native identity and bounds, and activates the window's declared default accessibility control.",
-        "sha256": "45b22046ae4c98d697beba8a6f91fa3d72c07083b91dcec83a48811795b0552d"
-      },
-      {
         "path": ".github/workflows/docs.yml",
-        "role": "Independently validates every workflow with a pinned and checksum-verified context-aware actionlint release before building documentation.",
+        "role": "Complete Documentation workflow compared: independent scheduling, concurrency, verified actionlint binary and invocation, source validators and separate Sphinx builds. No build or link-resolution result is claimed.",
         "sha256": "5157f658617c3eab941405915236f99c009f8677da7b5816ac7e95592df7f453"
       },
       {
         "path": ".github/workflows/website-pages.yml",
-        "role": "Validates gallery generation against metadata-resolved source candidates before deploying the checked-in dependency-free website projection.",
+        "role": "Complete source-project discovery, gallery/build commands, uploaded Pages artifact and dependent artifact-only deployment compared; this job has no publication-readiness prerequisite.",
         "sha256": "0dd3237c017dcc9c98eddf161bb3f1cde0ae63814c06cc275ac52fed0d477ccf"
       },
       {
-        "path": "tests/invariants/test_ci_action_pinning.py",
-        "role": "Proves the independent workflow validator has a pinned version, checksum, and exact invocation, and rejects expression-bearing run blocks above GitHub's hosted parser ceiling.",
-        "sha256": "ef540fdc31ce7415adf55e8a6dd16f6524cc44d833e0b94c4e778a7435ba2799"
-      },
-      {
-        "path": "scripts/install_ci_candidate.py",
-        "role": "Builds the metadata-discovered first-party source wheelhouse or installs the hash-pinned public dependency projection selected by each CI evidence lane.",
-        "sha256": "840eb6612bb41758979104cab1165d7e2297011fc6ea907ab67b9112f349b3e2"
-      },
-      {
-        "path": ".github/workflows/published-release-canary.yml",
-        "role": "Runs the live installed-GUI/MCP probe against the latest published desktop dependency set and retains its screenshots on Linux, Windows, and macOS.",
-        "sha256": "01e2305be188db71235a02fd100e33ea5d4f517ac09893bf44a911a2b7d0a32b"
-      },
-      {
         "path": ".github/workflows/coverage-pages.yml",
-        "role": "Combines coverage only from instrumented jobs after the complete Integration Tests matrix succeeds.",
+        "role": "Complete successful-run selection, exact-SHA manual selection, coverage artifact/data failure paths, combination and artifact-only output compared. Coverage describes only instrumented suites, not installer/viewer behavior.",
         "sha256": "99692ab59a4ef5e7f6d6788a4ce92c81a8b4d820e967c867af1e7faa18ae8021"
       },
       {
+        "path": ".github/workflows/published-release-canary.yml",
+        "role": "Complete scheduled/manual published-package install and cross-platform GUI probe/artifact steps compared; the daily default selects the stable package rather than local source wheels.",
+        "sha256": "01e2305be188db71235a02fd100e33ea5d4f517ac09893bf44a911a2b7d0a32b"
+      },
+      {
+        "path": ".github/workflows/publish.yml",
+        "role": "Retained complete current workflow comparison and actual read-call outputs establish ordinary exact-commit release gating; explicit owner override is not presented as the ordinary path.",
+        "sha256": "255e2df86e5aabae9ffbb22921a967d683b1e96f109965b8bc14868e296f90c4"
+      },
+      {
+        "path": "scripts/release_readiness.py",
+        "role": "Retained whole-file comparison plus directly inspected gate/prove/CLI bodies establish exact-commit successful Integration and Documentation requirements. No release/network command was executed.",
+        "sha256": "633451b8bec30600167eeb5baffca0bb531749c169f52a09798a2328264476cd"
+      },
+      {
+        "path": "scripts/validate_local_release_floors.py",
+        "role": "Complete metadata discovery, local-source/floor validation, shared publication deadline and CLI exit paths compared to the readiness command and Website discovery consumer.",
+        "sha256": "f43581672d24fc5af7772c09f2299dec955845de34548c26b8785d47edef0ac8"
+      },
+      {
+        "path": "scripts/install_ci_candidate.py",
+        "role": "Complete metadata-discovered local-wheel build/install and explicit public-wheel branches compared; source construction inside a dependent job does not remove its workflow prerequisite.",
+        "sha256": "840eb6612bb41758979104cab1165d7e2297011fc6ea907ab67b9112f349b3e2"
+      },
+      {
+        "path": "scripts/resolve_successful_job_baseline.py",
+        "role": "Complete bounded workflow/job query and successful named ancestor selection compared; the baseline follows the individual job result, while that job still has a publication-readiness prerequisite.",
+        "sha256": "3dff0fb556489d67453c3c0dc028cc92ce42f0ae94c1e87e39e2572fdd9a13a2"
+      },
+      {
+        "path": "tests/invariants/test_ci_action_pinning.py",
+        "role": "Complete source inspected for the actionlint configuration assertion and repository-wide expression-bearing run-length regression. These are implemented checks, not execution evidence.",
+        "sha256": "ef540fdc31ce7415adf55e8a6dd16f6524cc44d833e0b94c4e778a7435ba2799"
+      },
+      {
+        "path": "tests/integration/test_mcp_stdio_transport.py",
+        "role": "Complete source compared: the cold-import tool selects an unloaded codec/profiler candidate after handshake, not SQLite; separate cases assert protocol isolation and normal/exceptional handle restoration. No pytest or subprocess was run.",
+        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa"
+      },
+      {
+        "path": "tests/integration/test_agent_observation_export_zmq.py",
+        "role": "Complete selected retained-source/receipt test body compared; its assertions cover retained evidence and output existence, not comparative speed or scientific equivalence. Other measured test bodies are outside this selected comparison.",
+        "sha256": "41dc0f5fbf6a63a0fa304c71f159e882f17fcc1beb2d6889079ede9f4c3ada67"
+      },
+      {
+        "path": "tests/integration/test_bioformats_imagexpress_synthetic.py",
+        "role": "Complete single source-discovery test body compared with the three fresh pytest invocations; this is not a new reader, JVM or scientific run.",
+        "sha256": "aaf7b4061a1f8fff6df6bb68bfb6d31841691ceefc2222c206d96e3da9830d05"
+      },
+      {
+        "path": "tests/integration/test_cellprofiler_official30_zmq.py",
+        "role": "Selected persistent-viewer case body compared with the exact CI node IDs: one supplied manifest case, registered viewer configs, comparison-suite call, viewer observations, lifecycle cleanup and surfaced failures. No corpus or viewer execution was performed.",
+        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
+      },
+      {
+        "path": "scripts/smoke_windows_installer_window.ps1",
+        "role": "Complete native helper read: exact child window/control selection, rendering synchronization, progress/completion log waits, welcome/progress/finished screenshot records and visible completion checks. Screenshot collection does not itself assert progress-pixel content.",
+        "sha256": "c41cb5b5b0ae935e43843fe0589911b41dbbf616917866bf6d02b98d14dd8044"
+      },
+      {
+        "path": "scripts/smoke_macos_installer_window.sh",
+        "role": "Complete helper read: launches the shipping executable, selects/captures its native window, presses its default control, waits for progress/completion log markers and retains staged screenshots/logs. It does not assert completion-control text.",
+        "sha256": "8111d1a357b745cba9620656f46ed1e9ace52c65c028e9bf1f46277dff7aca06"
+      },
+      {
+        "path": "scripts/macos_installer_window_probe.swift",
+        "role": "Complete native identity/bounds and exact enabled default accessibility-button operation compared to the macOS helper, not inferred from filenames.",
+        "sha256": "45b22046ae4c98d697beba8a6f91fa3d72c07083b91dcec83a48811795b0552d"
+      },
+      {
         "path": "scripts/smoke_installed_desktop.py",
-        "role": "Runs installed GUI readiness and screenshot evidence, launch, MCP/runtime, viewer, and packaged restart-worker acceptance outside the source checkout while deriving the outer GUI process ceiling from the probe's timing authority.",
+        "role": "Selected actual entry/caller, installed environment paths, checked process exit, restart-worker and GUI helper scopes compared; installed restart command writes its marker and GUI completion checks exit status. No claim of independently reviewing every unrelated demo/viewer helper body.",
         "sha256": "cff48c4ca0587e54e7098cedf63ccba5d911f5114985b83623dca3e8145b2a12"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
-        "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
+        "role": "Retained whole current source comparison with four actual successful read calls matched byte-for-byte: configured endpoint allocation, paint/catalogue/log boundary, live desktop MCP operation, new-window identity, PNG metadata/bytes/hash and owned cleanup. The new-window check does not prove an editor class.",
         "sha256": "56202087f80272acef40f6d66a221b56fbdf684a646e97a334ef7ffc99dcc106"
       },
       {
+        "path": "scripts/smoke_installed_mcp.py",
+        "role": "Retained whole current source comparison with three actual successful read calls matched byte-for-byte: fresh full-surface benchmark-expert checks and optional measured execution remain distinct scopes.",
+        "sha256": "c382977cebebe1278e6edb16d54a5c5f85980fdcd7b62288e24b0bd898848cb5"
+      },
+      {
+        "path": "openhcs_desktop_contract/installation.py",
+        "role": "Complete profile and contract declaration compared: source override variables and binary-only policy are projected into initial native installation contracts.",
+        "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e"
+      },
+      {
+        "path": "scripts/render_installer_contract.py",
+        "role": "Selected metadata resolver and actual render_contract consumer bind the native contract to DESKTOP_INSTALL_PROFILE rather than a test-specific binary policy.",
+        "sha256": "c39312106951ac81d65b48124de59854b26fc492f8ca47d8056dd4fbb3d64848"
+      },
+      {
+        "path": "packaging/installers/windows/Install-OpenHCS.ps1",
+        "role": "Selected contract reader and worker-install scopes consume the projected override list and binary-only argument in the real managed uv install; unrelated installer body scopes are not claimed as reviewed.",
+        "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
+      },
+      {
+        "path": "packaging/installers/macos/install-openhcs.sh",
+        "role": "Selected contract-reader and real managed-install scopes consume the same profile fields and clear inherited package-source overrides before invoking uv.",
+        "sha256": "3a0f43c57c14bd7f8ceeb38464e174728f903e0ec524d980dbdb2b5f9bc11544"
+      },
+      {
+        "path": "openhcs/desktop/update.py",
+        "role": "Complete DesktopRuntimeEnvironment class compared: actual installed-environment validation and update_plan project the same active desktop profile into the staged update.",
+        "sha256": "ffd03ff2715a81459a6038d6c16f7b6c415f1b36db079f2a08b3c0541dc9ee79"
+      },
+      {
+        "path": "openhcs_desktop_contract/update_plan.py",
+        "role": "Selected package-policy fields, staged plan validation/install command and child environment compared; update uses the serialized binary-only and source-override policy.",
+        "sha256": "30ce3d576df83c56943edcb8ebb285704da99417a3ef1f96ff884ac564acec53"
+      },
+      {
+        "path": "openhcs_desktop_contract/update_worker.py",
+        "role": "Selected actual _run_update caller and installation-stage path compared with the staged smoke invocation; replacement installation uses plan.install_command and does not mutate the old environment in place.",
+        "sha256": "4a0518a6448d25c2907f860aed8bea5597c77287f4e878e1ae91e80f982ff43b"
+      },
+      {
+        "path": "scripts/smoke_staged_desktop_update.py",
+        "role": "Complete smoke CLI compared: latest-version mode obtains the ordinary installed DesktopRuntimeEnvironment update plan and invokes the packaged worker transaction.",
+        "sha256": "c5e60c9c4b17c6cc049cbe7466bf5b38a4a88063fabb96139bc96db512449dc2"
+      },
+      {
+        "path": "pyproject.toml",
+        "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+      },
+      {
         "path": "openhcs/pyqt_gui/config.py",
-        "role": "Declares UI configuration, including logging, theming, viewer, and execution-server settings.",
+        "role": "Actual UIConfig inheritance preserves shared BaseUIConfig logging policy rather than declaring a second LoggingConfig owner.",
         "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/qt/config.py",
+        "role": "Selected complete LoggingConfig and BaseUIConfig declarations establish inherited logging defaults and the active-application XDG log-directory resolver.",
+        "sha256": "a1ef9dd6421682e94778d4d5c3d5a45ac94c624286834d617e62d803006fa1ae"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/application.py",
+        "role": "Selected Application.xdg_paths implementation supplies the application-name-owned XdgAppPaths value consumed by LoggingConfig.",
+        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "role": "Actual OpenHCS name declaration provides the openhcs directory identity used by that shared resolver.",
+        "sha256": "4e2637ce86a8334907d2e6eea27c520ba42de42f36c04ea1ba5e0ae36f7f1314"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/util/xdg_paths.py",
-        "role": "Resolves OpenHCS data, cache, state, and log locations from the platform and XDG environment.",
+        "role": "Complete XDG path implementation compared for XDG_DATA_HOME and default home-data log location; no alternate state-directory guarantee is inferred.",
         "sha256": "355b902f1531ec32d7d4e6fa9a98ee6468f78cb7068e49cc6831573e44cc6f04"
       },
       {
-        "path": "tests/integration/conftest.py",
-        "role": "Composes the integration parameter axes and parametrises collected integration cases.",
-        "sha256": "555c0f63432ee6cdf5fa36e3d6de20242f191be1de508d9c40e6ff55b03d7f7b"
-      },
-      {
-        "path": ".vscode/settings.json",
-        "role": "Adds OMERO to the VS Code integration microscope discovery arguments described by the guide.",
-        "sha256": "3e7bf4823a1a681cc4162d6f78c91e0d36b2472ddbcda3417750c29b0023a853"
-      },
-      {
         "path": "openhcs/runtime/runtime_util/omero_instance_manager.py",
-        "role": "Owns complete stack readiness and packaged-only table recovery used by explicitly selected OMERO tests.",
+        "role": "Complete manager compared: selected Compose connection defaults/constructor overrides, real gateway/table readiness, manager-started stack ownership and repository-before-table recovery including caller-supplied Compose files.",
         "sha256": "c82c88a1cb6ce579b6fa4ba6dc71fe1d48510877806f175d2ffc1d17e0f31de6"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_tables.py",
-        "role": "Owns the table-service readiness contract required before OMERO storage tests proceed.",
+        "role": "Complete selected table-service class and configured retry instance compared for declared managed-repository and table-capability readiness; column conversion helpers are outside this claim.",
         "sha256": "910aaa6bea75f40bae82df71dd414415278b1387b80c7f1bc11e8d681874451e"
       }
     ],
     "findings": [
-      "Testing guide had outdated CI workflow trigger/concurrency claims, referenced Plate Manager instead of the Datasets window name, and cited moved authority paths."
+      "Corrected two claims that source-built/candidate/native-installer jobs were publication-independent; their actual shared PyPI-readiness prerequisite remains visible. Clarified the same prerequisite on code-quality separately from its individual-job baseline selection.",
+      "Replaced obsolete _sqlite3 cold-import prose with the actual unloaded codec/profiler candidates and kept handshake, protocol isolation and restoration scopes distinct.",
+      "Limited the single installed-wheel observation/measured-wrapper lane statement to the full Integration Tests matrix; PR smoke also selects some of those operations.",
+      "Narrowed native visible-progress/completion assertions to actual log-marker waits and native screenshots, plus Windows visible completion controls; macOS captures do not assert completion-control text.",
+      "Removed the unsupported editor-class implication from the GUI new-window snapshot description and described the Bio-Formats source-discovery check at its actual scope.",
+      "Clarified ordinary exact-commit release evidence, removed an inactive Integration Tests pull-request branch implication, and named actual Compose connection defaults instead of implying manager-owned environment credentials.",
+      "Preserved meaningful source invalidation and implemented checks. No source code, CI definition, helper, deadline, assertion, screenshot asset or scientific path was changed."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Checked pytest.ini, pytest_integration_options.py, .vscode/settings.json, all CI workflows, smoke_installed_gui.py, LoggingConfig, and xdg_paths.py; corrected workflow trigger/concurrency claims, Plate Manager -> Datasets window name, and moved authority paths.",
-      "2026-12-03 editorial audit: re-verified against .github/workflows/integration-tests.yml after dropping blocking black formatting check from code-quality and extending desktop-candidate-canary smoke timeout to 600s; all prose claims remain accurate.",
-      "2026-12-03 editorial audit: re-verified against tests/unit/test_ci_package_boundaries.py after updating code-quality assertion from black formatting to ruff correctness; prose claims remain accurate."
+      "2026-12-20: complete page compared against actual local option/fixture owners, structured workflow job needs/conditions and concrete script/test scopes. Selected source spans and exact peer comparison transfer are retained privately; conservative whole-file pins do not claim every unrelated helper body was reviewed.",
+      "Read actual original peer tool calls for the full GUI/MCP smoke, release owner/publisher and complete native-installer job; twenty returned source slices match this checkout exactly (53b051052b0f85e5b654df4cfd6ca715de267733e88e5ab2f488d52f29157ead). The earlier29-pin binding alone was not treated as whole-helper review.",
+      "Unchanged source and audit validators check this page/record. They do not resolve Sphinx cross-references or establish runtime, current CI, installer/GUI, PyPI publication or scientific acceptance. No workflow, test, installation, viewer, endpoint, capture or science operation ran for this editorial review."
     ]
   },
   {
