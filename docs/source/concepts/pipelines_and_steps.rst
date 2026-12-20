@@ -1,8 +1,8 @@
 Pipelines and steps
 ===================
 
-An OpenHCS pipeline is an ordered ``list[FunctionStep]`` interpreted together
-with a ``PipelineConfig``. The declarations say what should happen; compilation
+A function-step pipeline pairs an ordered ``list[FunctionStep]`` with a
+``PipelineConfig``. The declarations say what should happen; compilation
 decides the exact work for sources, execution axes, artifacts, memory, and
 workers.
 
@@ -41,7 +41,8 @@ The ``func`` field accepts:
 - a callable;
 - ``(callable, kwargs)``;
 - a list containing either form, executed as a chain;
-- a dictionary mapping compiled group keys to either form.
+- a dictionary mapping compiled group keys to a callable, ``(callable, kwargs)``,
+  or a chain.
 
 Callable contracts—not examples or UI labels—are the authority for accepted
 parameters, runtime-injected parameters, required axes, processing behavior,
@@ -50,13 +51,15 @@ memory types, and artifacts.
 Data flow
 ---------
 
-By default a step consumes the previous step's main-flow result. Processing
-configuration can select pipeline-start input, and source-binding configuration
-can supply named semantic inputs. Artifact contracts can additionally consume
-typed results from prior producers.
+By default the first step uses pipeline-start input; later steps consume the
+previous step's main-flow result. Processing configuration can select
+pipeline-start input, and source-binding configuration can supply named semantic
+inputs. Artifact contracts can additionally consume typed results from prior
+producers.
 
-The compiler determines how each input is satisfied. Runtime code does not
-search paths or infer dependency names again.
+The compiled artifact graph records the main-input dependency and the
+source-binding plan for consumed callable inputs. Artifact identity is distinct
+from the stored location.
 
 PipelineConfig
 --------------
@@ -69,12 +72,12 @@ the ordered steps it lowered.
 Compile before execution
 ------------------------
 
-``PipelineOrchestrator.compile_pipelines(pipeline_steps)`` resolves the pipeline
-once and compiles every selected execution axis. The returned
+``PipelineOrchestrator.compile_pipelines(pipeline_steps)`` resolves saved pipeline
+declarations before compiling the selected execution axes. The returned
 ``CompiledExecutionBundle`` carries rich runtime contexts, separate worker
 transport snapshots and assignments, and resolved environment decisions.
-The GUI uses the same boundary and compiles the complete
-selected set before executing it.
+The GUI's ordinary Run batch waits for all selected datasets' compile jobs to
+complete before submitting execution jobs.
 
 Related pages
 -------------

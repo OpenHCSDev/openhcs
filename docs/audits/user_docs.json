@@ -1202,7 +1202,7 @@
   },
   {
     "path": "docs/source/concepts/pipelines_and_steps.rst",
-    "source_sha256": "59613989b482340ba433184e86e7edc50feee69042d65a5fdffa8ccce1b493ba",
+    "source_sha256": "6ed69befdf74ff17dd3da2daf5242554fad9e20d8f40820397c5fdc1bd4ee241",
     "audience": [
       "pipeline authors"
     ],
@@ -1210,37 +1210,255 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
-        "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Owns callable-pattern declarations, compiled-executor delegation, and declaration equality that unwraps callable identity and normalizes supplied kwargs. Actual class and helper bodies read.",
+        "symbols": [
+          "FunctionStep",
+          "_function_spec_authority",
+          "_function_spec_declaration"
+        ],
+        "sha256": "847b6c3cf5c8eec8965aef4c5be605fd76add5368466e45a552077bcffbd8df5"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
-        "role": "Declares FunctionStep and its callable, chain, and dictionary composition forms.",
-        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_normalization.py",
+        "role": "Lowers enabled authored leaves in source order into typed items with per-invocation CallableContract values and normalized group identities.",
+        "symbols": [
+          "NormalizedFunctionGroup",
+          "NormalizedFunctionPattern",
+          "normalize_function_pattern"
+        ],
+        "sha256": "7c96dd5a7e32562ce9b368aba5866d0d453a8a661e6eceb59e1b8b555528e52b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "role": "Owns compiled group selection, default-group reuse for non-dictionary patterns, ordered invocations and artifact-plan compilation. Complete file read.",
+        "symbols": [
+          "CompiledFunctionPattern",
+          "compile_function_pattern"
+        ],
+        "sha256": "e54abac329b5ad1c85f3133b59422d399871e0f14932e99c1125a885b1c3fde4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_core_executor.py",
+        "role": "Builds runtime state from the compiled group and executes its invocations in order, feeding each main output into the next invocation. Actual105-211 body read.",
+        "symbols": [
+          "PatternGroupData"
+        ],
+        "sha256": "0c81a3c14edba739f78fb774a4cf1d7a03b78c34f9a7adaa0a59b06217483f7c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/funcstep_contract_validator.py",
+        "role": "Checks compiled lifecycle scope, axes/grouping, callable requirements and contract-chain constraints, with explicit dataset/no-group behavior. Current bodies307-440 and455-724 read.",
+        "symbols": [
+          "_validate_callable_memory_contract",
+          "_validate_function_step_in_pipeline",
+          "_validate_invocation_contract",
+          "_validate_processing_contract_chain",
+          "_validate_required_axis_roles",
+          "_validate_step_axes",
+          "normalized_group_by",
+          "validate_allowed_group_by",
+          "validate_compiled_function_pattern",
+          "validate_compiled_step_plan",
+          "validate_dataset_callable_contracts",
+          "validate_grouped_pattern_keys",
+          "validate_pipeline"
+        ],
+        "sha256": "c354bf0f83b2cf60aa6609c95e09fb09ae42612479798ca65b2ba53a1dcac2e4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Derives config-owned runtime parameter names and separates authorable overrides from injected objects before canonical ABI validation. Actual518-559/838-919 read.",
+        "symbols": [
+          "CallableContract.config_bound_parameter_names",
+          "CallableContract.config_bound_parameters",
+          "CallableContract.overridable_runtime_parameter_names",
+          "CallableContract.runtime_owned_parameter_names",
+          "CallableContract.validate_public_kwargs"
+        ],
+        "sha256": "d0af03d6534619ce59d8d47e9ccc4c3b49ab2023601fc14a1fe4c1e8edbad62f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
+        "role": "Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
         "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "path": "external/ObjectState/src/objectstate/object_state_registry.py",
+        "role": "Selects saved ancestor objects in scope order for compile-time resolution.",
+        "symbols": [
+          "ObjectStateRegistry.get_ancestor_objects_with_scopes",
+          "ObjectStateRegistry.registered_ancestors"
+        ],
+        "sha256": "13dee4768bbac61fdb28688ed0f76d29b2b64d2a242e34872c8f4ab75629f0b1"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state.py",
+        "role": "Separates saved/live values, detaches mutable resolved values while retaining callable identity, and reconstructs resolved nested base configs.",
+        "symbols": [
+          "ObjectState._copy_parameters_for_saved_baseline",
+          "ObjectState._extract_parameter_snapshot",
+          "ObjectState._resolve_parameter_snapshot",
+          "ObjectState._seed_callable_identity_memo",
+          "ObjectState.object_for_resolution",
+          "ObjectState.resolve_saved_object",
+          "ParameterReconstruction",
+          "ResolvedParameterReconstruction"
+        ],
+        "sha256": "8ea9b8e3762375c5b055673360a2f421e700f640df3bb39fb03b730c75037dad"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
-        "role": "Declares the Microscopy axis family and Microscopy.Site axis used in pipeline step examples.",
-        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+        "role": "Declares microscopy axes and config/extension modules.",
+        "symbols": [
+          "Microscopy"
+        ],
+        "sha256": "ae3dba0120cb91ed0d4cb428c2da427d65902a20b5c2aa11169434a43ec71e34"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
+        "role": "Lowers accepted CP declarations into ordinary FunctionStep/PipelineConfig boundaries.",
+        "symbols": [
+          "_public_pipeline"
+        ],
+        "sha256": "48071d7194171fe958da0be1566a7bbc21d6aadc98e8f2873a529a93147c7d5f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
+        "role": "Carries semantic artifact identity and the typed RuntimeExecutionAxisScope, independently of persisted location.",
+        "symbols": [
+          "ArtifactKey"
+        ],
+        "sha256": "bc5c4d8bb4098903b8f47a3bd71202fcc9586793a8ddb1dfd0c33bb63e86d2a8"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_records.py",
+        "role": "Matches semantic name/type/execution axis and the declared target location instead of treating a filename alone as artifact identity.",
+        "symbols": [
+          "RuntimeArtifactDynamicComponentTarget.matches",
+          "RuntimeArtifactLocationTarget.matches",
+          "RuntimeArtifactQuery.matches"
+        ],
+        "sha256": "f31e80fd0e2c69739dae3c30ac020968e4e15ac03c4881c0ea39a407769c23bd"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "role": "Declares rich runtime contexts separately from transport snapshots, worker assignments and the compiled runtime environment. Complete bundle body and selected SDK changes were retained in the earlier source comparisons.",
+        "symbols": [
+          "CompiledExecutionBundle"
+        ],
+        "sha256": "e80b8ae15a9acca2e01683e4e09c9ade3c9022307bd2e169b32a87684d490660"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
+        "role": "Compiles fixed main-flow topology separately from typed source routing, then records the main-input dependency and consumed-input binding plan on the graph. Main-flow-preserving producers retain their resolved input dependency.",
+        "symbols": [
+          "ArtifactGraph.resolve_main_input_dependency",
+          "ArtifactGraph.with_source_binding_plan"
+        ],
+        "sha256": "9735afd9fa96380dfc81501d0cc61188ea32bfb8921c3d8967375ffe94ba1871"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Selects only consumed implicit/named artifact bindings and compiles their source plan. This method is declared on SourceBindingsConfig and inherited by StepSourceBindingsConfig.",
+        "symbols": [
+          "SourceBindingsConfig.compiled_plan_for_contracts"
+        ],
+        "sha256": "71d3da3feb1ea0416ada75007373eef3089bb372c943611a015339a379a4b90f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/input_source.py",
+        "role": "Previous-step chaining uses pipeline-start input for the first step; the explicit pipeline-start choice always selects that source.",
+        "symbols": [
+          "ReadPipelineStart.resolve_main_input_dependency",
+          "ReadPreviousStep.resolve_main_input_dependency"
+        ],
+        "sha256": "d13c59766c048b9b6a7f4330a1da41258b21b57ada121f9357d8ea550f7de93c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Resolves saved declarations and enabled steps before per-axis compilation, then assembles context-owned assignments and runtime environment into a typed bundle. The public method delegates to this actual coordinator.",
+        "symbols": [
+          "PipelineOrchestrator.compile_pipelines",
+          "_pipeline_compilation_coordinator_resolve_pipeline_once",
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ],
+        "sha256": "84cad9359d486e4d775aa130d68d766dbce9830c50262e5520cf6d7b1328a157"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "role": "The ordinary Run operation requires admitted compiled scopes and starts Session.run_datasets with all selected scope IDs; it is not a claim about specialized debug operations.",
+        "symbols": [
+          "RunDatasets"
+        ],
+        "sha256": "110090592ecc06254d85337952fa6744f0ea6c6c297be3bb97c403336c18c727"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "role": "Ordinary Run waits for the complete fail-fast compile batch before its execution-submission loop. Compiled inspections must match the submitted artifact and pass plan admission.",
+        "symbols": [
+          "Session._policy",
+          "Session._submit",
+          "Session._wait",
+          "Session.compile_before_execution",
+          "Session.run_datasets",
+          "Session.submit_execution"
+        ],
+        "sha256": "8db0391c25061bd584d47b1418f570efe258d6c609a6e73759d6c3f717956f8e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/compilation.py",
+        "role": "Submits compile jobs, requires accepted IDs, waits for successful completion and retrieves the compiled inspection before the session can submit execution.",
+        "symbols": [
+          "submit_compile",
+          "wait_for_compile"
+        ],
+        "sha256": "7201d7bebbd57483ad3963fab63b253ed55d9a2ad061e5f5d7f9fddbc23b0dd5"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
+        "role": "Submits all jobs then waits for them, propagating configured fail-fast failures. The callback policy exposes the exact flags passed by the session.",
+        "symbols": [
+          "BatchSubmitWaitEngine.run",
+          "CallbackBatchSubmitWaitPolicy"
+        ],
+        "sha256": "9ffea06b19e719fb0f9c202185d88e2cb2b9748904e8eea1845b957c5cbf1018"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
+        "role": "Serializes the submission compile request rather than an ordinary execution request.",
+        "symbols": [
+          "ZMQExecutionClient.submit_compile"
+        ],
+        "sha256": "15277e396814f26f663cf89453c52309548e453a517abadde6c2f7336f42df48"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_submission.py",
+        "role": "Preserves identity, document, global configuration and boundary while deriving compile control for the compile submission.",
+        "symbols": [
+          "PipelineExecutionSubmission.compile_request"
+        ],
+        "sha256": "92839f4ac651f929077980003d58e7ff7c1eeea55992367dd6c8bd8a30407f34"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_signature.py",
+        "role": "Constructs compile control with compile_only=True, preserving the referenced compile artifact.",
+        "symbols": [
+          "ZMQExecutionCompileControl.as_compile_request"
+        ],
+        "sha256": "cacf9b859f719a643439c6609da4525046d85e420c5223383779672242bc6acd"
       }
     ],
     "findings": [
-      "Python example passed a tuple instead of a list for ProcessingConfig.variable_components, failing List[type[Axis]] validation."
+      "Complete concept-page source comparison reuses the retained FunctionStep/bundle, normalized patterns, callable ABI, saved configuration and CP public-lowering reads, plus the actual main-input/source-binding and ordinary Run caller-to-compile-control bodies.",
+      "Dictionary group values may contain chains. The first step uses pipeline-start input; later steps use the previous main flow by default. Replaced the universal runtime path-search claim with the graph's recorded dependency/binding plan and the distinction between artifact identity and stored location.",
+      "Saved declarations resolve before per-axis compilation. The ordinary GUI Run batch waits for all selected compile jobs before submitting execution jobs; this does not describe specialized debug paths or claim a new runtime/scientific run."
     ],
-    "disposition": "revise",
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Probed the Python example against openhcs/core/config/pipeline_config.py and openhcs/domains/microscopy/axes.py; fixed variable_components from tuple to list to satisfy List[type[Axis]] validation, verified FunctionStep/compiler contracts, and updated moved authority paths."
+      "2026-12-19 scoped page/source comparison against OpenHCS 5c049529701c438ebf02479c25cd041e411b483d and its selected ArrayPipe gitlink 459c1cdc281ca2775e8d08688abdf12e2b6f9b0b; this is not wheel/publication qualification. Selected authority source files are unchanged from the retained 0.50.5 comparison; all authority groups use the existing canonical digest helper.",
+      "Reuses the completed FunctionStep, callable/configuration/contract, saved-configuration and bundle comparisons. Fresh, fully visible current-pipeline-*.txt symbol bodies cover topology, input choices, public compile delegation and batch policy. Retained ordinary Run trace: RunDatasets -> Session.run_datasets -> fail-fast compile batch -> successful inspection -> execution submission, with compile_only=True control. Evidence is retained under /home/ts/wt/pi-openhcs1-verification/active/.",
+      "Scope is the stated declaration and control-flow behavior, not all linked implementation internals, installed application acceptance or scientific correctness."
     ]
   },
   {
