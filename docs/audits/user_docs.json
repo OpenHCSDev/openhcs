@@ -1857,7 +1857,7 @@
       {
         "path": "pyproject.toml",
         "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "external/PolyStore/pyproject.toml",
@@ -2101,7 +2101,8 @@
       "2026-12-20 complete final Fiji guide/source comparison on1b7e/16ed/e988 with declared/current PolyStore9228adab and ZMQRuntime963946af. Private checkpoint39 and closing read calls retain exact read ranges; roles distinguish complete selected bodies from conservative whole-file inventory pins.",
       "Read actual detached launch/server/JVM policy, typed viewer defaults/config registry, external/cached acquisition, copy/debounce/display dispatch, typed progress and control families. Guide assertions are source-bound capabilities and admission semantics, not installed/JVM/UI acceptance.",
       "Whole Fiji/control-action files are conservatively pinned so adding a handler invalidates the negative STATE/PAYLOADS claim. No whole2518-line native algorithm review is implied. Primary display/queue responses remain distinct from independently captured render state.",
-      "Only this row and the completely reread guides-index topic binding change; other52 rows preserved. Existing source/scoped validators run only on these changed inputs. No tests, JVM, macro, viewer, live API, scientific execution, package operation, new checker or Sphinx resolution."
+      "Only this row and the completely reread guides-index topic binding change; other52 rows preserved. Existing source/scoped validators run only on these changed inputs. No tests, JVM, macro, viewer, live API, scientific execution, package operation, new checker or Sphinx resolution.",
+      "2026-12-20 complete dependent page reread and complete actual d82ec23b/1d61cdaa source delta compared. The relevant whole-file metadata change is only the ArrayPipe runtime floor>=0.50.12; declared extras, independent build floor and this page's scoped behavior are unchanged. The graph-index/nominal-numbering/terminal-last-use source changes were read separately, not promoted into installed, GUI or scientific acceptance."
     ]
   },
   {
@@ -2371,7 +2372,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -2420,7 +2421,8 @@
       "Complete original owner probe source and four-carrier result read and their digests matched: actual OMEROMetadataHandler/FileManager/at/public listing with an explicitly local recording backend. Path/string virtual roots, a suffixed root and an integer preserve listing/order/error behavior after the landed decoder repair. No OMERO client/server was contacted by that probe.",
       "Current complete Integration boundaries index and Desktop window reference reread with the final OMERO guide: their pointers remain deployment/ownership/testing topic relationships only. Existing source and scoped-audit checks are recorded in the private qualification receipt; they do not resolve RST links or run Sphinx.",
       "No tests, server, dataset, corpus, GUI/capture, wheel build or scientific computation executed by this documentation review. The unrelated root-gallery provenance gap and its dependent pin remain open; no new checker or acceptance gate was introduced.",
-      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance.",
+      "2026-12-20 complete dependent page reread and complete actual d82ec23b/1d61cdaa source delta compared. The relevant whole-file metadata change is only the ArrayPipe runtime floor>=0.50.12; declared extras, independent build floor and this page's scoped behavior are unchanged. The graph-index/nominal-numbering/terminal-last-use source changes were read separately, not promoted into installed, GUI or scientific acceptance."
     ]
   },
   {
@@ -2653,7 +2655,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -2711,7 +2713,8 @@
       "At d834, actual original peer read calls covered full GUI/MCP smoke, release owner/publisher and native-installer job; twenty returned slices matched that cut (53b051052b0f85e5b654df4cfd6ca715de267733e88e5ab2f488d52f29157ead). This is historical transfer provenance, not a claim that all old slices match newer source.",
       "Unchanged source and audit validators check this page/record. They do not resolve Sphinx cross-references or establish runtime, current CI, installer/GUI, PyPI publication or scientific acceptance. No workflow, test, installation, viewer, endpoint, capture or science operation ran for this editorial review.",
       "2026-12-20 cba40f5d source join: reread complete dependent guide and complete changed smoke/stdio-test delta, including typed dataset operation completion; read the complete new SDK StdioClientSession owner. All original test assertions and deadline expressions remain unchanged. Root metadata changes only the two first-party floors; Intel dependency markers and CI commands remain unchanged. No transport, test or scientific execution was performed.",
-      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance.",
+      "2026-12-20 complete dependent page reread and complete actual d82ec23b/1d61cdaa source delta compared. The relevant whole-file metadata change is only the ArrayPipe runtime floor>=0.50.12; declared extras, independent build floor and this page's scoped behavior are unchanged. The graph-index/nominal-numbering/terminal-last-use source changes were read separately, not promoted into installed, GUI or scientific acceptance."
     ]
   },
   {
@@ -3973,7 +3976,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "openhcs/__init__.py",
@@ -4102,7 +4105,8 @@
       "Directly imported the complete unmodified ProcessEnvironment module and exercised its actual policy class with isolated mappings: CPU mode projects dependency flags/JAX preference and the inherited CPU selector; CUDA masking alone leaves CPU discovery disabled. OpenHCS prefix/activation were separately source-checked. Normal package startup was not qualified: the current interpreter lacks zmqruntime, as retained in the first probe log. No UI, process-launch or scientific execution claim.",
       "Whole-file authority pins retain coupled-helper invalidation. Existing documentation/audit validators are used without new gates, exemptions or weakened checks.",
       "2026-12-20 cba40f5d source join: complete CPU guide reread; complete package-metadata delta contains only ArrayPipe/python-introspect floor changes. GPU-extra and console declarations used by this guide are unchanged. No fresh runtime or child-process probe is inferred.",
-      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance.",
+      "2026-12-20 complete dependent page reread and complete actual d82ec23b/1d61cdaa source delta compared. The relevant whole-file metadata change is only the ArrayPipe runtime floor>=0.50.12; declared extras, independent build floor and this page's scoped behavior are unchanged. The graph-index/nominal-numbering/terminal-last-use source changes were read separately, not promoted into installed, GUI or scientific acceptance."
     ]
   },
   {
@@ -4432,7 +4436,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "openhcs/cli.py",
@@ -4479,7 +4483,8 @@
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
       "2026-12-20 cba40f5d source join: complete index reread; complete package-metadata delta changes two runtime floors, not the selected console entry point or PySide6 extra. This remains navigation/entry-declaration evidence only.",
-      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance.",
+      "2026-12-20 complete dependent page reread and complete actual d82ec23b/1d61cdaa source delta compared. The relevant whole-file metadata change is only the ArrayPipe runtime floor>=0.50.12; declared extras, independent build floor and this page's scoped behavior are unchanged. The graph-index/nominal-numbering/terminal-last-use source changes were read separately, not promoted into installed, GUI or scientific acceptance."
     ]
   },
   {
