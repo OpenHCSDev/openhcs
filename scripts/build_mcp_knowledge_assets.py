@@ -164,6 +164,7 @@ class PinnedNativeRecipeSources:
             for command in (
                 ("init", "--quiet"),
                 ("remote", "add", "origin", pinned.git_url),
+                ("config", "remote.origin.promisor", "true"),
                 (
                     "sparse-checkout",
                     "set",
@@ -175,7 +176,7 @@ class PinnedNativeRecipeSources:
             for attempt in range(3):
                 try:
                     subprocess.run(
-                        ("git", "fetch", "--quiet", "--depth", "1", "origin", pinned.git_ref),
+                        ("git", "fetch", "--quiet", "--filter=blob:none", "--depth", "1", "origin", pinned.git_ref),
                         cwd=checkout,
                         env=git_env,
                         check=True,
