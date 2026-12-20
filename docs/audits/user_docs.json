@@ -50,7 +50,7 @@
   },
   {
     "path": "docs/source/appendices/glossary.rst",
-    "source_sha256": "a290ce230a951ce8bfa26c8617f6a7bcdeca93de08530b212211c57fa095ce62",
+    "source_sha256": "c19243c2e60921309be92e59672c1b4c3bd6eb30cc47882693c240a537a55418",
     "audience": [
       "OpenHCS users",
       "contributors"
@@ -60,46 +60,295 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "role": "Declares the nominal artifact kind classes exchanged by compiled steps and runtime consumers.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+        "role": "Registered artifact-kind root and its declared payload/main-flow/measurement capabilities. Header and field declarations35-54 read; family membership is supplied by the static C3/declaration graph, not by executing payload algorithms.",
+        "symbols": [
+          "ArtifactType"
+        ],
+        "sha256": "bae983963ed6d3625ce65237f5baf1d997575a8b43530ad88bf6e873511d47af"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
-        "role": "Declares typed per-step memory, conversion, framework-device assignment, and runtime decisions.",
-        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+        "path": "external/arraypipe/src/arraypipe/payload/image_payload_artifact_ops.py",
+        "role": "Declares image-payload participation in main flow; complete capability body243-265 read. ImageArtifactType inherits this capability.",
+        "symbols": [
+          "ImagePayloadArtifactKind"
+        ],
+        "sha256": "80f0e7dcaf826d3527623ff0051c91add6220a8d13f4355aef666062440513da"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "role": "Owns compilation-scoped state and resolves declarations into frozen plans without leaking runtime values.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_kinds.py",
+        "role": "Named artifact-kind declaration examples from the indexed subtype graph; ImageArtifactType declaration157 onward read. Scope is nominal category membership, not numerical or payload-conversion correctness.",
+        "symbols": [
+          "ImageArtifactType",
+          "ObjectLabelsArtifactType",
+          "MeasurementsArtifactType",
+          "RelationshipsArtifactType",
+          "TableArtifactType",
+          "SpatialGraphArtifactType"
+        ],
+        "sha256": "a3cfbe6100825d068289870f79e201df5d80c6666b78485e807bb9733b88b754"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
-        "role": "Implements scoped typed runtime-value storage and lookup for compiled execution.",
-        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
-        "role": "Declares source bindings that map logical pipeline inputs to microscope-backed workspaces.",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "CallableDeclaration fields150-202 name memory, artifacts, runtime parameters, required axes, processing, adapter and execution-scope declarations. Complete RuntimeAdapterSpecContract62-95 requires invocation inputs, an adapter parameter and an executable callable. Namespace-codec internals are not claimed.",
+        "symbols": [
+          "CallableDeclaration",
+          "RuntimeAdapterSpecContract"
+        ],
+        "sha256": "cd27fe178e0dbd556d52042446b0b1e7f45dd97a59180179ddb8a9a13707286e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Declares the compiler-visible callable metadata and contract terms defined by the glossary.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "role": "Binds CallableDeclaration to its callable and optional module identity. C3 owner/field declarations inspected; existing callable normalization/ABI comparisons supply the retained functional scope, not every method in this class.",
+        "symbols": [
+          "CallableContract"
+        ],
+        "sha256": "7e92fef7b04d607dd6d7c2275dcfcffb29fbee2da3e970e8007a596e158537ec"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "role": "Declares rich runtime contexts separately from transport snapshots, worker assignments and the compiled runtime environment. Complete bundle body and selected SDK changes were retained in the earlier source comparisons.",
+        "symbols": [
+          "CompiledExecutionBundle"
+        ],
+        "sha256": "e80b8ae15a9acca2e01683e4e09c9ade3c9022307bd2e169b32a87684d490660"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Mutable per-step/per-axis plan fields52-114 and for_step124-141 carry dependency, artifact, conversion, memory, device and materialization decisions. No universal no-runtime-inference claim is made.",
+        "symbols": [
+          "CompiledStepPlan"
+        ],
+        "sha256": "de94b922e55349805f69e29aac3fd8d8adbfb38f1d46b14d7d014cac9c3604b5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
+        "role": "Complete class158-291 ties one compiling context to its resolved pipeline, mutable plan map and source projection, including scoped construction and plan ancestry. Does not promise frozen plans or absence of all runtime values.",
+        "symbols": [
+          "CompilationSession"
+        ],
+        "sha256": "d87cbe7244144567256e4515f215c84588bb23478dae1bc53b89fac423d2b3bb"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "role": "Declares the nominal ProcessingContract family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract) defined by the glossary.",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+        "symbols": [
+          "ContractCall",
+          "ProcessingContract",
+          "WholeStackInputContract",
+          "Pure2DContract",
+          "Pure3DContract",
+          "FlexibleContract",
+          "VolumetricToSliceContract"
+        ],
+        "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
+        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Owns callable-pattern declarations, compiled-executor delegation, and declaration equality that unwraps callable identity and normalizes supplied kwargs. Actual class and helper bodies read.",
+        "symbols": [
+          "FunctionStep",
+          "_function_spec_authority",
+          "_function_spec_declaration"
+        ],
+        "sha256": "847b6c3cf5c8eec8965aef4c5be605fd76add5368466e45a552077bcffbd8df5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "role": "Owns compiled group selection, default-group reuse for non-dictionary patterns, ordered invocations and artifact-plan compilation. Complete file read.",
+        "symbols": [
+          "CompiledFunctionPattern",
+          "compile_function_pattern"
+        ],
+        "sha256": "e54abac329b5ad1c85f3133b59422d399871e0f14932e99c1125a885b1c3fde4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
+        "role": "Compiles fixed main-flow topology separately from typed source routing, then records the main-input dependency and consumed-input binding plan on the graph. Main-flow-preserving producers retain their resolved input dependency.",
+        "symbols": [
+          "ArtifactGraph.resolve_main_input_dependency",
+          "ArtifactGraph.with_source_binding_plan"
+        ],
+        "sha256": "9735afd9fa96380dfc81501d0cc61188ea32bfb8921c3d8967375ffe94ba1871"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Selects only consumed implicit/named artifact bindings and compiles their source plan. This method is declared on SourceBindingsConfig and inherited by StepSourceBindingsConfig.",
+        "symbols": [
+          "SourceBindingsConfig.compiled_plan_for_contracts"
+        ],
+        "sha256": "71d3da3feb1ea0416ada75007373eef3089bb372c943611a015339a379a4b90f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_source_binding_cache.py",
+        "role": "Complete class40-93 defines a concrete file cohort plus its backend and loads that cohort; the glossary does not conflate this runtime carrier with every compiler source-identity/coordinate plan.",
+        "symbols": [
+          "SourceFileUniverse"
+        ],
+        "sha256": "7fcf42b49c51c810583b031727f31cffe11a034cc95edd64b9375a5519948dcc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_universe_requests.py",
+        "role": "Actual getter252-257 constructs the current-axis file universe from its declared source backend.",
+        "symbols": [
+          "SourceUniverseRequest.source_universe"
+        ],
+        "sha256": "c0ec1bcea4de637b89b06a4921e77189a1446417bcf5c89d0cb70a5c918b313d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource",
+          "DiskOnlyDatasetSource"
+        ],
+        "role": "Declares registered dataset-source and metadata/selection-role boundaries; disk capability specializes that source family.",
+        "sha256": "cc10fe5610ea38382dbdeb7ac3325153ddb27d0a9a3e2438417982f7039e9231"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/filename_parser.py",
+        "symbols": [
+          "FilenameParser"
+        ],
+        "role": "Owns registered generic parser contract; microscopy specializes it.",
+        "sha256": "f5c64a484280a460a6596d3784de3f9bce0ff732fdfc6f62dd523477291ce3ee"
+      },
+      {
+        "path": "openhcs/microscopes/__init__.py",
+        "role": "Loads microscope extension members through their package rather than a parallel registry roster.",
+        "sha256": "4bde744b3cec340da40299f0306ee0c44c5792305d83b89bbbdc6805d521674b"
+      },
+      {
+        "path": "openhcs/microscopes/vendor_layout.py",
+        "symbols": [
+          "VirtualMappingSource"
+        ],
+        "role": "Builds backend-reference vendor metadata mappings and initializes their virtual-workspace integration; source naming normalization is not claimed immutable.",
+        "sha256": "6fa7e796cfc74acd513d027e7af19ea3ab80267123934277f8dd46334fbbfe2e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection.py",
+        "symbols": [
+          "VirtualWorkspaceSourceProjection"
+        ],
+        "role": "Associates virtual paths with backend pixel references, typed projections and lookup views; this is the page's common source model, not a claim to validate every builder branch.",
+        "sha256": "3a0ebc1feb88ec063c18db435e4dab38844be93e7779983f77e246dd7819f70a"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/virtual_workspace.py",
+        "symbols": [
+          "SourcePixelRef"
+        ],
+        "role": "Owns backend/address/index source references, source resolution/load/sample and declared leading-axis projection.",
+        "sha256": "1860574ec08f5307440a63b53ff9af3b7b4cb35098a99634cd48ad4d65845195"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
+        "symbols": [
+          "ArtifactKey",
+          "RuntimeValue"
+        ],
+        "role": "Carries nominal semantic artifact identity, runtime execution scope, payload and materialization provenance.",
+        "sha256": "ff5072a024dc3df8e09566f4db229b515b0c83b44b0871dfec2c8f22a7026492"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
+        "symbols": [
+          "RuntimeStoreObservationCursor",
+          "RuntimeValueStore"
+        ],
+        "role": "Typed artifact/location records, strict versus explicit replacement, typed-query resolution, current locations and observation retention/retirement/reset semantics. Complete406-line module read.",
+        "sha256": "6daba3de3a16602aa6d78598cb1210ca8a984fd396164dedcb965ce5f8178d32"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/pipeline/materialization_flag_planner.py",
+        "symbols": [
+          "MaterializationFlagPlanner"
+        ],
+        "role": "Admits AUTO once and selects first reads, intermediate flow, automatic main-flow persistence and explicit output backends from the compiled plans and axis filter. Complete module read.",
+        "sha256": "10a66f4fa2db7392e99aeaa57c841863b9f9641edebf005e3c5cea924843619c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "PersistentArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "StreamingOnlyArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "RuntimeArtifactMaterialization._analysis_identity",
+          "RuntimeArtifactMaterialization.record_metadata_with_runtime_scope",
+          "RuntimeArtifactMaterialization._record_source_identity",
+          "RuntimeArtifactMaterialization.source_identity_for_path",
+          "RuntimeArtifactMaterialization.from_record",
+          "RuntimeArtifactMaterialization.outputs"
+        ],
+        "role": "Separates persistent versus streaming-only artifact targets, supplies disk-only TIFF options, saves actual batches and carries semantic and filename identities independently. Actual96-191/305-334/415-836 read.",
+        "sha256": "11aafe4bc77f3562ac13f4e9ece13b35b4538874e3279b68e7b605c022f2e460"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state_registry.py",
+        "role": "Selects saved ancestor objects in scope order for compile-time resolution.",
+        "symbols": [
+          "ObjectStateRegistry.get_ancestor_objects_with_scopes",
+          "ObjectStateRegistry.registered_ancestors"
+        ],
+        "sha256": "13dee4768bbac61fdb28688ed0f76d29b2b64d2a242e34872c8f4ab75629f0b1"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state.py",
+        "role": "Separates saved/live values, detaches mutable resolved values while retaining callable identity, and reconstructs resolved nested base configs.",
+        "symbols": [
+          "ObjectState._copy_parameters_for_saved_baseline",
+          "ObjectState._extract_parameter_snapshot",
+          "ObjectState._resolve_parameter_snapshot",
+          "ObjectState._seed_callable_identity_memo",
+          "ObjectState.object_for_resolution",
+          "ObjectState.resolve_saved_object",
+          "ParameterReconstruction",
+          "ResolvedParameterReconstruction"
+        ],
+        "sha256": "8ea9b8e3762375c5b055673360a2f421e700f640df3bb39fb03b730c75037dad"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "symbols": [
+          "Microscopy"
+        ],
+        "role": "Owns nominal microscopy dimensions and independent partition/stack/tile/colour/time roles.",
+        "sha256": "ae3dba0120cb91ed0d4cb428c2da427d65902a20b5c2aa11169434a43ec71e34"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_declarations.py",
+        "role": "Complete input2245-2264 and output1286-1321 entry bodies derive ArtifactSpec declarations from active module bindings. The glossary describes module-owned input/output semantics, not every module override or scientific algorithm.",
+        "symbols": [
+          "CellProfilerModule.artifact_contract_inputs",
+          "CellProfilerModule.artifact_contract_outputs"
+        ],
+        "sha256": "d2a957abd759892a621fea4b6369e71e44d332e87183e685fa1f0d08e16bec9f"
+      },
+      {
+        "path": "external/metaclass-registry/src/metaclass_registry/core.py",
+        "role": "Actual constructors623-791 and auto-configuration842-974 select one registry authority, create or inherit the base-owned registry, and register eligible declarations. No claim that every consumer has been audited for copied rosters.",
+        "symbols": [
+          "AutoRegisterMeta.__new__",
+          "AutoRegisterMeta._auto_configure_registry"
+        ],
+        "sha256": "08c203a63b2f59f3e9e0161ff100a5c1cd5903141a8b3894419d9e9cfa82c659"
       }
     ],
     "findings": [
-      "Glossary used legacy PURE_2D/PURE_3D names instead of Pure2DContract/Pure3DContract and pointed to relocated authority paths."
+      "Matched the glossary definitions to the retained callable, processing, configuration, microscopy/source, bundle, materialization and runtime-store comparisons, plus fresh declaration/body cuts for the remaining owners.",
+      "Replaced the universal runtime-no-inference wording with the actual mutable per-step plan fields and scoped CompilationSession ownership.",
+      "Specified required axis roles, nested dictionary patterns, adapter-interface responsibilities and the concrete source-file/backend universe. Streaming materialization is described as writing, not an unconditional durable-persistence guarantee.",
+      "Retained the distinction between rich runtime contexts and worker transport snapshots; this is not installed execution, payload-algorithm or scientific acceptance."
     ],
-    "disposition": "revise",
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified glossary terms against relocated artifact, step-plan, runtime-store, source-binding, callable-contract, and processing-contract owners; updated PURE_2D/PURE_3D to Pure2DContract/Pure3DContract."
+      "2026-12-19 scoped glossary/source comparison on OpenHCS d834c62d7 and its selected source gitlinks. The ten retained page scopes transferred without selected root-authority changes from main5c049; the sole ObjectState lazy-factory ClassVar-preservation delta was also read.",
+      "Fresh evidence: glossary-*.txt and selected source ranges retained in /home/ts/wt/pi-openhcs1-verification/active/. Roles state declaration-only versus complete-body scope explicitly; unknown ArtifactKind/ModuleArtifactContract names were not treated as real class owners.",
+      "Source validation and the existing audit checker qualify this record only after application. Other incomplete page records remain incomplete, irrespective of checksum/checker status. Microscopy conventions are terminology, not a numerical or experimental validation claim."
     ]
   },
   {
