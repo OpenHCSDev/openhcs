@@ -428,8 +428,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares benchmark console/capability entrypoints and package inclusion. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12; the independent build floor and these packaging clauses remain unchanged. The earlier exactc4 wheel scope remains historical, not new installed/scientific evidence.",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
+        "role": "Retains the previously read benchmark console/capability entrypoints and package-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and packaging clauses are unchanged. Earlier exactc4 wheel evidence remains historical, not new installed/scientific evidence.",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -531,7 +531,8 @@
       "Exact declaration/body evidence and scoped limits are retained in /home/ts/wt/pi-openhcs1-verification/active/current-owner-bindings-sdk0505-v3.json (SHA256 af2f072a7e4b03c45b5fb497bc6339c6ad3a758e2bdbc2e0bdbea3dfdefb5068) and its page-specific evidence records. Source/authority pins were computed with scripts.validate_docs.authority_digest_of. Matching bytes alone did not supply unread behavior.",
       "No new pipeline, scientific or installed-UI execution is claimed. Linked mechanisms are covered only to the extent expressly named by the page-specific authority roles; incomplete and navigation-only rows are not promoted by this update.",
       "2026-12-19 reconciliation against OpenHCS main 5c049529701c438ebf02479c25cd041e411b483d: retained page prose is byte-identical; selected ArrayPipe authority files are unchanged between 0.50.5/23120801610bbd728a2e5552fd633859eb196a6d and 0.50.9/459c1cdc281ca2775e8d08688abdf12e2b6f9b0b. Reviewed selected-source deltas cover dependency declarations, shared projection construction/validation, and alias recognition. Earlier selection and execution receipts remain historical; this rebind preserves only the stated source comparison and does not qualify native aliases.",
-      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun."
+      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun.",
+      "Bounded5c6dc7/c0e41b/e988 source join: only this row's pyproject runtime-floor binding changes; prior page and named authority scopes transfer by matching bytes. Full OHS/SDK delta read as a source delta, not native/UI/public-release acceptance. Evidence: active/lifetime-source-join/qualification.json."
     ]
   },
   {
@@ -1168,8 +1169,8 @@
       },
       {
         "path": "pyproject.toml",
-        "role": "Declares distributions, console/extension entrypoints and package/build inclusion. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12; the independent build floor and previously completed kernel/declaration/package-ownership clauses are unchanged. No new installed or scientific claim.",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
+        "role": "Retains the previously read distributions, console/extension entrypoints and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and kernel/declaration/package-ownership clauses are unchanged. No new installed/scientific claim.",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -1252,7 +1253,8 @@
       "2026-12-19 scoped source/prose comparison on OpenHCS d834c62d76d78bf1ced09935e7afedfe74ea01dc with its selected source gitlinks. Reuses the eleven completed page scopes; the retained activation/application, resolved-pipeline and coordinator reads are not repeated.",
       "Fresh bodies and caller references: core-model-PipelineDocument.txt, core-model-PipelineDocumentCodec.txt, core-model-CompiledSourceUniversePlan.txt and core-model-CellProfilerModule-callable_contract.txt under /home/ts/wt/pi-openhcs1-verification/active/. Reused role limits remain explicit, including declaration-only versus complete-body evidence.",
       "Existing checker and source-validation receipts are attached after application. Other unfinished pages are not promoted by matching hashes or zero metadata findings. No installed application, publisher, MCPB startup or scientific run is represented by this record.",
-      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun."
+      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun.",
+      "Bounded5c6dc7/c0e41b/e988 source join: only this row's pyproject runtime-floor binding changes; prior page and named authority scopes transfer by matching bytes. Full OHS/SDK delta read as a source delta, not native/UI/public-release acceptance. Evidence: active/lifetime-source-join/qualification.json."
     ]
   },
   {
@@ -2143,8 +2145,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares distributions, entrypoints and package/build inclusion. The bounded d82ec23b/1d61/e988 join leaves module-ownership clauses and the independent build floor unchanged; the ArrayPipe runtime floor is now0.50.12. Affected package/CellProfiler prose clauses were compared; no installed/release inference.",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
+        "role": "Retains the previously read distributions, entrypoints, module ownership and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor is unchanged. No installed/release inference.",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       },
       {
         "path": "openhcs/__init__.py",
@@ -2341,7 +2343,8 @@
       "Exact declaration/body evidence and scoped limits are retained in /home/ts/wt/pi-openhcs1-verification/active/current-owner-bindings-sdk0505-v3.json (SHA256 af2f072a7e4b03c45b5fb497bc6339c6ad3a758e2bdbc2e0bdbea3dfdefb5068) and its page-specific evidence records. Source/authority pins were computed with scripts.validate_docs.authority_digest_of. Matching bytes alone did not supply unread behavior.",
       "No new pipeline, scientific or installed-UI execution is claimed. Linked mechanisms are covered only to the extent expressly named by the page-specific authority roles; incomplete and navigation-only rows are not promoted by this update.",
       "2026-12-19 reconciliation against OpenHCS main 5c049529701c438ebf02479c25cd041e411b483d: retained page prose is byte-identical; selected ArrayPipe authority files are unchanged between 0.50.5/23120801610bbd728a2e5552fd633859eb196a6d and 0.50.9/459c1cdc281ca2775e8d08688abdf12e2b6f9b0b. Reviewed selected-source deltas cover dependency declarations, shared projection construction/validation, and alias recognition. Earlier selection and execution receipts remain historical; this rebind preserves only the stated source comparison and does not qualify native aliases.",
-      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun."
+      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun.",
+      "Bounded5c6dc7/c0e41b/e988 source join: only this row's pyproject runtime-floor binding changes; prior page and named authority scopes transfer by matching bytes. Full OHS/SDK delta read as a source delta, not native/UI/public-release acceptance. Evidence: active/lifetime-source-join/qualification.json."
     ]
   },
   {
@@ -2819,8 +2822,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
-        "role": "Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12, not those manual-install/profile clauses or the independent build floor. The dev centrosome omission is metadata, not an external-wheel or platform-runtime claim."
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "role": "Retains the previously read Python range, extras116-200, GPU requirements232-251 and scripts300-320. The complete current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; manual-install/profile clauses and independent build floor are unchanged. The dev centrosome omission remains metadata, not an external-wheel/platform-runtime claim."
       },
       {
         "path": "openhcs/cli.py",
@@ -2973,7 +2976,8 @@
       "Source comparison on the retained cc7/eab/e988 checkout tuple. Exact reads, partial-output limits and preserved original asks are recorded in /home/ts/wt/pi-openhcs1-verification/active/getting-started-comparison-in-progress.json and getting-* captures.",
       "Source-reference/markup/Python-block and scoped audit checks are recorded in getting-started-source-qualification.json; the sixteen earlier source comparisons transfer only with unchanged page/authority digests.",
       "No installer, GUI, demo, pipeline, server, scientific or integration-CI execution; this source comparison does not establish Sphinx cross-reference resolution or release acceptance.",
-      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun."
+      "Bounded1b7e646e/16edc528/e988827c source join: complete floor and context-binding deltas read; only the named changed pins refreshed. Unchanged earlier source/prose evidence retained. Pi2 publication/installed5s proof is separate; no runtime or scientific rerun.",
+      "Bounded5c6dc7/c0e41b/e988 source join: only this row's pyproject runtime-floor binding changes; prior page and named authority scopes transfer by matching bytes. Full OHS/SDK delta read as a source delta, not native/UI/public-release acceptance. Evidence: active/lifetime-source-join/qualification.json."
     ]
   },
   {
@@ -4537,8 +4541,8 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
-        "role": "Reuses only the getting-started Python/extras/GPU/script declaration scope. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12; independent build floor and optional-capability clauses remain unchanged. The affected intro installation/capability clause was compared; no wheel/platform-runtime claim is added."
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and optional-capability/installation clauses are unchanged. No wheel/platform-runtime claim is added."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
@@ -4558,7 +4562,8 @@
     "disposition": "revise",
     "validation": [
       "Current1b7e646e/16edc528/e988827c prose and stated new owner bodies read; exact prior17-page declaration/body evidence transfers only with matching digests. Source inventories and new read ranges are retained in active/intro-comparison-in-progress.json and intro-* captures.",
-      "Static source-reference and scoped audit findings are recorded in active/intro-source-qualification.json. No Sphinx cross-reference resolution, runtime/GUI/server/demo/pipeline/scientific execution or release qualification is claimed."
+      "Static source-reference and scoped audit findings are recorded in active/intro-source-qualification.json. No Sphinx cross-reference resolution, runtime/GUI/server/demo/pipeline/scientific execution or release qualification is claimed.",
+      "Bounded5c6dc7/c0e41b/e988 source join: only this row's pyproject runtime-floor binding changes; prior page and named authority scopes transfer by matching bytes. Full OHS/SDK delta read as a source delta, not native/UI/public-release acceptance. Evidence: active/lifetime-source-join/qualification.json."
     ]
   },
   {
@@ -4805,8 +4810,8 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
-        "role": "Reuses only the closed, same-digest scope from docs/source/getting_started/getting_started.rst: Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12, not those manual-install/profile clauses or the independent build floor. The dev centrosome omission is metadata, not an external-wheel or platform-runtime claim."
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and tutorial install/profile clauses are unchanged. No generator, GUI, wheel/platform-runtime or scientific execution result is transferred."
       },
       {
         "path": "openhcs_desktop_contract/installation.py",
@@ -4836,7 +4841,8 @@
     "disposition": "revise",
     "validation": [
       "Complete final tutorial prose and named source scopes read on d82ec23b/1d61cdaa(.50.12)/e988. Exact reads/captures and unscored exploratory editor scopes remain in active/intro-stitching-comparison-in-progress.json and first-plate-* files.",
-      "Static source/scoped qualification is recorded in active/intro-stitching-source-qualification.json. No import/execution of scientific generator/pipeline, GUI/server/corpus run, numerical claim, Sphinx reference resolution, installed or release acceptance is claimed."
+      "Static source/scoped qualification is recorded in active/intro-stitching-source-qualification.json. No import/execution of scientific generator/pipeline, GUI/server/corpus run, numerical claim, Sphinx reference resolution, installed or release acceptance is claimed.",
+      "Bounded5c6dc7/c0e41b/e988 source join: only this row's pyproject runtime-floor binding changes; prior page and named authority scopes transfer by matching bytes. Full OHS/SDK delta read as a source delta, not native/UI/public-release acceptance. Evidence: active/lifetime-source-join/qualification.json."
     ]
   },
   {
