@@ -2782,7 +2782,7 @@
   },
   {
     "path": "docs/source/reference/dimensionality_and_measurements.rst",
-    "source_sha256": "ec50429d591e16fd4794e48de300ebaa9c5785aedb3c60ff73490b52ba5a8d91",
+    "source_sha256": "ce5acb0ebda6157ff0939c47eecc035feefacbe1b53edb602a6b8b72c7564ff4",
     "audience": [
       "imaging scientists",
       "pipeline authors",
@@ -2792,62 +2792,265 @@
     "diataxis": "reference",
     "authority": [
       {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Complete ProcessingConfig declaration compared: variable_components owns the assembled stack axis independently of group_by and per-plane/whole-stack execution.",
+        "sha256": "4b4f7be522c22cbbc53ce4a35a6e44fcce5556ba9994af789e15a301f97df319",
+        "symbols": [
+          "ProcessingConfig"
+        ]
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/payload/aligned_image_payload.py",
-        "role": "Declares the runtime image payload execution modes used to preserve complete stacks.",
+        "role": "Complete311-line composition source compared: typed input composition selects natural, full-stack or aligned-stack mode. No runtime payload or numerical execution was performed.",
         "sha256": "de4e5beae1c0434d46c70de4020a62aa613279158f6410596657b410e81f1b42"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
-        "role": "Declares payload-scoped and plane-scoped object identity domains.",
-        "sha256": "131dea306731dd241b7fdc7bba54f56a451b651973734b55c6ad13d2459c6bdb"
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
+        "role": "Complete778-line contract owner compared, including filled middle reads recorded in checkpoint36: natural per-plane splitting, unsplit bypass, whole-stack execution and flexible controls. This does not establish algorithmic parity.",
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "path": "external/arraypipe/src/arraypipe/payload/aligned_image_execution_modes.py",
+        "role": "Complete260-line source compared: NaturalExecution delegates to the contract; FullStackExecution invokes execute_whole_stack regardless of Pure2DContract; aligned runtime slices retain explicit projection checks.",
+        "sha256": "0ed0d0c4e0467d9584ed4312d9cbb60020852b4f41f55e782c924de2608af054"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_image_values.py",
+        "role": "Compared the complete selected declarations: a bare array is wrapped once; PlainImagePayload has empty metadata; default plane axis is NoPlaneAxis. Other methods in this large owner are not qualified.",
+        "sha256": "777c878dd337097bc42401f017d678c495622390f65fa76e2b1450cc426e2d9e",
+        "symbols": [
+          "ImagePayload.of",
+          "ImagePayload.declared_plane_axis",
+          "ImagePayload.invocation_plane_axis",
+          "PlainImagePayload",
+          "ImagePayloadMetadata.plane_axis"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
+        "role": "Complete PayloadLabelScope400\u2013650 and PlaneLabelScope652\u2013778 compared after bounded rereads; also compared ObjectLabelDomain.scope and declared. Payload IDs are indivisible, plane IDs require explicit per-plane domains and axis; scope is not biological validation.",
+        "sha256": "225a55cc7c83ca8f6cbfdd099ab94217ed7c71184e0773fe7369d0ecfae9fa6b",
+        "symbols": [
+          "PayloadLabelScope",
+          "PlaneLabelScope",
+          "ObjectLabelDomain.scope",
+          "ObjectLabelDomain.declared"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/library_contract_call.py",
+        "role": "Complete selected invocation/split methods compared: labels can suppress splitting, registered slicers determine single-plane values, and multi-plane inputs require the declared leading axis. Not the unrelated invocation policies.",
+        "sha256": "5298845a702966002e48f929960d0a751f269495e6558fc480a200ee6a9e6eae",
+        "symbols": [
+          "LibraryContractCall.__init__",
+          "LibraryContractCall.invoke",
+          "LibraryContractCall.invoke_unbound",
+          "LibraryContractCall.whole_output",
+          "LibraryContractCall._positional_parameters",
+          "LibraryContractCall._consumes_full_label_stack",
+          "LibraryContractCall.plane_split"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/pure2d_strategies.py",
+        "role": "Complete NumPy and ImagePayload slicers plus strategy selection compared: bare ndarray is one value; typed payload slicing follows leading_plane_dimensions, never rank inference.",
+        "sha256": "2cff68e7e83c6daea801561c086b9676cc519b230c8266e0c2b37787d7f727e1",
+        "symbols": [
+          "Pure2DInputSlicer.strategy_for_value",
+          "NumPyPure2DInputSlicer",
+          "ImagePayloadPure2DInputSlicer"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/object_label_execution_modes.py",
+        "role": "Complete selected label-input modes compared: FullStackLabels selects FullStackExecution; SliceAlignedLabels delegates to the actual label-domain scope.",
+        "sha256": "484605953b03011d28e44ea2591844eff13ce356737f24aab7c5b2a748881b7c",
+        "symbols": [
+          "FullStackLabels",
+          "SliceAlignedLabels"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_building.py",
+        "role": "Complete selected source-image label construction methods/defaults compared: no declared projection produces payload IDs and NoPlaneAxis; source provenance alone never declares per-plane object identity.",
+        "sha256": "3c5aa89643698ad5968b0725027226ac54333744fa942b2b79d838d45c5cbaa2",
+        "symbols": [
+          "SourceImageObjectLabelBuildRequest.__post_init__",
+          "SourceImageObjectLabelBuildRequest.metadata",
+          "SourceImageObjectLabelBuildRequest.domain_scope",
+          "SourceImageObjectLabelBuildRequest.plane_projection",
+          "SourceImageObjectLabelBuildRequest.payload",
+          "SourceImageObjectLabelBuildRequest.plane_semantics"
+        ]
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/segmentation/watershed.py",
-        "role": "Declares the full-stack payload route for CellProfiler-compatible Watershed.",
-        "sha256": "a92691882218533215219ea715489f1c378d65fe7ee12d766d63abf4cca087ac"
+        "role": "Compared module identity/function bindings, complete full-stack decorated entry points, complete shared output builder, library-label method and flooding surface. The runtime labels are payload scoped; this is source capability, not a numerical/native comparison result.",
+        "sha256": "9f01cafb54f643dc47034a9d35ca97fcff22fd8a228a8ffc52d02e768654a566",
+        "symbols": [
+          "WatershedModule.module_name",
+          "WatershedModule.function_name",
+          "WatershedModule.function_variants",
+          "watershed_library",
+          "watershed_cellprofiler4",
+          "_execute_watershed",
+          "WatershedInputs.library_labels",
+          "WatershedSegmentationSurface"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/watershed_types.py",
+        "role": "Complete request fields and methods compared: image-rank-matched footprint validation and basic-mode parameter normalization. No claim of acceptance for every parameter choice.",
+        "sha256": "a830e5d2e52079e894bd520c286237f4256151ffee6f66d6d8b4170630aa482b",
+        "symbols": [
+          "WatershedInvocationRequest"
+        ]
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/segmentation/primary_objects.py",
-        "role": "Declares the current plane-local IdentifyPrimaryObjects route.",
-        "sha256": "fac4a9ef446ff7439b6153a4956d8b209155053308c69a939307173911c7d66f"
+        "role": "Compared only exact public module/function identity assignments, not unrelated settings, QA planes or numeric implementation.",
+        "sha256": "f0a95fd456c5be80d36417972b37de0d43028e0f85c18a45052136af19624694",
+        "symbols": [
+          "IdentifyPrimaryObjectsModule.module_name",
+          "IdentifyPrimaryObjectsModule.function_name"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/primary_objects_execution.py",
+        "role": "Compared the Pure2DContract decorator declaration only; the full definition is conservatively pinned because the checker includes decorators with their function. No primary-object numerical implementation or 3D parity is qualified.",
+        "sha256": "905981ed6b98a85d11755b0a1a417aaab294aae28c37a2d804a5aecacc26224f",
+        "symbols": [
+          "identify_primary_objects"
+        ]
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/segmentation/secondary.py",
-        "role": "Declares the current plane-local IdentifySecondaryObjects and IdentifyTertiaryObjects routes.",
-        "sha256": "1f566050f3d2a17a502b736cb90c54630e77588415a0794594d7b5ea9ad533bd"
+        "role": "Compared exact public module/function identity assignments, not unrelated settings or replacement-primary behavior.",
+        "sha256": "60bd84483f42f2dfa78dee294b037e4cf5397d224f822469c00744fcd0577ffb",
+        "symbols": [
+          "IdentifySecondaryObjectsModule.module_name",
+          "IdentifySecondaryObjectsModule.function_name"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/secondary_execution.py",
+        "role": "Compared Pure2DContract decorator declaration and complete normalize_secondary_inputs: projected2D image, primary and unedited labels are required. The decorated function is conservatively pinned; its unreviewed algorithm body is not parity evidence.",
+        "sha256": "3ad5251e3438c89f14aa16357ff2c5b5b3502fa61b072e962febe7e24b37554e",
+        "symbols": [
+          "identify_secondary_objects",
+          "normalize_secondary_inputs"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/tertiary.py",
+        "role": "Compared exact module/function bindings and complete decorated tertiary callable: projected2D aligned labels and matching shapes, source-domain output reconstruction and typed output relationships. No numerical run.",
+        "sha256": "45e47a0875463d80251cd5124cc652d284b2d21c9f7490ea237d9509c5d683a7",
+        "symbols": [
+          "IdentifyTertiaryObjectsModule.module_name",
+          "IdentifyTertiaryObjectsModule.function_name",
+          "identify_tertiary_objects"
+        ]
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/intensity_family/intensity.py",
-        "role": "Declares volumetric object-intensity execution and its Z measurement features.",
-        "sha256": "e650b164a43603fb882ef48ab958af8e03925e2812e5aa78783e44ef712dcaf6"
+        "role": "Compared public module/function identity and complete feature enum, including CenterMassIntensity_Z and MaxIntensity_Z. Other module relations/settings are outside this scope.",
+        "sha256": "15ec3fa12b4d79c476b65f1af15a964a25fe86dc6fe8d1572219a0ea40053566",
+        "symbols": [
+          "MeasureObjectIntensityModule.module_name",
+          "MeasureObjectIntensityModule.function_name",
+          "MeasureObjectIntensityModule.MeasurementFeature"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/intensity_family/intensity_execution.py",
+        "role": "Complete selected callable, context, axis-context and row classes compared: SliceAlignedLabels policy, actual dense object domain, optional mask, backend handoff and row materialization. Batch grouping and preparation outside these symbols are not qualified.",
+        "sha256": "1cf1080bbcd08026fdda734e0965badda2561de33183328b473de3960d5a2176",
+        "symbols": [
+          "measure_object_intensity",
+          "ObjectIntensityMeasurementContext",
+          "ObjectIntensityMeasurementAxisContext",
+          "ObjectIntensityMeasurementRows"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/intensity_family/object_intensity_backend.py",
+        "role": "Complete selected 2D/3D dispatch and homogeneous3D batch methods compared: exact matching shapes, common object-label domain and 3D feature-array construction. Numerical scan/sparse kernels were not evaluated or parity-qualified.",
+        "sha256": "a4dc637ab4437514960565df88d9074fa8031b926339787f27b951dabd8399ee",
+        "symbols": [
+          "ObjectIntensityBackendStrategy.measure_prepared",
+          "ObjectIntensityBackendStrategy._measure_3d_prepared",
+          "ObjectIntensityBackendStrategy.measure_prepared_batch"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/intensity_family/intensity_object_quantiles_numba.py",
+        "role": "Complete feature-value declaration compared, including the Z fields and scalar materialization. Not a numerical-kernel comparison.",
+        "sha256": "74802580b1042771dcf6b1b9fff3952f39b80ba54dfade0ea6d5d963af91ee3f",
+        "symbols": [
+          "ObjectIntensityFeatureValues"
+        ]
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/measurements/shape.py",
-        "role": "Declares full-stack object-shape input and the exact 3D feature schema.",
-        "sha256": "924a74566b35305170b32e9d061c91859aa15bd1add856379c15f2df4015146c"
+        "role": "Compared public module/function identity, complete feature enum, complete3D feature roster and complete field-name selector. 3D schema uses Volume/SurfaceArea/Z bounds, not the2D area roster.",
+        "sha256": "c272aba0056ac6fac4eb62c45437c569079c1ccdbadf912a6b14495521ef24e8",
+        "symbols": [
+          "MeasureObjectSizeShapeModule.module_name",
+          "MeasureObjectSizeShapeModule.function_name",
+          "MeasureObjectSizeShapeModule.MeasurementFeature",
+          "MeasureObjectSizeShapeModule.standard_3d_features",
+          "MeasureObjectSizeShapeModule.measurement_field_names"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/measurements/shape_execution.py",
+        "role": "Complete selected FullStackLabels callable, dimensional dispatch and3D feature handoff compared: measured label dimensionality selects the schema; mixed domains fail. This is source behavior, not execution acceptance.",
+        "sha256": "f0bce2c69609434b9563c86a7b8c9cbfb82678f8738b5b632ab992672daec0ea",
+        "symbols": [
+          "measure_object_size_shape",
+          "compute_size_shape_feature_arrays",
+          "_feature_arrays_3d"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/measurements/shape_backend.py",
+        "role": "Complete shared3D statistics-to-feature mapping compared: Volume, SurfaceArea, centroid_Z, bounding-box volume/Z bounds, extent, Euler number and equivalent diameter. No numeric equivalence of underlying statistics kernels is claimed.",
+        "sha256": "477a0d5144441bd1be89193090987e8513bb61c441dbc4a30d50de50e59a6721",
+        "symbols": [
+          "ShapeMeasurementBackendStrategy._feature_arrays_from_3d_statistics"
+        ]
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/measurements/area_occupied.py",
-        "role": "Declares 3D occupied-volume measurements and physical voxel-spacing input.",
-        "sha256": "8915fc6e7f1747a2b32f3453b8c4469492e43b35079731fdaa96212eedd4c607"
+        "role": "Complete selected volume row, surface-area helper, voxel-count materializer, spacing annotation and two3D callables compared. Foreground/nonzero and total volumes are counts; spacing(z,y,x) scales surface area only, defaulting to unit spacing.",
+        "sha256": "901a657166f1c35afaf74552e14cb6e0d8a3675b3fef54701114bd706c9bd678",
+        "symbols": [
+          "VolumeOccupiedMeasurement",
+          "_surface_area",
+          "measure_volume_occupied",
+          "VolumeOccupiedVoxelSpacingInput",
+          "measure_image_volume_occupied_binary",
+          "measure_image_volume_occupied_objects"
+        ]
       },
       {
         "path": "benchmark/manifests/official30_portable_axis1.json",
-        "role": "Declares the Official30 3D monolayer case and its compatibility evidence category.",
+        "role": "Parsed the complete cp_tutorial_3d_monolayer declaration: external cppipe/image paths and value_only=true. Other case outcomes, actual recipe module contents, data availability, numerical parity and biological acceptance are not established by this manifest pin.",
         "sha256": "1be9bb67ea05d78fd1e0b8991b994ff5635da2fff0358302b8e0df888e62888e"
       }
     ],
     "findings": [
-      "Reference used legacy object-label domain names instead of PayloadLabelScope (payload) and PlaneLabelScope (plane)."
+      "Processing-contract wording omitted FullStackExecution and full-stack-label overrides; corrected to distinguish natural dispatch from input-mode execution.",
+      "Replaced unverified whole-catalog and morphology-family inventory with selected-callable checks; source bindings now name the actual dispatch, label scope and output-schema owners.",
+      "The Official30 case declaration was presented as compatibility evidence and assumed recipe contents; corrected to its exact named manifest entry without claiming a passed comparison or available external data.",
+      "Clarified occupied/total voxel counts versus optional spacing-scaled surface area and separated typed object identity from biological validation."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Checked ProcessingContract subclasses, FullStackExecution, FullStackLabels, CellProfiler segmentation/measurement contracts, Official30 3D monolayer manifest entry, and test_documented_dimensionality.py assertions; updated object-label domain names to PayloadLabelScope (payload) and PlaneLabelScope (plane)."
+      "2026-12-20 complete final page/source comparison on1b7e/16ed/e988. Private checkpoint36 and subsequent bounded read calls retain source read scope; authority roles distinguish complete declarations/methods from conservative whole-definition pins for decorator-only claims.",
+      "Compared complete778-line processing contracts,311-line image composition,260-line execution modes and selected actual plane slicers, label scopes/builders and label-input policies. The contract name alone does not determine whole-stack execution.",
+      "Compared selected segmentation entry declarations and actual3D intensity/shape dispatch/schema plus volume-count/surface-area materializers. Source capabilities and schemas do not transfer numerical, native CellProfiler, biological, installed-client or live-MCP acceptance.",
+      "Parsed actual3D monolayer manifest declaration only. No scientific execution, tests, data acquisition, runtime import, package operation, new verifier gate or Sphinx/link resolution. Only this row and the completely reread reference-index topic binding change; root provenance stays open."
     ]
   },
   {
@@ -2932,8 +3135,8 @@
       },
       {
         "path": "docs/source/reference/dimensionality_and_measurements.rst",
-        "role": "Actual linked navigation target: reference/dimensionality_and_measurements.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "ec50429d591e16fd4794e48de300ebaa9c5785aedb3c60ff73490b52ba5a8d91"
+        "role": "Complete final dimensionality reference reread: topic pointer for plane-local/full-stack dispatch, typed label scope and selected3D measurement schemas. This does not certify linked execution, numerical/biological acceptance or RST link resolution.",
+        "sha256": "ce5acb0ebda6157ff0939c47eecc035feefacbe1b53edb602a6b8b72c7564ff4"
       },
       {
         "path": "docs/source/reference/experimental_config_syntax.rst",
@@ -2965,7 +3168,8 @@
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
       "2026-12-20: complete reference index and current Desktop window reference reread after its stable-gallery narrowing. The link/topic/toctree relationship is preserved; live inventory, capture provenance, Sphinx resolution and linked behavior are not certified by this navigation row.",
-      "2026-12-20 complete reference index and final corpus-map target reread; rebind only the supported recipe/source-lookup topic relationship, not linked implementation or Sphinx resolution."
+      "2026-12-20 complete reference index and final corpus-map target reread; rebind only the supported recipe/source-lookup topic relationship, not linked implementation or Sphinx resolution.",
+      "2026-12-20 complete reference index and final dimensionality target reread; rebind only this supported topic relationship after the actual source comparison, leaving unrelated pins unchanged."
     ]
   },
   {
