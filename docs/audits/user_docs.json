@@ -4406,7 +4406,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/image_sources.rst",
-    "source_sha256": "be4211cea38938cf391ba4a5fc6fec9e8fd21604e2a28a2640fe672d5ef44559",
+    "source_sha256": "71807457878c491ae97eeffc1b3cfd2e22bac3708522c3183b0a701b067375df",
     "audience": [
       "imaging scientists",
       "source-integration operators"
@@ -4416,13 +4416,31 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
-        "role": "Declares the DatasetSource registry, SourceSelectionRole hierarchy, and DatasetSourceChoice contract.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "role": "Partial image-source correction: complete role49-133,choice.open289-328,default binding projection502-506 and projecting/auto declarations713-754 and DiskOnlyDatasetSource798-803 compared. Nonempty bindings can replace a detected handler only under its role/default-projection policy. Retains only matching prior FAQ detection/registry scope; unselected methods are not newly reviewed.",
+        "symbols": [
+          "DatasetSource.__init_subclass__",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.create",
+          "SourceSelectionRole",
+          "DatasetSourceChoice.open",
+          "DatasetSource.projects_declared_source_bindings",
+          "ProjectsDeclaredSourceBindingsDatasetSource",
+          "ImagesRootDatasetSource",
+          "DiskOnlyDatasetSource",
+          "AutoDetectedSource.source_type_for"
+        ],
+        "sha256": "ba28f0ab66110b1b3d57639e5ac3c9d50f8d0a3e1ac798e8607a3f2c89df6a61"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
-        "role": "Declares the filename parser, metadata handler, and dataset metadata interfaces composed by dataset sources.",
-        "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/filename_parser.py",
+        "role": "Actual FilenameParser owner; complete16-87 declaration/body read. Replaces the interfaces.py filename-parser attribution. Other parser implementations and metadata interfaces are not newly qualified.",
+        "symbols": [
+          "FilenameParser"
+        ],
+        "sha256": "f5c64a484280a460a6596d3784de3f9bce0ff732fdfc6f62dd523477291ce3ee"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
@@ -4456,8 +4474,11 @@
       },
       {
         "path": "openhcs/microscopes/bioformats_adapter.py",
-        "role": "Projects native OME-Zarr metadata into source planes, validates named axes and single-resolution images, reports packed-RGB exclusions, and keeps Java-backed CZI and OME-TIFF decoding separate.",
-        "sha256": "5e510a15c2047e0ecd78c9f0ef44482048ff8c91ac1ccfe7620f0817859695b1"
+        "role": "Actual ImageFileStoreAdapter62-149 body read: ordinary scalar2D images, exact source identity, competing-store retention and candidate projection. This file does not own NGFF decoding or Java RGB extraction; those broader chapter claims remain unfinished.",
+        "symbols": [
+          "ImageFileStoreAdapter"
+        ],
+        "sha256": "77574bc41c008c74cc288943faf3d74e5efb16ee0b063486b16ab7906787170f"
       },
       {
         "path": "external/PolyStore/src/polystore/ome_zarr_metadata.py",
@@ -4466,13 +4487,22 @@
       },
       {
         "path": "external/PolyStore/src/polystore/zarr.py",
-        "role": "Owns Zarr output format, declared batch coordinates and chunks, and reads image arrays through their NGFF declarations.",
-        "sha256": "1929cd58dd9ea70a16178d3d33482614c4ffb6a20dd6cc18f59fa580364e1f2a"
+        "role": "Complete output_format121-124,_array_layout126-137 and save282-327 read: configured strategy supplies format/layout and actual writes pass output_format.zarr_format. Wider batch-coordinate/storage operations remain unqualified by this cut.",
+        "symbols": [
+          "ZarrStorageBackend.output_format",
+          "ZarrStorageBackend._array_layout",
+          "ZarrStorageBackend.save"
+        ],
+        "sha256": "af6d80ac685f03d95d848e96005cc58384642bdb49b3bdb2b8a7603bd2c438e6"
       },
       {
         "path": "external/PolyStore/src/polystore/config.py",
-        "role": "Owns the nominal Zarr compressor factories, Numcodecs creation, chunk strategy, and backend configuration.",
-        "sha256": "9bebe47d2603d9a9edd7409c026542e4da4d63bad369d57c20ac0343ffb5f6c6"
+        "role": "Complete ZarrChunkStrategy101-149 and ZarrConfig292-307 read. WELL/FILE select FormatV04; SHARDED selects FormatV05 and v3 codecs/shards. Default is WELL. Other codec factories are not newly reviewed.",
+        "symbols": [
+          "ZarrChunkStrategy",
+          "ZarrConfig"
+        ],
+        "sha256": "f65c5b8c138c2eccfe30da5c1f4d3fab190e0cba93f7950455fb1933f6ee48df"
       },
       {
         "path": "external/PolyStore/src/polystore/ome_zarr_storage.py",
@@ -4480,29 +4510,25 @@
         "sha256": "05a0a1d6915125b219b4743525538ea4cafd268a2c649c41829af19edddc9671"
       },
       {
-        "path": "tests/integration/test_source_store_code_mode_zmq.py",
-        "role": "Exercises mixed-store code documents, source projection and the opt-in compile-then-execute ZMQ path for both NGFF formats.",
-        "sha256": "dbf5b7813a313ae30741ed9ec2191cd4a92a89e7b2c6bf03563c24f4c94d617c"
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_relations.py",
+        "role": "Actual image-input/image-set relation declarations97-117 read. The image-set relation adds a context-bearing-target check after inherited validation; no universal consumer or registration census is claimed.",
+        "symbols": [
+          "InputImageArtifactSourceContextRelation",
+          "InputImageSetContextSourceRelation"
+        ],
+        "sha256": "c18b3d15b451192371351174bf99db0c81a268052b4e90e87abfed2458ffb89f"
       },
       {
-        "path": "external/PolyStore/tests/test_zarr_backend.py",
-        "role": "Proves format-2 output, every configured codec, array dtypes, chunks, metadata, historical precedence, batch mappings, and non-overwriting storage operations.",
-        "sha256": "597d62a878f39735d77b74d960096c03985eb14b5850c5ad3cb81a944b310bd5"
-      },
-      {
-        "path": "external/PolyStore/tests/test_ome_zarr_metadata.py",
-        "role": "Proves format-independent store discovery, legacy metadata precedence, declared resolution lookup, malformed-metadata rejection, and dimension-name validation.",
-        "sha256": "7444723fcc0bd0cdedd6d8b9454be57ce929caa61698539da55c782f0b7fb420"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
-        "role": "Owns InputImageSetContextSourceRelation and its exact input-image and context-bearing target constraints.",
-        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
-        "role": "RuntimeArtifactInput resolves exact artifact addresses and checks execution context through the declared image-set relation; it does not select arbitrary same-shape labels.",
-        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/runtime_artifact_inputs.py",
+        "role": "Actual RuntimeArtifactInput338-452 bodies read: planned address/group selection, semantic ambiguity rejection, fixed-context/image-set matching and consumer/producer relation policy. Replaces the RuntimeValueStore owner misattribution; this is not every runtime/viewer consumer.",
+        "symbols": [
+          "RuntimeArtifactInput._records",
+          "RuntimeArtifactInput._has_distinct_semantic_identities",
+          "RuntimeArtifactInput._validate_selected_records",
+          "RuntimeArtifactInput._matches_execution_scope",
+          "RuntimeArtifactInput._source_context_identity_policy"
+        ],
+        "sha256": "251acc7f4ad7756f21387960eff1211ee2cae50312c03164090739f9ab476dbe"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_matching.py",
@@ -4513,14 +4539,51 @@
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
         "role": "The existing object-measurement declaration ancestor derives label input image-set relations from its selected image specs.",
         "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Complete application ZarrConfig354-371 declaration read: inherits PolyStore configuration rather than forcing format2. Other generated configuration sections are not newly reviewed.",
+        "symbols": [
+          "ZarrConfig"
+        ],
+        "sha256": "b9619394c298145c61247d54616c6f24a531e334b22bdd3e60728ac66a19ab06"
+      },
+      {
+        "path": "openhcs/microscopes/bioformats.py",
+        "role": "Conservative class guard: only BioFormatsHandler152-234 bases/detect/create/constructor/workspace entry bodies read. The binding-projecting ancestor is retained; unrelated235-298 methods and decoder internals are unscored.",
+        "symbols": [
+          "BioFormatsHandler"
+        ],
+        "sha256": "842c50dfb389123c889e60b93330805df7febe0ef0bfd502ab311e7cfb14ef67"
+      },
+      {
+        "path": "openhcs/microscopes/vendor_layout.py",
+        "role": "Conservative class guard: only VirtualMappingSource28-51 header, complete-export admission and guidance read. Declares FormatSpecificSource/DiskOnlyDatasetSource; later workspace methods are not newly scored.",
+        "symbols": [
+          "VirtualMappingSource"
+        ],
+        "sha256": "6fa7e796cfc74acd513d027e7af19ea3ab80267123934277f8dd46334fbbfe2e"
+      },
+      {
+        "path": "openhcs/microscopes/opera_phenix.py",
+        "role": "Complete OperaPhenixHandler668-691 declaration/constructor read: ImagesRootDatasetSource plus VirtualMappingSource and the native metadata handler. Not a review of unselected XML parsing or all native layouts.",
+        "symbols": [
+          "OperaPhenixHandler"
+        ],
+        "sha256": "1dc33c6be78a530e18011b63d51d04308ca2f0e219b64fec0c6a0def59c3909d"
       }
     ],
     "findings": [
-      "Image-sources guide referenced stale SourceBindingsHandler, MicroscopeHandler, microscope_type, PIPELINE_START, and enum-style axis names instead of current nominal symbols."
+      "Image-sources guide referenced stale SourceBindingsHandler, MicroscopeHandler, microscope_type, PIPELINE_START, and enum-style axis names instead of current nominal symbols.",
+      "Corrects universal native-handler preservation: declared-file override depends on selection role and whether the handler projects bindings.",
+      "Corrects format2-only Zarr output: WELL/FILE use NGFF0.4, SHARDED uses NGFF0.5; configured strategy, not installed-library update, selects the format.",
+      "Corrects four actual declaration/behavior owners and removes three unexecuted tests-as-proof. This is a bounded known-defect cut, not completion of the whole image-source review."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified dataset-source, source-binding, artifact-relation, OME-Zarr, Bio-Formats packed-RGB, and code-block imports/symbols; replaced stale SourceBindingsHandler, MicroscopeHandler, microscope_type, PIPELINE_START, and enum-style axis names with current nominal symbols and resolved moved authority paths."
+      "2026-12-03 editorial audit: verified dataset-source, source-binding, artifact-relation, OME-Zarr, Bio-Formats packed-RGB, and code-block imports/symbols; replaced stale SourceBindingsHandler, MicroscopeHandler, microscope_type, PIPELINE_START, and enum-style axis names with current nominal symbols and resolved moved authority paths.",
+      "Bounded correction on5c6dc7/c0e41b(.50.13)/e988. Complete476-line original and exact changed paragraphs read; selected override/write/default/filename/relation/runtime-input bodies independently compared. API packet966717a8 supplies additional bounded leads, not blanket body/read approval.",
+      "Proof: active/image-known-cut-qualification.json. Coverage remains22 complete source pages/537 groups. Universal browser/runtime projection, exact MetaXpress examples, viewer/output provenance and Java RGB extractor behavior remain explicitly unfinished. Retained unmodified authority guards are historical, not newly qualified bodies."
     ]
   },
   {
