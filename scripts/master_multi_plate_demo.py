@@ -424,7 +424,7 @@ def demo_definition_from_blueprint(
             title=blueprint.title,
             biological_question=blueprint.biological_question,
             plate_path=Path(plate_scope_id),
-            pipeline_config=payload.per_plate_configs[plate_scope_id],
+            pipeline_config=payload.per_dataset_configs[plate_scope_id],
             pipeline_steps=tuple(payload.pipeline_data[plate_scope_id]),
             presentation_identity=blueprint.presentation_identity,
             supporting_presentation_identities=(
@@ -1124,7 +1124,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
 
     def assert_port_available(self, item: ScheduledDemo) -> None:
         endpoint = self._endpoint(item)
-        endpoint.remove_stale_addresses()
+        endpoint.transport.cleanup_stale_addresses(endpoint.config)
         if endpoint.in_use():
             raise MasterDemoFailure(
                 f"Napari endpoint {item.port} is already in use; no fallback port "
