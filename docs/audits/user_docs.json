@@ -2128,7 +2128,7 @@
       {
         "path": "docs/source/guides/pipeline_compilation_workflow.rst",
         "role": "Actual linked navigation target: guides/pipeline_compilation_workflow.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "e1a270fe826ae8b818695816aa13d911f1e149b1b0d9876b2481324138b179ef"
+        "sha256": "55ab19dd41db05216329f58e589bca4754ef4f3df5ed53a8151b13eb27985ab7"
       },
       {
         "path": "docs/source/guides/memory_type_integration.rst",
@@ -2175,7 +2175,8 @@
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
       "2026-12-20: complete Integration boundaries index and complete reference index reread after the latter navigation-label correction. The reference-topic destination and toctree remain valid source relationships; no linked behavior or Sphinx-resolution acceptance is transferred.",
       "2026-12-20: complete current page and final OMERO guide reread after its source/ownership correction at3dde. Rebound only the supported deployment/testing topic pointer; no linked behavior or Sphinx-resolution acceptance transferred.",
-      "2026-12-20 complete guides index and final Fiji target reread; rebind only the supported Fiji streaming topic after source comparison. Other topic relationships stay unchanged."
+      "2026-12-20 complete guides index and final Fiji target reread; rebind only the supported Fiji streaming topic after source comparison. Other topic relationships stay unchanged.",
+      "Complete guides index and final compilation explanation compared: the same declaration-to-runtime topic remains accurate after the input/context/transport corrections. Only this topic-content binding changes; no compiler implementation or linked-page acceptance is transferred."
     ]
   },
   {
@@ -2429,7 +2430,7 @@
   },
   {
     "path": "docs/source/guides/pipeline_compilation_workflow.rst",
-    "source_sha256": "e1a270fe826ae8b818695816aa13d911f1e149b1b0d9876b2481324138b179ef",
+    "source_sha256": "55ab19dd41db05216329f58e589bca4754ef4f3df5ed53a8151b13eb27985ab7",
     "audience": [
       "pipeline integrators",
       "compiler contributors"
@@ -2439,29 +2440,170 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "symbols": [
+          "PipelineCompiler.initialize_step_plans_for_context",
+          "PipelineCompiler._ensure_initial_step_plans",
+          "PipelineCompiler._configure_input_conversion_if_needed",
+          "PipelineCompiler._plan_context_paths",
+          "PipelineCompiler._supplement_step_plans",
+          "PipelineCompiler._collect_streaming_configs",
+          "PipelineCompiler._collect_streaming_config",
+          "PipelineCompiler.plan_materialization_flags",
+          "PipelineCompiler._compile_runtime_artifact_materialization_plans",
+          "PipelineCompiler.validate_memory_contracts",
+          "PipelineCompiler.assign_framework_device_resources",
+          "PipelineCompiler.resolve_lazy_dataclasses",
+          "PipelineCompiler.compile_single_axis_context",
+          "PipelineCompiler._run_post_plan_compile_stages",
+          "PipelineCompiler.validate_source_workspace_projection",
+          "PipelineCompiler.validate_sequential_components_for_session"
+        ],
+        "role": "Compared complete selected stage bodies: typed session/plan initialization and source/path/materialization/grouping/streaming/memory/device/validator delegation. Describes compiler responsibilities and ordering, not all delegated numerical or graph algorithms.",
+        "sha256": "335278d3dd5b38660a934ab2717138f9c11e2f2578c32625df0afee70bbd0fac"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "role": "Owns compilation-scoped state and resolves declarations into frozen plans without leaking runtime values.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "symbols": [
+          "CompilationSession"
+        ],
+        "role": "Read declared context/pipeline/config/plan-map fields and from_context, dataset-scope accessors, step_count, plan and main-flow ancestry bodies. Conservative class pin also invalidates unread metadata helper changes; no claim that this mutable session freezes plans or excludes runtime references.",
+        "sha256": "d87cbe7244144567256e4515f215c84588bb23478dae1bc53b89fac423d2b3bb"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
-        "role": "Declares typed per-step memory, conversion, framework-device assignment, and runtime decisions.",
-        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+        "symbols": [
+          "StepIndexNameFields",
+          "CompiledStepPlan"
+        ],
+        "role": "Read mutable dataclass field declaration and selected for_step/require_function_execution_ready bodies. Class-wide pin conservatively guards the declaration; unrelated runtime/path helper bodies are not scored as read. These fields own the per-context typed decisions.",
+        "sha256": "b1369a894ea24a76a345056d897898859b9ec388639afde9bd161d72fb7d783e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
-        "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
+        "symbols": [
+          "CompiledExecutionBundle",
+          "CompiledRuntimeEnvironmentPlan"
+        ],
+        "role": "Compared both complete declarations/bodies and frozen bundle decorator: rich runtime contexts, separately normalized transport contexts, worker/environment plans and serialization view. Shallow mappings and retained references are distinct from deep immutability or universal pickle safety.",
+        "sha256": "4ba57cab5c6757d7252bfb6d347b9f45ed8f89d824f51d930bc6c5c0d1ce9f4e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "symbols": [
+          "PipelineOrchestrator.compile_pipelines",
+          "PipelineOrchestrator.create_context",
+          "PipelineOrchestrator.execute_compiled_bundle",
+          "_pipeline_compilation_coordinator_validate_compile_request",
+          "_pipeline_compilation_coordinator_configured_partition_values",
+          "_pipeline_compilation_coordinator_resolve_pipeline_once",
+          "_pipeline_compilation_coordinator_compile_axis_values",
+          "_pipeline_compilation_coordinator_open_axis_compiler",
+          "_pipeline_compilation_coordinator_compile_initialized_context",
+          "_pipeline_compilation_coordinator_compile_axis_value",
+          "_pipeline_compilation_coordinator_compile_sequential_axis_contexts",
+          "_pipeline_compilation_coordinator_finalize_compilation",
+          "_pipeline_compilation_coordinator_calculate_worker_assignments",
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ],
+        "role": "Read complete selected public entry and module-level compile driver/helpers: initialization admission, Sequence-to-list conversion, saved ObjectState step resolution/filtering, fresh per-axis/combination contexts, configured validation, bundle assembly and execution-bundle submission. Helpers actually live below the class in this module.",
+        "sha256": "a490e8ec35b9a5b55d85fb7cbc3ec5a9bff73984282254ca78d8e3ade455e4d8"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/compilation_coordinator.py",
+        "symbols": [
+          "AxisCompilationRequest"
+        ],
+        "role": "Read complete request declaration/context_for/initialize_axis_session: each fanout obtains a fresh compiling context and initializes its own session/plan map using declared source projection and authorities.",
+        "sha256": "77e63feef34d93b371cbe25c4892a18183e35fbb11a0d7f9fcc5683ef4efade6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner.py",
+        "symbols": [
+          "PathPlanner._plan_step",
+          "PathPlanner._validate",
+          "PathPlanner.plan",
+          "prepare_pipeline_paths"
+        ],
+        "role": "Compared complete selected path-planning bodies: consumes declared artifact graphs/contracts/source bindings/main-flow dependency, delegates grouping/artifact maps/function patterns, validates connectivity/collisions and returns typed plans. Does not certify every downstream artifact resolver implementation.",
+        "sha256": "d1edb234717dc70bb7ef4ec93665db49149def28064906580cd49efe5897a391"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
+        "symbols": [
+          "FunctionStepTransportAuthority.normalize_pipeline",
+          "FunctionStepTransportAuthority.normalize_contexts",
+          "FunctionStepTransportAuthority.normalize_context",
+          "FunctionStepTransportAuthority.normalize_step",
+          "FunctionStepTransportAuthority.normalize_function_spec",
+          "FunctionStepTransportAuthority._normalize_leaf",
+          "FunctionStepTransportAuthority.normalize_callable",
+          "FunctionStepTransportAuthority.normalize_function_reference",
+          "FunctionStepTransportAuthority.normalize_compiled_pattern",
+          "FunctionStepTransportAuthority.normalize_compiled_group",
+          "FunctionStepTransportAuthority.normalize_compiled_invocation",
+          "FunctionStepTransportAuthority.normalize_callable_contract"
+        ],
+        "role": "Read complete selected normalization bodies: derive transport step-plan/pattern/contract copies with shared contract identity tracking and callable-reference normalization. This is normalization, not proof that arbitrary supplied object graphs serialize.",
+        "sha256": "e3e9a63b16f6619de9093e11b6025b7b23a8dce51bcd0c5e21c67df43d016264"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/compilation.py",
+        "symbols": [
+          "DatasetPipelineRequest",
+          "submit_compile",
+          "wait_for_compile"
+        ],
+        "role": "Compared complete request/submission/compile/wait bodies and matched retained ABI source file hash. Typed pipeline-document transport, failed admission errors, completion requirement and compiled-artifact inspection; fingerprints are not numerical acceptance.",
+        "sha256": "b119289101f608cee10e23300fca2cb95af5cb0dcc2dcc1ff37e33857a09df0f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "symbols": [
+          "Session.run_datasets",
+          "Session.compile_before_execution"
+        ],
+        "role": "Read complete compile-before-execution and run-datasets bodies: await successful compile artifacts before prepared execution submissions; later submissions are independent, not atomic batch admission.",
+        "sha256": "1b1b037e4d6cf0cecaf8c27d8167a98e9b8b6954b574d1837289842e743cefd9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "symbols": [
+          "ArrayPipeMainWindow._create_session"
+        ],
+        "role": "Compared complete session factory binding from the shared main window. Supports GUI session composition only, not a live rendered window or every UI callback.",
+        "sha256": "f948dc8e1ab1808b7b46c614dbc55b90acc35483cfbfd1c56bda0d1d33a15c93"
+      },
+      {
+        "path": "openhcs/pyqt_gui/main.py",
+        "symbols": [
+          "OpenHCSMainWindow"
+        ],
+        "role": "Read concrete class declaration/session_class=OpenHCSSession family fields429\u2013447. Conservative whole-class pin guards this binding; unrelated methods are not counted as read or live UI proof.",
+        "sha256": "db2883a792fe3b9f3a9f3e5e6f8de46734a7ed0dac1b369ca16c12c1a8adb227"
+      },
+      {
+        "path": "openhcs/authoring/session/openhcs_session.py",
+        "symbols": [
+          "OpenHCSSession"
+        ],
+        "role": "Compared complete ten-line specialization: inherits the shared Session compile/run boundary, overriding example/summary behavior rather than compilation.",
+        "sha256": "1d1d8e02f9dd0c6ac4618b4e8869535dd42be71d68b2784ce088f6ef732f8273"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_compilation.py",
+        "symbols": [
+          "ZMQCompilationRequest"
+        ],
+        "role": "Compared complete request class: reuse validates saved compile-artifact identity; fresh compilation calls actual orchestrator.compile_pipelines and wraps its bundle in compiled invocation, rejecting empty compiled contexts. Source admission only, not endpoint/process/scientific acceptance.",
+        "sha256": "752d2f87f5a48867fdc410c62c4e4fc1a58b8e485beda9d1a63487d9215a311a"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified PipelineOrchestrator, AbstractStep, CompilationSession, CompiledStepPlan, CompiledExecutionBundle, and compilation stage responsibilities against current compiler and execution owners; updated moved authority paths."
+      "Complete current explanation and actual selected declaration/caller bodies compared on5c6dc7/c0e41b/e988. Corrected public Sequence input, mutable per-context plans including sequential combinations, configured validators, transport normalization versus blanket serialization/deep-freeze claims. Whole-class guards whose roles name only fields/selected bodies deliberately invalidate broader changes without scoring unread methods.",
+      "Traced actual public orchestrator entry and module-level driver, saved ObjectState resolution, context/plan creation, selected compiler/path/materialization/memory/device/streaming delegation, separate bundle snapshots and callable/contract normalization, GUI session specialization and ZMQ fresh/reuse compile boundary. No runtime/GUI/worker/scientific acceptance or universal batch atomicity is inferred.",
+      "Existing source and scoped editorial checks below validate written inputs only; Sphinx link resolution and downstream scientific implementations are outside this comparison."
     ]
   },
   {
