@@ -20,7 +20,7 @@ Reference pages
 
 - :doc:`configuration` — generated global, pipeline, step, and desktop UI
   configuration fields.
-- :doc:`ui_windows` — desktop window catalog and gallery.
+- :doc:`ui_windows` — stable-window reference and gallery.
 - :doc:`dimensionality_and_measurements` — plane-local and volumetric
   segmentation and measurement boundary.
 - :doc:`experimental_config_syntax` — Excel experimental-design syntax.

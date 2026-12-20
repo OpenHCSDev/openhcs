@@ -1619,7 +1619,7 @@
       {
         "path": "docs/source/reference/index.rst",
         "role": "Actual linked navigation target: reference/index.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "c80349266b7509c8aa1cfb64620b85b72e19af173965a9b58508ec3a563934c4"
+        "sha256": "7c6654ab0d816a8cd49b4b066b2d10e2ba56256842c4147d2d4e86d96c06fd52"
       }
     ],
     "findings": [
@@ -1628,7 +1628,8 @@
     "disposition": "keep",
     "validation": [
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
-      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them."
+      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
+      "2026-12-20: complete Integration boundaries index and complete reference index reread after the latter navigation-label correction. The reference-topic destination and toctree remain valid source relationships; no linked behavior or Sphinx-resolution acceptance is transferred."
     ]
   },
   {
@@ -1932,7 +1933,7 @@
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Complete source compared: the cold-import tool selects an unloaded codec/profiler candidate after handshake, not SQLite; separate cases assert protocol isolation and normal/exceptional handle restoration. No pytest or subprocess was run.",
-        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa"
+        "sha256": "a33c503f0f5287ec9ea145d0a87078797c27be10434863d463c8a581c3016875"
       },
       {
         "path": "tests/integration/test_agent_observation_export_zmq.py",
@@ -1976,8 +1977,8 @@
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
-        "role": "Retained whole current source comparison with three actual successful read calls matched byte-for-byte: fresh full-surface benchmark-expert checks and optional measured execution remain distinct scopes.",
-        "sha256": "c382977cebebe1278e6edb16d54a5c5f85980fdcd7b62288e24b0bd898848cb5"
+        "role": "Retained complete d834 helper plus complete landed cba delta compared: new StdioClientSession transport/session binding and typed DatasetListState/operation-owned completion replace prior raw row checks. Fresh full-surface benchmark checks and optional measured-mode boundary are unchanged; no execution is inferred.",
+        "sha256": "b8e7a8d45a70a4bd24b10238fc29050cebdca63f2f6153f27f7c24cd2e92905e"
       },
       {
         "path": "openhcs_desktop_contract/installation.py",
@@ -2022,7 +2023,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -2058,6 +2059,11 @@
         "path": "external/PolyStore/src/polystore/omero_tables.py",
         "role": "Complete selected table-service class and configured retry instance compared for declared managed-repository and table-capability readiness; column conversion helpers are outside this claim.",
         "sha256": "910aaa6bea75f40bae82df71dd414415278b1387b80c7f1bc11e8d681874451e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/stdio_client_session.py",
+        "role": "Complete landed client owner read: inherited ClientSession constructor receives cloned streams; transport retains its receive owner through shutdown and drains trailing messages, propagating exception payloads. This establishes the actual new caller binding, not a passing strict-startup test.",
+        "sha256": "4834db537d3a2206aa8d31152aa888bdd9bf0f45bae19757463a10c4c98dbf47"
       }
     ],
     "findings": [
@@ -2072,8 +2078,9 @@
     "disposition": "revise",
     "validation": [
       "2026-12-20: complete page compared against actual local option/fixture owners, structured workflow job needs/conditions and concrete script/test scopes. Selected source spans and exact peer comparison transfer are retained privately; conservative whole-file pins do not claim every unrelated helper body was reviewed.",
-      "Read actual original peer tool calls for the full GUI/MCP smoke, release owner/publisher and complete native-installer job; twenty returned source slices match this checkout exactly (53b051052b0f85e5b654df4cfd6ca715de267733e88e5ab2f488d52f29157ead). The earlier29-pin binding alone was not treated as whole-helper review.",
-      "Unchanged source and audit validators check this page/record. They do not resolve Sphinx cross-references or establish runtime, current CI, installer/GUI, PyPI publication or scientific acceptance. No workflow, test, installation, viewer, endpoint, capture or science operation ran for this editorial review."
+      "At d834, actual original peer read calls covered full GUI/MCP smoke, release owner/publisher and native-installer job; twenty returned slices matched that cut (53b051052b0f85e5b654df4cfd6ca715de267733e88e5ab2f488d52f29157ead). This is historical transfer provenance, not a claim that all old slices match newer source.",
+      "Unchanged source and audit validators check this page/record. They do not resolve Sphinx cross-references or establish runtime, current CI, installer/GUI, PyPI publication or scientific acceptance. No workflow, test, installation, viewer, endpoint, capture or science operation ran for this editorial review.",
+      "2026-12-20 cba40f5d source join: reread complete dependent guide and complete changed smoke/stdio-test delta, including typed dataset operation completion; read the complete new SDK StdioClientSession owner. All original test assertions and deadline expressions remain unchanged. Root metadata changes only the two first-party floors; Intel dependency markers and CI commands remain unchanged. No transport, test or scientific execution was performed."
     ]
   },
   {
@@ -2488,7 +2495,7 @@
   },
   {
     "path": "docs/source/reference/index.rst",
-    "source_sha256": "c80349266b7509c8aa1cfb64620b85b72e19af173965a9b58508ec3a563934c4",
+    "source_sha256": "7c6654ab0d816a8cd49b4b066b2d10e2ba56256842c4147d2d4e86d96c06fd52",
     "audience": [
       "users looking up a configuration, format, window or example topic"
     ],
@@ -2513,7 +2520,7 @@
       {
         "path": "docs/source/reference/ui_windows.rst",
         "role": "Actual linked navigation target: reference/ui_windows.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "f6b96b5e67dba0977de53dd8d76292e1a3577cc43fdddf4959f211f605004c11"
+        "sha256": "191d5ee62c671bca25e9c9fcadd0f1c917426a56d016c7ebf403456b83d0a714"
       },
       {
         "path": "docs/source/reference/dimensionality_and_measurements.rst",
@@ -2542,12 +2549,14 @@
       }
     ],
     "findings": [
-      "Replaced blanket current-product/current-visual-surface wording with topic lookup descriptions. The linked generated fields, window gallery, dimensionality, workbook syntax and example/corpus topics were read; their separate behavioral and example reviews are not certified by this index."
+      "Replaced blanket current-product/current-visual-surface wording with topic lookup descriptions. The linked generated fields, window gallery, dimensionality, workbook syntax and example/corpus topics were read; their separate behavioral and example reviews are not certified by this index.",
+      "The earlier window-reference edit left its navigation-target pin stale. Revisited the complete index and target, narrowed its label to stable-window reference, and corrected only this supported topic binding."
     ],
     "disposition": "revise",
     "validation": [
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
-      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them."
+      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
+      "2026-12-20: complete reference index and current Desktop window reference reread after its stable-gallery narrowing. The link/topic/toctree relationship is preserved; live inventory, capture provenance, Sphinx resolution and linked behavior are not certified by this navigation row."
     ]
   },
   {
@@ -3123,7 +3132,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
       },
       {
         "path": "openhcs/__init__.py",
@@ -3250,7 +3259,8 @@
     "validation": [
       "2026-12-19: complete source/editorial comparison on OpenHCS main5c0495297 and selected ArrayPipe459c1cd. Traced compiler GPU-footprint derivation through callable contracts and every compiled invocation; traced Popen, process-pool initializer, fork workers and threaded/inline execution separately.",
       "Directly imported the complete unmodified ProcessEnvironment module and exercised its actual policy class with isolated mappings: CPU mode projects dependency flags/JAX preference and the inherited CPU selector; CUDA masking alone leaves CPU discovery disabled. OpenHCS prefix/activation were separately source-checked. Normal package startup was not qualified: the current interpreter lacks zmqruntime, as retained in the first probe log. No UI, process-launch or scientific execution claim.",
-      "Whole-file authority pins retain coupled-helper invalidation. Existing documentation/audit validators are used without new gates, exemptions or weakened checks."
+      "Whole-file authority pins retain coupled-helper invalidation. Existing documentation/audit validators are used without new gates, exemptions or weakened checks.",
+      "2026-12-20 cba40f5d source join: complete CPU guide reread; complete package-metadata delta contains only ArrayPipe/python-introspect floor changes. GPU-extra and console declarations used by this guide are unchanged. No fresh runtime or child-process probe is inferred."
     ]
   },
   {
@@ -3580,7 +3590,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
       },
       {
         "path": "openhcs/cli.py",
@@ -3625,7 +3635,8 @@
     "disposition": "revise",
     "validation": [
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
-      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them."
+      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
+      "2026-12-20 cba40f5d source join: complete index reread; complete package-metadata delta changes two runtime floors, not the selected console entry point or PySide6 extra. This remains navigation/entry-declaration evidence only."
     ]
   },
   {
