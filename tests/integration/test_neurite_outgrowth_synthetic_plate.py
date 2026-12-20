@@ -362,12 +362,12 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
         )
         for label_path in projected_label_paths:
             virtual_path = str(label_path.relative_to(output_dataset_root))
-            projection = source_projection.require_source_projection_for(
+            projection = source_projection.for_lookup(
                 VirtualWorkspacePathLookup.from_paths(
                     virtual_path,
                     str(label_path),
                 )
-            )
+            ).require_source_projection()
             assert projection.artifact_kind is ObjectLabelsArtifactType
             assert projection.address is None
             assert projection.execution_scope is not None
