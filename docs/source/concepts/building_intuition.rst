@@ -16,8 +16,9 @@ Steps declare intent
 --------------------
 
 An ordered ``list[FunctionStep]`` describes analysis intent. A step selects a
-callable pattern and nested configuration. The compiler decides concrete paths,
-source sets, artifact edges, conversions, scopes, and workers.
+callable pattern and nested configuration. Compilation records source-binding,
+artifact-edge, conversion, scope, and worker decisions. Concrete file cohorts
+are resolved through their declared source backend for an execution scope.
 
 Use a callable chain when several operations form one processing station. Use a
 dictionary pattern only when different compiled groups need different callable
@@ -39,20 +40,21 @@ Ask these questions separately:
 Outputs are artifacts
 ---------------------
 
-An image, object-label set, measurement table, relationship, or file has a typed
-semantic identity. Artifact contracts declare that identity. Materialization
-controls which artifacts persist outside the runtime store. Saving an
-intermediate result is therefore a plan decision, not a ``force_disk_output``
-flag on ``FunctionStep``.
+Declared outputs such as images, object labels, measurement tables,
+relationships, or files carry typed semantic identities. Artifact contracts
+declare those identities. Materialization plans select persistent or streaming
+targets separately from runtime flow. Configure persistence through the nested
+materialization settings rather than adding an output-control kwarg to
+``FunctionStep``.
 
 Compile before scaling up
 -------------------------
 
-Use a representative one- or two-axis subset first. Compilation should prove
-that sources resolve, callable requirements agree with processing settings,
-artifacts have producers, memory conversions are possible, and runtime scopes
-are complete. Then execute and inspect typed outputs before increasing the
-selection.
+Use a representative one- or two-axis subset first. Inspect compilation's
+source bindings, callable/processing compatibility, artifact dependencies,
+memory conversions, and execution scopes. Then execute and inspect typed
+outputs before increasing the selection. Passing compilation does not validate
+the image contents or the biological interpretation.
 
 Choose the owning layer
 -----------------------
@@ -69,8 +71,8 @@ Choose the owning layer
 - shared workflow behavior: ArrayPipe
 - microscopy-specific workflow behavior: OpenHCS application specialization
 
-Keeping behavior on its owner prevents the compiler and UI from accumulating
-parallel name tables and fallback rules.
+Keep behavior on its owner instead of maintaining parallel name tables and
+fallback rules in the compiler and UI.
 
 Next reading
 ------------

@@ -2,8 +2,9 @@ Function library
 ================
 
 OpenHCS integrates image-processing callables from CPU and GPU libraries plus
-native and CellProfiler-compatible implementations. A function is usable when
-its callable declaration provides the metadata needed by the compiler and UI.
+native and CellProfiler-compatible implementations. A callable declaration
+supplies the metadata used by the compiler and authoring interfaces.
+Availability also depends on installed libraries and the current process policy.
 
 Callable contract
 -----------------
@@ -18,8 +19,10 @@ declare:
   grouping roles;
 - ``ProcessingContract``;
 - runtime adapter and image execution mode;
-- axis- or plate-level execution scope;
-- compiler preparation hooks.
+- axis- or plate-level execution scope.
+
+Callables can also declare preparation hooks. Catalogue modules prepare their
+owned declarations before registry wrapping.
 
 Image transport
 ---------------
@@ -39,13 +42,12 @@ Memory backends
 
 ArrayBridge owns memory-type detection, conversion, generic callable memory
 metadata, and framework-local device mechanics for NumPy, CuPy, PyTorch, JAX,
-TensorFlow, pyclesperanto, and other registered frameworks. Its decorators,
-composed by ``arraypipe.memory.decorators``, distinguish the input and output
+TensorFlow, and pyclesperanto. Its decorators, composed by
+``arraypipe.memory.decorators``, distinguish the input and output
 boundaries from the framework that executes the function body. ArrayPipe adds
-processing semantics; compilation derives the complete framework footprint and
-plans conversions and
-device assignments. Generic converter and device internals belong in
-ArrayBridge documentation.
+processing semantics; compilation derives the declared framework footprint and
+plans conversions and device assignments. Generic converter and device
+internals belong in ArrayBridge documentation.
 
 Function patterns
 -----------------
@@ -58,11 +60,11 @@ invocation validation. An explicit authoring decoder can convert declared wire
 values first; passing an undecoded string directly as a callable kwarg does not
 satisfy that validation.
 
-Callable contracts and library registries project non-authorable parameters
-into the shared form exclusions. Runtime context, artifact inputs, output
-buffers, device selectors, callbacks, opaque values, and callable deprecation
-sentinels remain runtime-supplied or at their declared defaults; algorithm
-parameters such as a filter radius or sigma remain authored values.
+Callable contracts and library registries project declared non-authorable
+parameters into shared form exclusions. Runtime context and artifact inputs
+remain supplied by their contract/adapter owners. Other excluded parameters
+remain runtime-supplied or at their declared defaults; algorithm parameters such
+as a filter radius or sigma remain authored values.
 Function-level configuration overrides and execution controls are editable
 settings rather than injected objects. Explicit values in a function pattern,
 such as dtype conversion or slice-by-slice processing, survive form and code
@@ -79,15 +81,16 @@ backend module paths into scripts: processing-library versions and discovered
 functions can vary by installed extras and hardware. An optional backend appears
 only when its registry can load its runtime and declared module inventory.
 
-The desktop form surface materialises every locally available catalogue
-declaration after applying its owner-declared exclusions; authorable parameters
-become editable controls while runtime-owned inputs remain hidden.
+Desktop parameter forms use callable declarations and owner-declared
+exclusions to select editable parameters. Runtime-owned inputs stay outside
+those authored values.
 
-OpenHCS-native and custom functions are admitted only when every declared input,
-output, and execution framework is installed and allowed by the current process
-policy. The browsable native catalogue contains public module declarations;
-private decorated helpers remain internal unless an explicit pipeline transports
-their callable identity.
+OpenHCS-native catalogue admission checks that every declared input, output,
+and execution framework is installed and allowed by the current process policy.
+Check custom callable availability in the intended execution environment too.
+The browsable native catalogue contains public module declarations; private
+decorated helpers remain internal unless an explicit pipeline transports their
+callable identity.
 
 Choosing preprocessing
 ----------------------
@@ -98,19 +101,22 @@ the returned callable's full description and contract, and keep the untreated
 image available for comparison.
 
 Percentile normalization remaps intensity endpoints. Per-plane normalization is
-useful when each plane needs its own robust contrast scale, but it removes real
-intensity differences between those planes. Stack normalization uses one pair of
-endpoints for the assembled input, so unclipped pixels share one fitted scale
+useful when each plane needs its own robust contrast scale, but independently
+fitted scales can erase real intensity differences between planes. Stack
+normalization uses one pair of endpoints for the assembled input, so unclipped
+pixels share one fitted scale
 within that invocation. Values outside the fitted range can still clip, and
 independently fitting each well or site can erase between-sample differences.
-Neither form preserves absolute intensity calibration.
+Do not treat either form as preserving absolute intensity calibration.
 
 White top-hat filtering estimates local background from a spatial
 structuring-element scale. It is appropriate for bright targets smaller than
 that scale on slowly varying background. A radius near the target size can erase
 or distort the target, while a radius that is too large may leave background
-variation. For quantitative assays, it is often safer to use the transformed
-image for detection and measure intensity on a raw or separately validated
+variation. The native NumPy route can downsample its background estimate;
+inspect that approximation as well as the radius. For quantitative assays, it is
+often safer to use the transformed image for detection and measure intensity on
+a raw or separately validated
 illumination-corrected image.
 
 Illumination or flat-field correction addresses repeatable acquisition bias.
@@ -130,8 +136,8 @@ positions, controls, weak and strong signals, and expected acquisition
 variation. Compare raw and processed images and distributions; inspect clipping,
 halos, residual gradients, lost small structures, and changed object intensity.
 Then validate the downstream segmentation or measurement against assay-specific
-expectations supplied by the domain expert. OpenHCS can expose and execute these
-checks, but it cannot infer the expected biology from pixels alone.
+expectations supplied by the domain expert. Supply those expectations
+explicitly; an executable callable is not an assay-validation result.
 
 Custom functions
 ----------------
@@ -140,8 +146,7 @@ A custom callable should declare its memory type through
 ``arraypipe.memory.decorators`` and its processing contract through
 ``arraypipe.array_callable.processing_contracts``. Add artifact declarations
 when the callable consumes or produces semantic values beyond main-flow image
-data. The compiler
-will then expose the same declaration to UI forms, code transport, memory
+data. These shared declarations are used by UI forms, code transport, memory
 planning, and runtime execution.
 
 See :doc:`../user_guide/custom_functions`,

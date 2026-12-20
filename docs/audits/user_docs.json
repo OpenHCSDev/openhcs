@@ -496,7 +496,7 @@
   },
   {
     "path": "docs/source/concepts/building_intuition.rst",
-    "source_sha256": "c0b692d2d7f03f9e656289a5af57ead755bdb61e424e36cf59dfd1171d7ba31c",
+    "source_sha256": "e14c4aae7d415395917f30bff2f746d69db18e0d954cc911ecfc856e0247ceaa",
     "audience": [
       "pipeline authors",
       "new contributors"
@@ -505,40 +505,261 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Owns callable-pattern declarations, compiled-executor delegation, and declaration equality that unwraps callable identity and normalizes supplied kwargs. Actual class and helper bodies read.",
+        "symbols": [
+          "FunctionStep",
+          "_function_spec_authority",
+          "_function_spec_declaration"
+        ],
+        "sha256": "847b6c3cf5c8eec8965aef4c5be605fd76add5368466e45a552077bcffbd8df5"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
-        "role": "Declares source bindings that map logical pipeline inputs to microscope-backed workspaces.",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "role": "Owns compiled group selection, default-group reuse for non-dictionary patterns, ordered invocations and artifact-plan compilation. Complete file read.",
+        "symbols": [
+          "CompiledFunctionPattern",
+          "compile_function_pattern"
+        ],
+        "sha256": "e54abac329b5ad1c85f3133b59422d399871e0f14932e99c1125a885b1c3fde4"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "role": "Declares the nominal artifact kind classes exchanged by compiled steps and runtime consumers.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Binds CallableDeclaration to its callable and optional module identity. C3 owner/field declarations inspected; existing callable normalization/ABI comparisons supply the retained functional scope, not every method in this class.",
+        "symbols": [
+          "CallableContract"
+        ],
+        "sha256": "7e92fef7b04d607dd6d7c2275dcfcffb29fbee2da3e970e8007a596e158537ec"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "role": "Declares the ProcessingContract family distinguishing per-plane and whole-stack callable semantics.",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+        "symbols": [
+          "ContractCall",
+          "ProcessingContract",
+          "WholeStackInputContract",
+          "Pure2DContract",
+          "Pure3DContract",
+          "FlexibleContract",
+          "VolumetricToSliceContract"
+        ],
+        "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
+        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "role": "Declares rich runtime contexts separately from transport snapshots, worker assignments and the compiled runtime environment. Complete bundle body and selected SDK changes were retained in the earlier source comparisons.",
+        "symbols": [
+          "CompiledExecutionBundle"
+        ],
+        "sha256": "e80b8ae15a9acca2e01683e4e09c9ade3c9022307bd2e169b32a87684d490660"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
+        "role": "Complete class158-291 ties one compiling context to its resolved pipeline, mutable plan map and source projection, including scoped construction and plan ancestry. Does not promise frozen plans or absence of all runtime values.",
+        "symbols": [
+          "CompilationSession"
+        ],
+        "sha256": "d87cbe7244144567256e4515f215c84588bb23478dae1bc53b89fac423d2b3bb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Mutable per-step/per-axis plan fields52-114 and for_step124-141 carry dependency, artifact, conversion, memory, device and materialization decisions. No universal no-runtime-inference claim is made.",
+        "symbols": [
+          "CompiledStepPlan"
+        ],
+        "sha256": "de94b922e55349805f69e29aac3fd8d8adbfb38f1d46b14d7d014cac9c3604b5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource",
+          "DiskOnlyDatasetSource"
+        ],
+        "role": "Declares registered dataset-source and metadata/selection-role boundaries; disk capability specializes that source family.",
+        "sha256": "cc10fe5610ea38382dbdeb7ac3325153ddb27d0a9a3e2438417982f7039e9231"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/filename_parser.py",
+        "symbols": [
+          "FilenameParser"
+        ],
+        "role": "Owns registered generic parser contract; microscopy specializes it.",
+        "sha256": "f5c64a484280a460a6596d3784de3f9bce0ff732fdfc6f62dd523477291ce3ee"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection.py",
+        "symbols": [
+          "VirtualWorkspaceSourceProjection"
+        ],
+        "role": "Associates virtual paths with backend pixel references, typed projections and lookup views; this is the page's common source model, not a claim to validate every builder branch.",
+        "sha256": "3a0ebc1feb88ec063c18db435e4dab38844be93e7779983f77e246dd7819f70a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Selects only consumed implicit/named artifact bindings and compiles their source plan. This method is declared on SourceBindingsConfig and inherited by StepSourceBindingsConfig.",
+        "symbols": [
+          "SourceBindingsConfig.compiled_plan_for_contracts"
+        ],
+        "sha256": "71d3da3feb1ea0416ada75007373eef3089bb372c943611a015339a379a4b90f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
+        "role": "Compiles fixed main-flow topology separately from typed source routing, then records the main-input dependency and consumed-input binding plan on the graph. Main-flow-preserving producers retain their resolved input dependency.",
+        "symbols": [
+          "ArtifactGraph.resolve_main_input_dependency",
+          "ArtifactGraph.with_source_binding_plan"
+        ],
+        "sha256": "9735afd9fa96380dfc81501d0cc61188ea32bfb8921c3d8967375ffe94ba1871"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_source_binding_cache.py",
+        "role": "Complete class40-93 defines a concrete file cohort plus its backend and loads that cohort; the glossary does not conflate this runtime carrier with every compiler source-identity/coordinate plan.",
+        "symbols": [
+          "SourceFileUniverse"
+        ],
+        "sha256": "7fcf42b49c51c810583b031727f31cffe11a034cc95edd64b9375a5519948dcc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_universe_requests.py",
+        "role": "Actual getter252-257 constructs the current-axis file universe from its declared source backend.",
+        "symbols": [
+          "SourceUniverseRequest.source_universe"
+        ],
+        "sha256": "c0ec1bcea4de637b89b06a4921e77189a1446417bcf5c89d0cb70a5c918b313d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_binding_plans.py",
+        "role": "Complete class339-362 records selector-resolution and binding-origin decisions derived from a compiled binding plan. It is not the concrete runtime file cohort.",
+        "symbols": [
+          "CompiledSourceUniversePlan"
+        ],
+        "sha256": "204a6349281a12a20c6773cdbabb7defbf7465d4cbb72e47d7f549a6fb130cb3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
+        "symbols": [
+          "ArtifactKey",
+          "RuntimeValue"
+        ],
+        "role": "Carries nominal semantic artifact identity, runtime execution scope, payload and materialization provenance.",
+        "sha256": "ff5072a024dc3df8e09566f4db229b515b0c83b44b0871dfec2c8f22a7026492"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/pipeline/materialization_flag_planner.py",
+        "symbols": [
+          "MaterializationFlagPlanner"
+        ],
+        "role": "Admits AUTO once and selects first reads, intermediate flow, automatic main-flow persistence and explicit output backends from the compiled plans and axis filter. Complete module read.",
+        "sha256": "10a66f4fa2db7392e99aeaa57c841863b9f9641edebf005e3c5cea924843619c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "PersistentArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "StreamingOnlyArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "RuntimeArtifactMaterialization._analysis_identity",
+          "RuntimeArtifactMaterialization.record_metadata_with_runtime_scope",
+          "RuntimeArtifactMaterialization._record_source_identity",
+          "RuntimeArtifactMaterialization.source_identity_for_path",
+          "RuntimeArtifactMaterialization.from_record",
+          "RuntimeArtifactMaterialization.outputs"
+        ],
+        "role": "Separates persistent versus streaming-only artifact targets, supplies disk-only TIFF options, saves actual batches and carries semantic and filename identities independently. Actual96-191/305-334/415-836 read.",
+        "sha256": "11aafe4bc77f3562ac13f4e9ece13b35b4538874e3279b68e7b605c022f2e460"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
+        "symbols": [
+          "PathPlannerExecutionGroups._function_step_execution_groups",
+          "PathPlannerExecutionGroups.dynamic_execution_scope_for_group_by",
+          "PathPlannerExecutionGroups.source_binding_scope_for_group_by",
+          "PathPlannerExecutionGroups.execution_component_for_dict_pattern",
+          "PathPlannerExecutionGroups.normalized_group_by"
+        ],
+        "role": "Compiles group scopes for both dictionary and non-dictionary patterns. Dictionary keys supply static groups; non-dictionary groups derive from component/source/artifact scopes. Read210-274 and391-477.",
+        "sha256": "9bc784f792fae0d94d7fb94f7e27528a8e8457f61281d93375b9d70859e25415"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
+        "role": "Registered artifact-kind root and its declared payload/main-flow/measurement capabilities. Header and field declarations35-54 read; family membership is supplied by the static C3/declaration graph, not by executing payload algorithms.",
+        "symbols": [
+          "ArtifactType"
+        ],
+        "sha256": "bae983963ed6d3625ce65237f5baf1d997575a8b43530ad88bf6e873511d47af"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "symbols": [
+          "PipelineCompiler._configure_input_conversion_if_needed",
+          "PipelineCompiler._configure_input_conversion_for_backend",
+          "PipelineCompiler.declare_zarr_stores",
+          "PipelineCompiler.plan_materialization_flags",
+          "PipelineCompiler._compile_runtime_artifact_materialization_plans"
+        ],
+        "role": "Connects backend declarations to input conversion and Zarr-store declarations, invokes flag planning, and separately compiles explicit/global runtime artifact persistence. Actual519-559/733-826 read; input-conversion target declaration is the scoped claim, not all source conversion behavior.",
+        "sha256": "a94cdab387886310be8d1b26d4dc5dd750512eaf42f6d5349cfa26de023f6361"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/virtual_workspace.py",
+        "symbols": [
+          "SourcePixelRef"
+        ],
+        "role": "Owns backend/address/index source references, source resolution/load/sample and declared leading-axis projection.",
+        "sha256": "1860574ec08f5307440a63b53ff9af3b7b4cb35098a99634cd48ad4d65845195"
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "symbols": [
+          "OpenHCS"
+        ],
+        "role": "Declares application identity, function-library/native packages, GUI, launcher, profile, viewers and knowledge wiring.",
+        "sha256": "af23578be79669a9500aacaea6262fa8cb5c65af65d9396858553eb9211938bf"
+      },
+      {
+        "path": "openhcs/pyqt_gui/app.py",
+        "symbols": [
+          "OpenHCSPyQtApp"
+        ],
+        "role": "Declares the OpenHCS application specialization over ArrayPipeQtApp.",
+        "sha256": "2aa7497cfb071a2636b1ef7770143511c73b78d4e306676f4e8f50a94b036e58"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/__init__.py",
+        "role": "Package export ownership for backend registry/lifecycle, generic formats/ROI and SourcePixelRef virtual-workspace identity. Complete module read; this classification does not certify each linked implementation's full behavior.",
+        "sha256": "a7b2dccc26a7f130ab6ee5aee4e62476b75e90b3538e0661fcc30c7d5ee816d4"
       },
       {
         "path": "external/arraybridge/README.md",
-        "role": "States ArrayBridge ownership of reusable array conversion, callable memory metadata, and framework device mechanics.",
+        "role": "Complete README read for its documented ownership of generic array conversion, callable memory metadata and framework-local devices; not a complete implementation or hardware qualification.",
         "sha256": "841b88093352e3dc6f36cb261099fe6a27a97c14ef50ddc2e859068e50f75d66"
+      },
+      {
+        "path": "external/formbridge/README.md",
+        "role": "Complete README read for toolkit-neutral form and bridge ownership; reused configuration-reference form/source-edit comparisons establish the bounded form boundary, not an all-GUI guarantee.",
+        "sha256": "f54c1fce56139a4f569b28aee0fa88a591a52b2af1be3446719473154ee17b1e"
+      },
+      {
+        "path": "external/pyqt-reactive/README.md",
+        "role": "Complete README read for the Qt form/view and shared UI infrastructure ownership; host-specific workflows remain application specializations.",
+        "sha256": "59794f0817776c30f1ba9f82919c9ce29cc96203f0e95cc0bcdaa91c55542909"
       }
     ],
-    "findings": [],
+    "findings": [
+      "Completed the previously pending source-binding/artifact/materialization comparison by reusing the twelve closed page scopes, with their exact retained role limits and selector digests.",
+      "Separated compiled source/edge/conversion/scope decisions from concrete source-file cohorts. Described declared artifact outputs and persistent versus streaming materialization without claiming every file carries an artifact identity.",
+      "Replaced blanket compiler-proof and automatic anti-duplication guarantees with inspection guidance and explicit ownership. Compilation does not establish image-content or biological validity."
+    ],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified mental-model claims, layer ownership (PolyStore, ArrayBridge, pyqt-reactive), cross-references, and moved source-binding/artifact/processing-contract owners; page remains accurate."
+      "2026-12-19 complete prose comparison on d834c62d with its selected source gitlinks. No source-body reread was required for unchanged, already-reviewed source/workspace/materialization/callable scopes.",
+      "Layer ownership was checked against the complete ArrayBridge, formbridge and pyqt-reactive READMEs, plus the retained OpenHCS/application and shared form/source-edit comparisons. README ownership roles do not certify entire implementations.",
+      "Existing source/audit checker receipts follow application. No execution, release or scientific acceptance."
     ]
   },
   {
@@ -995,7 +1216,7 @@
   },
   {
     "path": "docs/source/concepts/data_dimensions.rst",
-    "source_sha256": "d9d83e27aead1bc91c397dc785b84829f0822eaa32d3d14d99ab055f2cf3cbf7",
+    "source_sha256": "9d859bdc08a5b575268e8c28449a498b22e6098192a2625e568dbad3430563ff",
     "audience": [
       "pipeline authors",
       "imaging scientists"
@@ -1005,61 +1226,204 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
-        "role": "Declares the nominal Axis, AxisFamily, AxisRole, and Ungrouped grouping declarations.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "symbols": [
+          "AxisRole",
+          "PartitionAxis.cardinality",
+          "GroupingDeclaration",
+          "Axis",
+          "Ungrouped",
+          "AxisFamily"
+        ],
+        "role": "Owns axis identity and boundary spelling, role/cardinality validation, declared family order, active-family queries, partition/variable axes and explicit absent grouping. Read declarations387-566 and full AxisFamily594-753, plus role/cardinality roots.",
+        "sha256": "916979b358525c68a93907ebdd15a8b7026d935531b738c2497a489f343e02f3"
       },
       {
-        "path": "openhcs/domains/microscopy/axes.py",
-        "role": "Declares the Microscopy axis family (Site, Channel, ZIndex, Timepoint, Well) and axis roles including PartitionAxis.",
-        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "role": "Declares the ProcessingContract class family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract).",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/callable/variable_component_stack_requirement.py",
-        "role": "Declares which nominal stack components a callable requires and how those requirements are validated.",
-        "sha256": "7e89216db3c5387ccad71487094adada469b1881a74c27418932ea2993221eec"
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "symbols": [
+          "pipeline_compilation_coordinator_compile_pipelines",
+          "_pipeline_compilation_coordinator_compile_axis_values",
+          "_pipeline_compilation_coordinator_open_axis_compiler",
+          "_pipeline_compilation_coordinator_compile_axis_value",
+          "_pipeline_compilation_coordinator_compile_sequential_axis_contexts"
+        ],
+        "role": "Selects active partition-axis values and creates their compilation contexts/sessions, including additional sequential-combination contexts. Actual1109-1184/1252-1396 bodies read.",
+        "sha256": "61eaa511461f752bbbdfadf772d85d53bd932e99c6a2b988e6302c323e68d1dc"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/component_group_scope.py",
-        "role": "Declares how component groups map nominal dimensions to execution scopes.",
-        "sha256": "3c0d3a8629e36de42bb5f3cef51cd9f47f6e9fc8505ad93fe45ff9d4b1447f8c"
+        "symbols": [
+          "ComponentGroupScope.of",
+          "RuntimeExecutionAxisScope.axis_id",
+          "RuntimeExecutionAxisScope.component",
+          "RuntimeExecutionAxisScope.value",
+          "RuntimeExecutionAxisScope.fixed_component_values",
+          "RuntimeExecutionAxisScope.__post_init__",
+          "RuntimeExecutionAxisScope.matches_dynamic_artifact_target"
+        ],
+        "role": "Declares compiled group variants and runtime coordinates with nominal axes; validates coordinate identity and matches dynamic targets against their compiled group component and backend location.",
+        "sha256": "3a3df06d81c5a43350ada917ab3905ce9f5a8e2cc5427a680ec2afad07c5f4d4"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
+        "symbols": [
+          "ContractCall",
+          "ProcessingContract",
+          "WholeStackInputContract",
+          "Pure2DContract",
+          "Pure3DContract",
+          "FlexibleContract",
+          "VolumetricToSliceContract"
+        ],
+        "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
+        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Binds CallableDeclaration to its callable and optional module identity. C3 owner/field declarations inspected; existing callable normalization/ABI comparisons supply the retained functional scope, not every method in this class.",
+        "symbols": [
+          "CallableContract"
+        ],
+        "sha256": "7e92fef7b04d607dd6d7c2275dcfcffb29fbee2da3e970e8007a596e158537ec"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "symbols": [
+          "ProcessingConfig"
+        ],
+        "role": "Declares independent stack-axis, post-assembly grouping and main-flow choices.",
+        "sha256": "4b4f7be522c22cbbc53ce4a35a6e44fcce5556ba9994af789e15a301f97df319"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
+        "symbols": [
+          "PathPlannerExecutionGroups._function_step_execution_groups",
+          "PathPlannerExecutionGroups.dynamic_execution_scope_for_group_by",
+          "PathPlannerExecutionGroups.source_binding_scope_for_group_by",
+          "PathPlannerExecutionGroups.execution_component_for_dict_pattern",
+          "PathPlannerExecutionGroups.normalized_group_by"
+        ],
+        "role": "Compiles group scopes for both dictionary and non-dictionary patterns. Dictionary keys supply static groups; non-dictionary groups derive from component/source/artifact scopes. Read210-274 and391-477.",
+        "sha256": "9bc784f792fae0d94d7fb94f7e27528a8e8457f61281d93375b9d70859e25415"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_execution.py",
+        "symbols": [
+          "FunctionStepExecutor.__init__",
+          "FunctionStepExecutor._execution_requests",
+          "FunctionStepExecutor._prepare_groups",
+          "FunctionStepExecutor._execute_pattern_groups"
+        ],
+        "role": "Requires a ready CompiledStepPlan, admits grouped requests independently of dictionary routing, selects the matching compiled group for each request and executes each request; non-dictionary patterns reuse their default compiled group.",
+        "sha256": "d8db4e3b8a462eaddc95dc1c9ae1c1625f0bb2c2174ca63aaa9b5ed7ca88dc4c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "symbols": [
+          "FunctionStep",
+          "_function_spec_authority",
+          "_function_spec_declaration"
+        ],
+        "role": "Owns callable-pattern declarations, compiled-executor delegation, and declaration equality that unwraps callable identity and normalizes supplied kwargs. Actual class and helper bodies read.",
+        "sha256": "847b6c3cf5c8eec8965aef4c5be605fd76add5368466e45a552077bcffbd8df5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource",
+          "DiskOnlyDatasetSource"
+        ],
+        "role": "Declares registered dataset-source and metadata/selection-role boundaries; disk capability specializes that source family.",
+        "sha256": "cc10fe5610ea38382dbdeb7ac3325153ddb27d0a9a3e2438417982f7039e9231"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection.py",
+        "symbols": [
+          "VirtualWorkspaceSourceProjection"
+        ],
+        "role": "Associates virtual paths with backend pixel references, typed projections and lookup views; this is the page's common source model, not a claim to validate every builder branch.",
+        "sha256": "3a0ebc1feb88ec063c18db435e4dab38844be93e7779983f77e246dd7819f70a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_source_binding_cache.py",
+        "role": "Complete class40-93 defines a concrete file cohort plus its backend and loads that cohort; the glossary does not conflate this runtime carrier with every compiler source-identity/coordinate plan.",
+        "symbols": [
+          "SourceFileUniverse"
+        ],
+        "sha256": "7fcf42b49c51c810583b031727f31cffe11a034cc95edd64b9375a5519948dcc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
+        "symbols": [
+          "ArtifactKey",
+          "RuntimeValue"
+        ],
+        "role": "Carries nominal semantic artifact identity, runtime execution scope, payload and materialization provenance.",
+        "sha256": "ff5072a024dc3df8e09566f4db229b515b0c83b44b0871dfec2c8f22a7026492"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "symbols": [
+          "Microscopy"
+        ],
+        "role": "Owns nominal microscopy dimensions and independent partition/stack/tile/colour/time roles.",
+        "sha256": "ae3dba0120cb91ed0d4cb428c2da427d65902a20b5c2aa11169434a43ec71e34"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/virtual_workspace.py",
+        "symbols": [
+          "SourcePixelRef"
+        ],
+        "role": "Owns backend/address/index source references, source resolution/load/sample and declared leading-axis projection.",
+        "sha256": "1860574ec08f5307440a63b53ff9af3b7b4cb35098a99634cd48ad4d65845195"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/callable/variable_component_stack_requirement.py",
+        "role": "Fresh complete18-line stack-requirement base declaration read through NRA, joined to the retained CallableContract/required-axis comparison; no numerical stack-processing proof.",
+        "symbols": [
+          "VariableComponentStackRequirement"
+        ],
+        "sha256": "629757efaa55bfdf35fdf1113a5c6dc284a7b17c38d3d92555bc594dfe61b2b7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
-        "role": "Declares PayloadLabelScope and PlaneLabelScope object-identity domains without inferring them from array shape.",
-        "sha256": "131dea306731dd241b7fdc7bba54f56a451b651973734b55c6ad13d2459c6bdb"
+        "role": "Complete PayloadLabelScope535-626 and PlaneLabelScope652-778 bodies were read in the retained public170 comparison: whole-payload versus independent per-plane ID domains and measurement-payload projection. File bytes are unchanged from v0.50.3 (170af99e) to the selected459c1cdc source; this transfers only that read scope.",
+        "symbols": [
+          "PayloadLabelScope",
+          "PlaneLabelScope"
+        ],
+        "sha256": "dbcb1de667bb235dde3c3d2627baef340ef9e0627c83626c05e3c17f74d81d69"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/segmentation/watershed.py",
-        "role": "Declares the full-stack image payload mode used by CellProfiler-compatible volumetric Watershed.",
+        "role": "Retained Watershed1582-1710 callable/declaration body comparison: FullStackExecution qualifies its Pure2DContract decorator. File bytes unchanged from reviewed2104dae43 to this head; not a general watershed numerical/scientific qualification.",
         "sha256": "a92691882218533215219ea715489f1c378d65fe7ee12d766d63abf4cca087ac"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/segmentation/primary_objects.py",
-        "role": "Declares IdentifyPrimaryObjects as a plane-local processing callable.",
-        "sha256": "fac4a9ef446ff7439b6153a4956d8b209155053308c69a939307173911c7d66f"
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/primary_objects_execution.py",
+        "role": "Retained callable/decorator declaration comparison establishes Pure2DContract; independent-plane wrapper behavior is from the separately read ProcessingContract bodies, not a full primary-object algorithm audit. Bytes unchanged from2104dae43.",
+        "sha256": "a6f9f6d294f6b4311b9eeb6be05a6779426d48f05c8d0ac7ebfba052cd927372"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/segmentation/secondary.py",
-        "role": "Declares IdentifySecondaryObjects and IdentifyTertiaryObjects as plane-local processing callables.",
-        "sha256": "1f566050f3d2a17a502b736cb90c54630e77588415a0794594d7b5ea9ad533bd"
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/secondary_execution.py",
+        "role": "Retained callable/decorator declaration comparison establishes Pure2DContract; independent-plane wrapper behavior is from the separately read ProcessingContract bodies, not a full secondary-object algorithm audit. Bytes unchanged from2104dae43.",
+        "sha256": "d9ea5f1efdd4cd0d3a13f642f9c825ae2046598dc2372690e14a2f173351aa90"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/tertiary.py",
+        "role": "Retained tertiary274-323 body comparison explicitly requires projected2D label planes; file bytes unchanged from2104dae43. This is the stated dimensional boundary, not numerical validation.",
+        "sha256": "4b9506a6c64aa221ec570a9ad229fb0d49130ea09da43d8fc5c3e94c40408f5d"
       }
     ],
     "findings": [
-      "Page referenced stale ProcessingContract and ObjectLabelDomainScope symbol names, passed a tuple for ProcessingConfig.variable_components, and cited constants.py instead of the current axis/contract owners."
+      "Completed the execution/source/provenance clauses by joining the closed axis/coordinator, source workspace, SourcePixelRef, ArtifactKey and runtime-scope comparisons. Fresh NRA ArtifactKey and RuntimeExecutionAxisScope source queries confirm the named scope fields; no whole339-line runtime-scope body claim.",
+      "Preserved the full-callable-contract caveat: assembled components do not by themselves select algorithm rank. Reused the earlier label-domain/segmentation scope only after checking source bytes against its reviewed versions.",
+      "Replaced a universal one-row measurement promise with the actual whole-payload ID domain. Named sequential combination contexts and removed the blanket no-identity-inference claim."
     ],
-    "disposition": "revise",
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: replaced stale constants.py axis authority with axis_declarations.py, microscopy/axes.py, and processing_contracts.py, resolved moved core paths, updated stale ProcessingContract and ObjectLabelDomainScope symbol names, and fixed ProcessingConfig.variable_components tuple-to-list TypeError in the example."
+      "2026-12-19 complete prose comparison; source roles distinguish complete execution bodies, nominal/decorator declarations and reused scopes. No scientific/algorithm-wide claim.",
+      "git diff v0.50.3..HEAD for runtime_object_label_domains.py and processing_contracts.py is empty in selected ArrayPipe; git diff2104dae43..HEAD leaves the named Watershed/primary/secondary/tertiary sources unchanged. The separate grid_execution change is outside these claims.",
+      "Fresh source query captures: concept-batch-ArtifactKey.txt and concept-batch-RuntimeExecutionAxisScope.txt. The example is documentation-validated, not executed against microscopy data."
     ]
   },
   {
@@ -1294,7 +1658,7 @@
   },
   {
     "path": "docs/source/concepts/function_library.rst",
-    "source_sha256": "cdb8cd53b3c9d1273b73282d6dcd4ff03f21f1337ec06dea121c2111c1e72870",
+    "source_sha256": "4ec3bb543b67c2eebd524b5ad4f5d5dacdbdcf72c677452fbd6dff5d500a15b1",
     "audience": [
       "imaging scientists",
       "callable authors"
@@ -1303,47 +1667,260 @@
     "diataxis": "explanation",
     "authority": [
       {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Binds CallableDeclaration to its callable and optional module identity. C3 owner/field declarations inspected; existing callable normalization/ABI comparisons supply the retained functional scope, not every method in this class. Also reuses the pipeline comparison of config-bound/runtime-owned parameter names and public-kwargs validation; the unchanged class selector binds those method reads without a duplicate authority pin.",
+        "symbols": [
+          "CallableContract"
+        ],
+        "sha256": "7e92fef7b04d607dd6d7c2275dcfcffb29fbee2da3e970e8007a596e158537ec"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "CallableDeclaration fields150-202 name memory, artifacts, runtime parameters, required axes, processing, adapter and execution-scope declarations. Complete RuntimeAdapterSpecContract62-95 requires invocation inputs, an adapter parameter and an executable callable. Namespace-codec internals are not claimed.",
+        "symbols": [
+          "CallableDeclaration",
+          "RuntimeAdapterSpecContract"
+        ],
+        "sha256": "cd27fe178e0dbd556d52042446b0b1e7f45dd97a59180179ddb8a9a13707286e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
+        "symbols": [
+          "ContractCall",
+          "ProcessingContract",
+          "WholeStackInputContract",
+          "Pure2DContract",
+          "Pure3DContract",
+          "FlexibleContract",
+          "VolumetricToSliceContract"
+        ],
+        "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
+        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Owns callable-pattern declarations, compiled-executor delegation, and declaration equality that unwraps callable identity and normalizes supplied kwargs. Actual class and helper bodies read.",
+        "symbols": [
+          "FunctionStep",
+          "_function_spec_authority",
+          "_function_spec_declaration"
+        ],
+        "sha256": "847b6c3cf5c8eec8965aef4c5be605fd76add5368466e45a552077bcffbd8df5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "symbols": [
+          "CompiledFunctionPattern",
+          "compile_function_pattern"
+        ],
+        "role": "Owns compiled group selection, default-group reuse for non-dictionary patterns, ordered invocations and artifact-plan compilation. Complete file read.",
+        "sha256": "e54abac329b5ad1c85f3133b59422d399871e0f14932e99c1125a885b1c3fde4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_normalization.py",
+        "symbols": [
+          "NormalizedFunctionGroup",
+          "NormalizedFunctionPattern",
+          "normalize_function_pattern"
+        ],
+        "role": "Lowers enabled authored leaves in source order into typed items with per-invocation CallableContract values and normalized group identities.",
+        "sha256": "7c96dd5a7e32562ce9b368aba5866d0d453a8a661e6eceb59e1b8b555528e52b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/funcstep_contract_validator.py",
+        "role": "Checks compiled lifecycle scope, axes/grouping, callable requirements and contract-chain constraints, with explicit dataset/no-group behavior. Current bodies307-440 and455-724 read.",
+        "symbols": [
+          "_validate_callable_memory_contract",
+          "_validate_function_step_in_pipeline",
+          "_validate_invocation_contract",
+          "_validate_processing_contract_chain",
+          "_validate_required_axis_roles",
+          "_validate_step_axes",
+          "normalized_group_by",
+          "validate_allowed_group_by",
+          "validate_compiled_function_pattern",
+          "validate_compiled_step_plan",
+          "validate_dataset_callable_contracts",
+          "validate_grouped_pattern_keys",
+          "validate_pipeline"
+        ],
+        "sha256": "c354bf0f83b2cf60aa6609c95e09fb09ae42612479798ca65b2ba53a1dcac2e4"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/function_pane.py",
+        "symbols": [
+          "FunctionPaneWidget.create_parameter_form",
+          "FunctionPaneWidget._reconstruct_kwargs_from_state"
+        ],
+        "role": "Function parameters reuse/create child ObjectStates with the step parent and shared typed ParameterFormManager.",
+        "sha256": "ae602e300272eda9861d4bee572082ba896f8b5878e8216670eb2b5c28c42edd"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/function_list_editor.py",
+        "symbols": [
+          "FunctionListEditorWidget._get_function_state_parent_scope",
+          "FunctionListEditorWidget._populate_function_list",
+          "FunctionListEditorWidget._on_parameter_changed",
+          "FunctionListEditorWidget.refresh_from_context"
+        ],
+        "role": "Creates scoped function panes and routes reconstructed parameter changes back to the step pattern.",
+        "sha256": "c724c2c6c7f9dd4264d3afd4d4b946b2f9a949c3417cf99c2f13ee703f24f385"
+      },
+      {
+        "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
+        "symbols": [
+          "callable_declaration_kwargs"
+        ],
+        "role": "Orders supplied kwargs by signature and omits signature defaults through caller-owned semantic equality; actual13-46 body retained in code-ui-mutation trace.",
+        "sha256": "ede73269e0d0458fcf4eedfb47c089d059644f2c78b73dad12e55fcf07d5bd51"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
+        "role": "Fresh complete _attach_callable_metadata body read, joined to the retained decorator202-252 comparison: memory versus processing metadata, callable preparation attachment and shared exclusions. File bytes unchanged v0.50.3 to459c1cdc; not a complete decorator/device execution audit.",
+        "symbols": [
+          "_attach_callable_metadata"
+        ],
+        "sha256": "258fd6f6f33a2733eea9af79540102e5966aa88c3eb7371acdb9adadfbb0cb18"
+      },
+      {
+        "path": "external/arraybridge/README.md",
+        "role": "Complete README read for the documented generic memory/conversion/device and decorator boundaries. Does not qualify every converter or hardware/framework installation.",
+        "sha256": "841b88093352e3dc6f36cb261099fe6a27a97c14ef50ddc2e859068e50f75d66"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "role": "Actual metadata declaration, exclusion filter/merge and optional-registry runtime/module admission bodies read. The whole857-line registry was not claimed read.",
+        "symbols": [
+          "FunctionMetadata",
+          "_registry_runtime_parameter_exclusions",
+          "_set_registry_runtime_parameter_exclusions",
+          "LibraryRegistryBase.is_available_for_catalog"
+        ],
+        "sha256": "2a194a0c9b415670eb3f8225b65092a4ea76c6e281a492c6b996a3de67ccf354"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
-        "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
+        "role": "Complete549-624 inventory/availability/canonical metadata projection bodies read, including CPU-only filtering and registry-owned admission; no warmup/performance or live discovery measurement.",
+        "symbols": [
+          "RegistryService._available_registry_instances",
+          "RegistryService._discover_available_registry_instances",
+          "RegistryService._metadata_from_instances"
+        ],
+        "sha256": "b5c0e9f4ef30f184a4f915092e94d8e29d6b11e6a78ad7c324227e38d40fb9d4"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Derives callable input, output, execution-framework, dimensional, artifact, and runtime requirements from declarations.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "path": "external/arraypipe/src/arraypipe/array_callable/application_function_registry.py",
+        "role": "Complete named registration, public-versus-explicit-native lookup and module-inventory bodies read. Preparation delegates to the owning catalogue module before wrapping; native lookup checks all declared framework roles. Custom-runtime lookup is not promoted into a universal custom-policy claim.",
+        "symbols": [
+          "_registered_wrapper",
+          "ApplicationFunctionRegistry._catalog_metadata_for_function",
+          "ApplicationFunctionRegistry._metadata_for_function",
+          "ApplicationFunctionRegistry.metadata_for_declared_callable",
+          "ApplicationFunctionRegistry.is_available_for_catalog",
+          "ApplicationFunctionRegistry._native_function_modules",
+          "ApplicationFunctionRegistry.get_modules_to_scan"
+        ],
+        "sha256": "2626abce017cb129912c2bf0c99ffc2d654d4d284831c673a74d6644f6e7a7a2"
       },
       {
-        "path": "openhcs/agent/services/function_catalog_service.py",
-        "role": "Projects callable contracts from the unified function registry for agent discovery and selection.",
-        "sha256": "592bad65f21123fad15019895fd0ca6e9f8b1343df10f1fa98e6ed5eebe8ac59"
+        "path": "external/arraypipe/src/arraypipe/array_callable/catalog_eligibility.py",
+        "role": "Complete36-60 bodies read: installed MemoryType libraries, NumPy-only process mode and every declared input/output/execution framework gate. Scope is the native admission calls traced here, not custom publication lifecycle.",
+        "symbols": [
+          "_allowed_catalog_memory_types",
+          "_catalog_memory_types"
+        ],
+        "sha256": "9624c19a1ed232063fb2e8630a28c7fa61da38036f48f0814aa891a8612935db"
       },
       {
-        "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Owns framework capabilities and the canonical callable memory-metadata keys used by function declarations.",
-        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
+        "role": "Complete26-line search and10-line reference transport bodies read; query/reference use endpoint revision and existing execution client. NRA caller references identify GUI help and the shared function-search capability; no live network/catalogue acceptance.",
+        "symbols": [
+          "ZMQFunctionCatalogService.search",
+          "ZMQFunctionCatalogService.reference"
+        ],
+        "sha256": "059c097fc725c6701ac90ec7cfc76ff31848b4710d0ac4884962615c0e3c1057"
       },
       {
-        "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Writes the independent input, output, and execution framework declarations described by the page.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_reference.py",
+        "role": "Complete78-line reference carrier body read: import identity, composite key, callable declaration/revision and normalization/resolution boundary. Processing semantics travel inside CallableDeclaration; no eager full-catalogue reconstruction is required by this carrier.",
+        "symbols": [
+          "FunctionReference"
+        ],
+        "sha256": "019d071f10f5ee03934df0e22cb3b5850532b2156bf80e77d383ef24bf0ad7e7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/parameter_documentation_policy.py",
+        "role": "Complete63-105 parameter supplier/exclusion projection read: primary/artifact/runtime/context/adapter suppliers remain separate from authored parameters.",
+        "symbols": [
+          "CallableParameterDocumentation.for_callable"
+        ],
+        "sha256": "60d0ab7979a383831e2671da03ad36583afd55ef2c8249a8f94056bc8f9a7383"
+      },
+      {
+        "path": "external/python-introspect/src/python_introspect/unified_parameter_analyzer.py",
+        "role": "Complete13-line stored exclusions and explicit/callable exclusion merge bodies read; analyze170-195 applies that merged set. This supports declared exclusions, not an every-parameter-category GUI coverage guarantee.",
+        "symbols": [
+          "parameter_exclusions",
+          "UnifiedParameterAnalyzer._excluded_parameter_names"
+        ],
+        "sha256": "5d10a05059010c03d700cee9517f8d5ebc3d6970dda0cc75ffc048baf1258389"
       },
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
-        "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "c9920c6115ce1eefafd96162528e5479f62095b55902cb7a86d8889ee4e900f5"
+        "role": "Nominal application-registry member/MRO inspected; inherited ApplicationFunctionRegistry bodies above own native catalogue behavior.",
+        "symbols": [
+          "OpenHCSRegistry"
+        ],
+        "sha256": "848416ba3bd1ef23b8bb4a3b8223b8668c5e0e47b3cab8ab425ccd016616afbf"
+      },
+      {
+        "path": "openhcs/processing/backends/processors/numpy_processor.py",
+        "role": "Retained normalization147-250 bodies are byte-unchanged from reviewed2104dae43. Fresh complete50-line plane-NLM and57-line top-hat bodies read, including NumPy clipping/casting and downsampling callbacks. These are source semantics and preprocessing cautions, not assay/scientific validation or all-backend equivalence.",
+        "symbols": [
+          "percentile_normalize",
+          "percentile_normalize_plane",
+          "non_local_means_denoise_planes",
+          "tophat"
+        ],
+        "sha256": "93da848e073ca03e242992e459d8a9af84b6a67ed8e19d055a8926423cc06033"
+      },
+      {
+        "path": "openhcs/processing/backends/processors/image_stack_operations.py",
+        "role": "Complete29-line per-plane reduced-scale white-top-hat background reconstruction/subtraction body read. Backend-specific numerical equivalence is not claimed.",
+        "symbols": [
+          "tophat_planes"
+        ],
+        "sha256": "6474926e0e6077352f68f5ab6230a63d2edb216f9d0592d46b0f141f6ac2aad8"
+      },
+      {
+        "path": "openhcs/processing/backends/enhance/basic_processor_cupy.py",
+        "role": "Complete47-line NumPy low-rank/sparse flat-field entry point read; leading-axis observations are not necessarily physical Z. Source comparison only, no benchmark or assay approval.",
+        "symbols": [
+          "basic_flatfield_correction_numpy"
+        ],
+        "sha256": "342c04e22d0afcd7d6db63ab377c4e35de398718887e5db9094f4d8e10b1360b"
+      },
+      {
+        "path": "openhcs/processing/backends/enhance/flatfield.py",
+        "role": "Complete correction-mode formula and75-line common minimization/correction/casting body read. Division/subtraction and clipping are checked source facts; suitability for acquisition bias remains an assay-specific validation obligation.",
+        "symbols": [
+          "FlatfieldCorrectionMode",
+          "run_low_rank_flatfield_correction"
+        ],
+        "sha256": "076e74616f834aa159bd3891ba92db665ada709e62902ad01ec93355c93e0789"
       }
     ],
     "findings": [
-      "Page used outdated CallableContract axis/grouping role wording and a moved callable_contract.py authority path."
+      "Completed the remaining catalogue/form/admission and representative preprocessing-owner comparison. Reused unchanged callable/enum/normalization scopes rather than repeating their full reads.",
+      "Separated callable preparation hooks and catalogue-module preparation from the contract field inventory, qualified installed-library/process-policy availability, and described declared exclusions without asserting every catalogue entry/parameter materializes in the GUI.",
+      "Bound endpoint search/reference transport to actual methods and the complete reference carrier. The native all-framework gate is not misreported as a complete custom-publication policy proof.",
+      "Explained per-plane normalization as independently fitted scales that can erase differences, not a universal loss/calibration theorem. Added the native NumPy top-hat downsampling caveat. Preprocessing guidance requires explicit assay expectations; execution is not scientific acceptance."
     ],
-    "disposition": "revise",
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: resolved moved callable_contract.py path, verified ArrayBridge libraries, enum validation, registry discovery, and PySide6 form materialization claims against current owners, and updated CallableContract axis/grouping role wording."
+      "2026-12-19 complete prose comparison at d834c62d/selected459c1cdc. Fresh NRA captures concept-final-*, concept-closure-*, concept-details-* and concept-bind-* plus the directly followed bodies remain private in this directory.",
+      "Role limits distinguish declaration inventory, complete bounded bodies, reused body scopes, README ownership and caller-reference evidence. Neither the complete966-line CallableContract nor the whole registry/UI/backend family is claimed read.",
+      "Existing source/audit checker receipts follow application. No live catalogue query, image processing, UI execution, installed-MCP, release or scientific qualification."
     ]
   },
   {
