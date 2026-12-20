@@ -11,7 +11,7 @@ from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.array_callable.custom_functions.manager import register_custom_function
-from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
@@ -129,4 +129,4 @@ def test_real_z_aggregation_persists_scalar_and_unchanged_source_planes(tmp_path
         print("ACTUAL_AGGREGATE_CSV", csv_path, row)
         print("ACTUAL_PASSTHROUGH_TIFFS", *(str(image) for image in saved))
     finally:
-        CustomFunctionRuntimeRegistry.remove(volume_scalar_609.__name__)
+        CustomFunctionRuntimeRegistry.slot(volume_scalar_609.__name__).remove()

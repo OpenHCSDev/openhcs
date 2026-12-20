@@ -250,6 +250,32 @@ def _threshold_diagnostics_box_quantized_numba(
                     bg_sum += weighted_log_value
                     bg_sumsq += weighted_log_value * weighted_log_value
 
+        if y0 > 0 or y1 < height or x0 > 0 or x1 < width:
+            for y in range(height):
+                in_y = y0 <= y < y1
+                for x in range(width):
+                    if in_y and x0 <= x < x1:
+                        continue
+                    code = codes[y, x]
+                    value = values[code]
+                    if value < minval:
+                        entropy_log_value = clamped_entropy_log
+                        log_delta_value = clamped_entropy_log_delta
+                    else:
+                        entropy_log_value = entropy_log_values[code]
+                        log_delta_value = entropy_log_delta_values[code]
+                    noise_value = noise[y, x]
+                    log_smoothed_value = (
+                        log_delta_value * noise_value
+                        + (1.0 - noise_value) * entropy_log_value
+                    )
+                    if log_smoothed_value > 0.0:
+                        log_smoothed_value = 0.0
+                    if log_smoothed_value < lower:
+                        lower = log_smoothed_value
+                    if log_smoothed_value > upper:
+                        upper = log_smoothed_value
+
         weighted_variance = _threshold_weighted_variance_from_sums(
             fg_count,
             bg_count,
