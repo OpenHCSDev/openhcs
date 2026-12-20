@@ -46,9 +46,9 @@ HTTP server does not maintain a tool-name list.
 Local process lane
 ------------------
 
-The local MCP server runs over stdio and is owned by the client process. It
-does not import or host the PySide6 UI. GUI, viewer, and local runtime capabilities
-remain local-only and attach through their authenticated process bridges.
+The local MCP server runs over stdio and is owned by the client process. Its
+control bindings do not host the PySide6 UI. GUI, viewer, and local runtime
+capabilities remain local-only and attach through their authenticated process bridges.
 UI-bridge and viewer control budgets remain facts of their respective
 connection declarations. MCP timeout policies bound caller overrides from
 those declarations instead of owning a separate adapter timeout.
@@ -58,12 +58,17 @@ uses the same endpoint-owned catalogue as the desktop Function Selector. Search
 and detail remain server projections; resolving a selected function transports
 only that exact compiler reference to the MCP process. The local stdio process
 does not import every processing library to rebuild a second catalogue. At MCP
-process startup, the composition root snapshots the persisted desktop ZMQ
-configuration so a non-default host, port, or transport remains the same
-endpoint identity for both authoring surfaces. That snapshot is projected from
-the unique ``OpenHCSZMQConfig`` field in the canonical ``UIConfig`` Python
-document. The projection derives the field from the dataclass schema and does
-not construct unrelated UI configuration or import Qt.
+process startup, the composition root builds its session transport configuration
+from the persisted desktop ZMQ document. A valid saved configuration supplies
+its non-default host, port, and transport through the unique
+``OpenHCSZMQConfig`` field in the canonical ``UIConfig`` Python document.
+The projection derives the field from the dataclass schema without constructing
+the surrounding UI configuration. It executes the document's import statements
+and the selected field expression; those imports retain their own side effects.
+An absent document uses the default endpoint. The loader also logs supported
+read, parse, and projection failures before returning the default endpoint;
+this configuration lookup does not prove which live server either client has
+connected to.
 
 The stdio transport reserves process stdin and stdout before constructing the
 server. JSON-RPC uses dedicated duplicates of the original descriptors through
@@ -84,7 +89,10 @@ Benchmark evidence boundary
 ---------------------------
 
 The installed ``openhcs-benchmark`` entry point owns benchmark execution and
-report-generation commands. Comparison runs persist a typed lifecycle receipt,
+report-generation commands. Benchmark MCP declarations live in
+``benchmark.mcp_extension``, registered through the project's
+``openhcs.agent.capability_extensions`` entry point; their service bindings
+remain with ``BenchmarkControlService``. Comparison runs persist a typed lifecycle receipt,
 append-only observations, and structured result artifacts through the benchmark
 contract package. A new run rejects an occupied output directory and claims its
 first receipt exclusively before publishing observations.
@@ -97,8 +105,9 @@ projection of one comparison-suite directory. ``AgentPathPolicy`` first requires
 that directory to be readable; the benchmark control service then reports the
 recorded status and rerun invocation, observation progress, and discovered
 JSON/JSONL/CSV artifacts. It resolves declared files and discovered artifacts
-within the selected directory before reading them, so an escaping symlink
-cannot turn run inspection into access to another path. The typed inspection
+within the selected directory before using them. The containment checks reject
+resolved paths outside that directory; they are path checks, not an atomic
+filesystem snapshot. The typed inspection
 request also bounds and pages its artifact projection; both the packaged CLI
 and expert MCP capability consume that request rather than owning separate
 artifact inventories. Historical or invalid metadata produces a warning rather
@@ -145,11 +154,11 @@ rendering evidence for agent orientation and UI diagnostics; semantic state
 continues to come from code documents, widget fields, state surfaces, and
 declared actions.
 
-Window focus and target navigation are separate results. The bridge reports
-``navigated`` only when the owning nominal driver accepts the requested
-item or field target. Focusing an existing window cannot
-turn an undeclared target into success; the response instead carries the typed
-``ui_window_navigation_target_unsupported`` error.
+Window focus and target navigation are separate results. Immediate dispatch reports ``navigated`` only when the nominal driver accepts the
+requested target. A declined target produces the typed
+``ui_window_navigation_target_unsupported`` error rather than turning focus into
+navigation success. Deferred completion reports execution and target exposure
+separately; acceptance is not proof that a field or item is already exposed.
 
 Embedded managers and registered windows share pyqt-reactive's navigation
 dispatch. A manager resolves an item identity through its existing selection
@@ -163,11 +172,12 @@ identified by its state surface. Opening an ObjectState scope instead opens its
 editor and does not select a manager row.
 
 Generic widget-tree projection applies its depth and node limits while visiting
-the live tree. pyqt-reactive presents visible siblings first within those bounds
-and retains each child's original Qt or item-model index as its path identity.
-OpenHCS transports that projection and resolves an action through the retained
-identity, independent of presentation order. An exact visible target therefore
-remains usable when another subtree or item model is truncated.
+the live tree. pyqt-reactive visits visible direct ``QWidget`` children first;
+synthetic model rows retain model order within their separate item-model bound.
+Paths retain original Qt-child or model-row indices rather than presentation
+positions. OpenHCS transports those identities. Invocation reprojects the current
+bounded tree and requires the target to remain present, visible, enabled, and
+clickable; visibility alone does not guarantee admission within the bounds.
 
 Model-row actions are declared and executed by pyqt-reactive. The ArrayPipe
 bridge used by OpenHCS resolves the row and delegates to that declaration, so
@@ -176,8 +186,8 @@ input.
 When a row exposes both actions, automatic invocation retains selection as its
 declared default; preview wrapping requires the explicit projected action.
 
-An accepted widget-action receipt means the action has been queued. Read the
-resulting selection or preview state to observe completion. The generic action
+For model-row actions, an accepted receipt reports that the action has been queued.
+Read the resulting selection or preview state to observe completion. The generic action
 owner binds pending work to the view's lifetime and a persistent model index:
 row reordering preserves the target, while row removal, model replacement or
 view destruction cancels delivery.
@@ -206,13 +216,17 @@ templates.
 On Windows, the stable GUI launcher is a forwarding cache over the separately
 published current-environment pointer. If another launch still holds that
 executable without delete sharing during an update, the Windows authority
-retains the valid launcher, publishes the verified environment, and reports the
-deferred launcher and fingerprint paths. A later installer or desktop refresh
-retries those projections after the executable is released. Other publication
-errors remain fatal.
+retains the existing GUI-subsystem launcher, publishes the replacement environment,
+and reports the deferred launcher and fingerprint paths. Deferral is limited to
+Windows sharing-violation codes 32 and 33 and an existing GUI-subsystem executable;
+it does not establish that the retained executable matches the new build inputs.
+A later installer or desktop refresh retries those projections after the executable
+is released. Other publication errors remain fatal.
 
-The projection owns only the ``openhcs`` server entry and preserves every other
-client setting. Its command targets the stable launcher, never a
+Direct TOML and JSON updates replace the ``openhcs`` server entry with its command
+and arguments, retaining other server entries and parsed client settings. This is
+not a promise to retain formatting or extra fields in the replaced entry.
+The projected command targets the stable launcher, never a
 version-stamped private environment, so a verified installer update can switch
 the environment without rewriting client configuration. Registration does not
 copy capability lists, path-policy roots, client credentials, or agent
@@ -221,10 +235,11 @@ instructions. Those remain owned by the MCP initialisation handshake,
 
 The launcher projects two lifecycle values into the MCP process: one JSON argv
 for reconnecting through that same stable adapter and one installer-owned
-generation pointer. Windows uses the atomically replaced launcher file as its
+generation pointer. Windows uses the stable MCP PowerShell launcher file as its
 pointer; macOS uses the ``current`` environment symlink. The MCP lifecycle
 owner snapshots the pointer and reports source drift and install-generation
-drift through the same recovery result. It never attempts to replace an
+drift through the same recovery result. Source freshness compares retained path
+existence and modification times, not file-content hashes. It never attempts to replace an
 initialised client-owned stdio stream; the result tells the client to close,
 relaunch, reinitialize, and retry.
 
@@ -269,8 +284,9 @@ service.
 
 ``McpHttpResourceServerSettings`` owns the deployment policy. It permits either
 a public read-only surface or OAuth introspection with a required tenant subject
-and scopes, validates secure URLs and origin/host restrictions, and projects the
-resulting security scheme into each hosted tool. Invocation audit records carry
+and scopes, validates its URL policy and allowed-host syntax, and passes the
+origin/host allowlists to the MCP SDK's transport-security settings. The selected
+authentication mode also projects its security scheme into each hosted tool. Invocation audit records carry
 the declared capability identity and outcome without recording bearer tokens.
 
 Progressive authoring context
@@ -287,16 +303,18 @@ its microscopy-specific context sections; it does not own a second renderer.
 The ``first_use`` context is therefore a compact router. It identifies the
 core model, asks the client to choose one task route, and points to targeted
 source-backed knowledge. It does not attempt to embed the whole architecture or
-every example. ``AuthoringContextRequest.max_chars`` defaults to 16,000 and the
-service truncates at that explicit request boundary. A client that needs more
+every example. ``AuthoringContextRequest.max_chars`` defaults to 16,000. When the
+generated text is longer, the service keeps that many characters and appends a
+truncation notice; this is not a total response-size cap. A client that needs more
 context requests the matching declared route or one of its declared knowledge
 targets instead of increasing a second hardcoded curriculum.
 
 Configuration-schema projection
 -------------------------------
 
-The MCP configuration schema has three roots: ``global``, ``pipeline``, and
-``step``. Global and pipeline roots reflect their dataclass declarations. The
+The MCP configuration schema projects its registered roots: ArrayPipe provides
+``global``, ``pipeline``, and ``step``; OpenHCS also registers a read-only ``ui``
+root. Global, pipeline, and UI roots reflect their dataclass declarations. The
 step root comes from ``AbstractStep.config_classes_by_field_name()``, which
 reflects the keyword-only config declarations on the nominal step constructor;
 the agent service does not maintain a copied list of step config fields.
@@ -373,13 +391,13 @@ ArrayPipe. Native installation and
 in-app replacement environments use that declared uv executable to create,
 populate, and verify the candidate without introducing a second seeded package
 manager. The same profile projects its binary-wheel policy into both paths, so
-platform compatibility lines remain one package declaration and both native
-consumers require the reviewed wheel-backed releases.
+the named binary-only packages must resolve as wheels in both native consumers.
 
-Canonical MCP knowledge documents remain in the documentation tree. The wheel
-build deterministically projects the manifest-declared sources into package
-resources, so installed servers do not depend on a source checkout and there is
-no manually maintained second document corpus.
+The documentation manifest declares the MCP knowledge sources. The wheel build
+projects its local documents and source closures, pinned upstream recipes, and
+plugin-declared skills into package resources. Installed servers use that resource
+layout rather than requiring a source checkout; the packaged copy is generated,
+not a manually maintained second corpus.
 
 Related documentation
 ---------------------

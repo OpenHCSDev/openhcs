@@ -3700,7 +3700,7 @@
   },
   {
     "path": "docs/source/architecture/mcp_distribution.rst",
-    "source_sha256": "256c864d468f78434d93715694e9cd7e14e52ce09a0bd7cdaf1b21bdfa747d94",
+    "source_sha256": "3b7568ce20a7b3825c6d344e1ffc59e56df0d06e7118123d81c4b169392e9242",
     "audience": [
       "OpenHCS MCP maintainers",
       "packaging and hosted-deployment integrators"
@@ -3709,164 +3709,564 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/agent/capabilities.py",
-        "role": "Declares capability identity, services, side effects, security, transport availability, and surface profiles.",
-        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",
+        "role": "Selected MCP ownership/source scopes: QtCaptureScope, QtWidgetCapture, QtWindowCapture, QtWindowSnapshot, QtWindowSnapshotService. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4c93241e7bdddc454d8c48064a459120caf4ca968366fc0410845c09f47dd8dc"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_commanding.py",
-        "role": "Validates one-shot development commands against the selected surface before starting an MCP subprocess.",
-        "sha256": "7f663a6af7c2eb0319a34f2f6b9f837b744c51b0218c2eab1006f6c6274b0436"
+        "path": "external/formbridge/src/formbridge/services/window_snapshot.py",
+        "role": "Selected MCP ownership/source scopes: WindowSnapshotCaptureScope, WindowSnapshotCaptureSpec. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "e02a43f2639a2c4c600aece9de9d27dcf432fb40dd0af7cdefc1b321d44ea136"
       },
       {
-        "path": "openhcs/mcp/dev_client.py",
-        "role": "Validates commands before dispatch through an initialized persistent development session.",
-        "sha256": "1c6a0a76436d2f45d2ed585d628711b11e721b00160be8dba6c0529f0a22b6df"
+        "path": "external/formbridge/src/formbridge/bridge/dto.py",
+        "role": "Selected MCP ownership/source scopes: UiWindowSnapshotRequest, UiWindowSnapshotResult. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4479e38af24333b17d86bf82e514b1c6c52b710218dd34fd9fc9a3d1fcd3e150"
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/server.py",
-        "role": "Binds the selected declaration registry into the local stdio MCP server.",
-        "sha256": "94bf149e2cb57ecfcd4196cec7aa1830091693bc1396fcc069c5b8c074ae8f54"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/mcp/control_timeout.py",
-        "role": "Projects UI-bridge and viewer connection timeout declarations into bounded MCP caller policies.",
-        "sha256": "c13e5e3aea5ff11e376ecefe9a13162a09de99fe6dd157346796cd4b390fa7fa"
+        "path": "external/formbridge/src/formbridge/contracts.py",
+        "role": "Selected MCP ownership/source scopes: AgentResourceRef. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "3c60349b40635106a18d6165ec40eaa87599ffb7e0681c99cb77bbbb98465701"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/service.py",
-        "role": "Declares the UI bridge service and its default control timeout (DEFAULT_UI_BRIDGE_TIMEOUT_MS).",
+        "role": "Selected MCP ownership/source scopes: UiBridgeSnapshotWindowOperation. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "eee39b4622397a5ec7bb56ec4a4baa4211418a672394a019ec2bc7e90081eef0"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/agent/dto/ui_bridge.py",
-        "role": "Declares OpenHCS UI-bridge state-surface DTOs.",
-        "sha256": "03b438059120347e4a9d942dcb190e1cef8eab5a57f5a1e964cce739a1e0139b"
+        "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_application.py",
+        "role": "Selected MCP ownership/source scopes: ApplicationUiBridgeApplication. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "986109c942076c0058075c8b99c005f7ae1279fe1bccf8d7723e6e1433d9ce69"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/agent/dto/viewer.py",
-        "role": "Declares viewer control requests and their default timeout.",
-        "sha256": "3d6da720eabf4e8fae16fc1206e28ac843c70be3f92dceed235dec825dff2db9"
+        "path": "openhcs/agent/ui_bridge_application.py",
+        "role": "Selected MCP ownership/source scopes: OpenHCSUiBridgeApplication. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "21d12c1d2f4207750db0a18a14ab25e818c772d9a62685117a10d8ee52f28acd"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_declarations.py",
+        "role": "Selected MCP ownership/source scopes: CapabilityTransport, LocalCapabilitySurfaceProfile, FullLocalCapabilitySurfaceProfile, AgentCapabilitySurfaceSelection, AgentCapabilityDeclarationMeta, AgentCapabilityDeclaration, ProgressAcknowledgedCapability, MainThreadProgressCapability, AgentCapabilityInvocation, AgentServiceInvocation, AgentRequestInputMixin, AgentFromFieldsInputMixin, AgentDataclassInputMixin, agent_capability_declarations. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4b8e4e801bcd951eeb8e984f6e93c5d5d8a85d9486a6fceec21354ba3dca48c4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_sessions.py",
+        "role": "Selected MCP ownership/source scopes: McpDevStdioSession. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "b605058084af79a7d18d486d69c90220f305331f13d763341281eaaf6ee2a8ca"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client.py",
+        "role": "Selected MCP ownership/source scopes: McpDevClient. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "8adfce444edc5f1b9ae819f807c2a01599ce8441dcc713e6442cba44d22d6429"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_command_base.py",
+        "role": "Selected MCP ownership/source scopes: McpDevCommandSpec. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "aca3fa99135bf98ff7d7d0f9e7b772f105cb7724d6ca6581d4fd2bc0886245fb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_transport.py",
+        "role": "Selected MCP ownership/source scopes: open_mcp_dev_session. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "261ec49ec61a8c362ad34010f528153b7c6d4bffebc2069f92df9cad645163f9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_socket_sessions.py",
+        "role": "Selected MCP ownership/source scopes: McpDevSocketSession, call_mcp_tool, call_mcp_session. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "7093f0495738d3173ba7ad346b2c70bbaa4cf4a53d4ae101fa67564587480de3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_call_models.py",
+        "role": "Selected MCP ownership/source scopes: McpDevToolCall. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "59ee017e22abc3cbebd6dc8382788f1987e5dfba12ad8da4564b54d1331eaa33"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
+        "role": "Selected MCP ownership/source scopes: WorkflowGroupCapabilitySurfaceMixin, DesktopLocalCapabilitySurfaceProfile, AuthoringLocalCapabilitySurfaceProfile, CoreLocalCapabilitySurfaceProfile, get_capability_registry, SessionCapability, _session_operation_capability, _capability_groups, get_agent_capability. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "fcd704a330b0d8a9a7c3591159d84deaf714459acc5eb63332657f6c7011de8f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
-        "role": "Composes local stdio authoring with the persisted desktop execution endpoint while keeping hosted HTTP self-contained.",
-        "sha256": "1b9563e5be3979ba4c793d0b3bcae25ed5ff8f2c182feff730362610a14dbdc9"
+        "role": "Selected MCP ownership/source scopes: AgentContext. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b"
       },
       {
-        "path": "openhcs/pyqt_gui/config.py",
-        "role": "Declares UIConfig and projects its unique execution endpoint without constructing unrelated UI configuration.",
-        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "role": "Selected MCP ownership/source scopes: Session. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/viewer_window_control_request.py",
+        "role": "Selected MCP ownership/source scopes: ViewerWindowControlRequest. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "2786cdbb3c7ae3c86c8d1d9af66e6e64ed0ee31fd8bea62541f266e2f3acd48d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_invocations.py",
+        "role": "Selected MCP ownership/source scopes: SessionOperationInvocation. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4f55ee73ccee6e60276796a8aaa22cb85682aa74c2fa5d9b6647b0145f3f7d56"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/server.py",
+        "role": "Selected MCP ownership/source scopes: McpCapabilityBinder, McpViewerConnectionToolFields, McpViewerConnectionToolArgs, McpUiBridgeConnectionRequest, UiBridgeConnectionToolArgs, build_server, McpSourceSnapshot, _deduplicate_source_paths, _package_python_source_paths, _required_mcp_source_mtime_ns, _mcp_server_current_source_mtime_ns, _mcp_server_stale_source_paths, _mcp_server_recovery_status, _mcp_server_process_generation_changed_since_import, _mcp_server_missing_packaged_resource_paths, _mcp_server_health, <imported source and installation generation wiring>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/server_tool_helpers.py",
+        "role": "Selected MCP ownership/source scopes: _mcp_tool_annotations, _mcp_tool_meta, _mcp_tool_result_contract, _await_with_declared_progress, _report_progress_if_available, _verbose_blocking_operation_diagnostics. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "cc62fc0d2149298d72f6ef73bc82b1e2799428c8de3f91157e76d2c0518438f6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/control_timeout.py",
+        "role": "Selected MCP ownership/source scopes: McpControlTimeoutPolicy, McpUiBridgeTimeoutPolicy. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "c13e5e3aea5ff11e376ecefe9a13162a09de99fe6dd157346796cd4b390fa7fa"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/viewer_timeout.py",
+        "role": "Selected MCP ownership/source scopes: McpViewerTimeoutPolicy. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "5857d49976502d8d3fd13418969478b35097d5f8d58fca5202f2cce3c1d47d87"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/execution.py",
+        "role": "Selected MCP ownership/source scopes: McpMainThreadDispatcher, McpTransportExecutor. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "2ee9ecf24b2f2d6bbe04e95a689f9ccb015eb6c4372aef5c4f0cf444591af212"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/async_operation_executor.py",
+        "role": "Selected MCP ownership/source scopes: AsyncOperationExecutor. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "f1252a0244f816b2187881bee484776ebd41529d1a17df08a1360967d4e03516"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/main_thread_dispatch.py",
+        "role": "Selected MCP ownership/source scopes: QueuedMainThreadDispatcher, DispatchedCall. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "b94a7a25b5ca9f66a7302a1d0292a6ebc4063b2b326794c8c7e533e5d7649d3d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
+        "role": "Selected MCP ownership/source scopes: McpStdioTransport, _active_app, mcp_stable_launch_command_environment_variable, mcp_installation_pointer_environment_variable, build_bootstrapped_server, run_bootstrapped_server. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "a158025fc0a8d335854022d40bb7be9d048dea75f69abfb974a8288cff7c7339"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/socket.py",
+        "role": "Selected MCP ownership/source scopes: McpSocketTransport. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "b9d94757e95f0ea6a6ed87ca20d995f0d16bed25ac8728267b59fd6366b9194c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_commands/pipeline_draft_commands.py",
+        "role": "Selected MCP ownership/source scopes: DatasetStage, InitializeStage, CompileStage, RunStage, SessionJourney, ExecuteSourceCommandSpec. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "91c03291f8db45f4b8c51ed19cb468af432e7e3560fd9ed3e289ba953d309647"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "role": "Selected MCP ownership/source scopes: SetDatasetPipeline, CompileDatasets, RunDatasets. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "de81f3ffe5afefa463bc9b341eef1ebc2163adebceccae1c90533c3fe59bff34"
+      },
+      {
+        "path": "openhcs/agent/capabilities.py",
+        "role": "Selected MCP ownership/source scopes: GenerateSyntheticPlateCapability. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
+      },
+      {
+        "path": "openhcs/mcp/binder.py",
+        "role": "Selected MCP ownership/source scopes: SyntheticPlateGenerationService, OpenHCSAgentContext, HostedOpenHCSAgentContext, create_agent_context, create_hosted_agent_context, OpenHCSMcpServerProfile. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "26fda62b69976c4f31087b85501399cc4e6b844d1c1192d6fe1b413f389eb478"
+      },
+      {
+        "path": "openhcs/demo/synthetic_data.py",
+        "role": "Selected MCP ownership/source scopes: SyntheticMicroscopyGenerator. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "475a6ac941ae265d15a1f0c66cbced74697b46d9fa586413c7a58438038d728d"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/config_document.py",
-        "role": "Derives one typed nested field from the canonical configuration Python document and its dataclass schema.",
+        "role": "Selected MCP ownership/source scopes: ConfigDocument, config_document_header, parse_config_document, render_config_document, project_config_dataclass_field, _require_config_type, _dataclass_field_default. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "c69c170cacbd1a51a2449bd726b71975f696c6ca65892833e7f9f2242e9f9678"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/qt/config.py",
+        "role": "Selected MCP ownership/source scopes: load_cached_ui_execution_endpoint_sync_for. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "a1ef9dd6421682e94778d4d5c3d5a45ac94c624286834d617e62d803006fa1ae"
+      },
+      {
+        "path": "openhcs/pyqt_gui/config.py",
+        "role": "Selected MCP ownership/source scopes: ShortcutConfig, UIConfig, get_default_ui_config, load_cached_ui_config_sync, load_cached_ui_execution_endpoint_sync. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/stdio_client_session.py",
+        "role": "Selected MCP ownership/source scopes: StdioClientSession. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4834db537d3a2206aa8d31152aa888bdd9bf0f45bae19757463a10c4c98dbf47"
+      },
+      {
         "path": "tests/integration/test_mcp_stdio_transport.py",
-        "role": "Proves persistent protocol isolation, cold native imports after handshake, and process-handle restoration on normal and exceptional exits.",
-        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa"
+        "role": "Selected MCP ownership/source scopes: test_mcp_stdio_bootstrap_failure_keeps_transport_open, test_stdio_transport_reserves_protocol_stdout_for_persistent_session, test_stdio_transport_allows_cold_native_import_after_handshake, test_stdio_channel_reservation_restores_process_handles, test_stdio_stdout_restoration_survives_stdin_restoration_failure. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "a33c503f0f5287ec9ea145d0a87078797c27be10434863d463c8a581c3016875"
+      },
+      {
+        "path": "benchmark/contracts/control.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
+      },
+      {
+        "path": "benchmark/contracts/run_receipt.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+      },
+      {
+        "path": "benchmark/contracts/measured_run_receipt.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+      },
+      {
+        "path": "benchmark/contracts/run_artifacts.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "e11f0d5cf699529bf2356d43628e06394cdf702119a4d303640aaae783c86f32"
+      },
+      {
+        "path": "benchmark/contracts/comparison_manifest.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "fcc8d267071eceaa79b66b9a5d33887ad78a5f41014b0e4ad8349e33e1d4869b"
+      },
+      {
+        "path": "benchmark/control.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
+      },
+      {
+        "path": "benchmark/mcp_extension.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "739db8624fb588b7d2bfc2a50e34943fb347fe55b9877e78f3a3ea6d0def9f8e"
+      },
+      {
+        "path": "benchmark/control_service.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "0b0f54b17c67274cc8e1a38eaae5539ac5140da778de70b63c9da4c890fa56b1"
+      },
+      {
+        "path": "benchmark/cellprofiler_comparison.py",
+        "role": "Selected MCP ownership/source scopes: load_comparison_cases, select_comparison_cases, run_comparison_suite, require_new_comparison_output_root, append_observations_jsonl, write_suite_metadata. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "199d4572b4f373f1cbac4589b50d3fa9e32c85b2b32b70334207bc54013b13b7"
+      },
+      {
+        "path": "benchmark/cellprofiler_benchmark_cli.py",
+        "role": "Selected MCP ownership/source scopes: InspectBenchmarkRunCommand, InspectMeasuredPipelineCommand, ListBenchmarkCasesCommand, RunBenchmarkCommand. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
+      },
+      {
+        "path": "benchmark/openhcs_measured_run.py",
+        "role": "Selected MCP ownership/source scopes: retain_measured_openhcs_completion. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "e3fb5c359bbc3c64e90f2fdf3ad7292bb4681316f591b8d849e4822d498483d9"
+      },
+      {
+        "path": "pyproject.toml",
+        "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
-        "role": "Builds the stateless hosted Streamable HTTP server and rejects mutating hosted declarations.",
+        "role": "Selected MCP ownership/source scopes: _active_app, _audit_logger, create_hosted_invocation_observer, hosted_tool_security_schemes, create_hosted_fastmcp_type, create_http_fastmcp_factory, hosted_capability_registry, register_public_http_routes, build_http_server, _build_parser, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "07c86b70786d1822f026b1d53c8452c8e0ba6917eeb6bd6ae728ca9082f3ddcb"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http_auth.py",
-        "role": "Declares public read-only and OAuth deployment policy, URL, origin, host, and audit constraints.",
+        "role": "Selected MCP ownership/source scopes: McpHttpAuthenticationMode, PublicReadOnlyAccess, OAuthIntrospectionAccess, McpHttpOAuthSettings, _TokenIntrospectionPayload, _require_secure_url, McpHttpResourceServerSettings, IntrospectionTokenVerifier. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "5043db7e3395e6014f59b15bd6163dc64c65b54aea4ba25e92267c04e192e591"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/client_registration.py",
-        "role": "Projects one stable launcher into registered local-client configurations.",
+        "role": "Selected MCP ownership/source scopes: HomeJsonMcpClientRegistrationMixin, _atomic_config_create, _atomic_config_replace, _ConfigFile, _read_config, McpClientConfigFormat, TomlMcpClientConfigFormat, JsonMcpClientConfigFormat, WindowsClaudeDesktopPlatformSemantics, MacOSClaudeDesktopPlatformSemantics, CodexClientRegistrationTarget, ClaudeDesktopClientRegistrationTarget, CursorClientRegistrationTarget, GeminiCliClientRegistrationTarget, WindsurfClientRegistrationTarget, VsCodeClientRegistrationTarget, register_mcp_clients, refresh_managed_client_skills, _arguments_from_json, _parser, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "3296db07be72fc084d85a78bcb270363c98d174434582ead203b9e0b1a73892d"
       },
       {
         "path": "external/arraypipe/src/arraypipe/desktop/deployment.py",
-        "role": "Owns DesktopDeployment native launcher, shortcut, and icon publication plus bounded Windows deferral while a valid launcher is live.",
+        "role": "Selected MCP ownership/source scopes: DesktopDeploymentError, DesktopApplicationIdentity, DesktopDeploymentContext, DesktopDeploymentPaths, DesktopDeploymentReport, DesktopEnvironmentCandidate, _Publication, path_exists, remove_path, discard_transaction_path, AtomicPathPublication, candidate_path, DesktopDeployment, refresh_installer_managed_desktop, parse_arguments, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "9a9d2542fd90a03531abf696848bc76e61ab648239e59082800e703a03daeb53"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/desktop/windows_deployment.py",
+        "role": "Selected MCP ownership/source scopes: _WindowsLauncherFingerprint, _powershell_literal, WindowsDesktopDeployment. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "447b63f8b9bcd371ddc3be4340aa39a181f29402937ceb4a9cbef0686c388ec1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/desktop/macos_deployment.py",
+        "role": "Selected MCP ownership/source scopes: MacOSDesktopDeployment. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "c069c77a5a0c6462f7816df5b4e5439f02de2183c8547c8a73bb5a032ae809c7"
+      },
+      {
         "path": "openhcs_desktop_contract/installation.py",
-        "role": "Nominally declares and validates native install policy (DESKTOP_INSTALL_PROFILE), then projects one exact package selection for installers and staged updates.",
+        "role": "Selected MCP ownership/source scopes: DesktopPackageExtra, DesktopBinaryOnlyPackage, DesktopPackageSourceOverrideVariable, DesktopInstallerSchemaVersion, DesktopUvRelease, DesktopInstallProfile, DesktopPackageInstallSelection, DesktopInstallerContract. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e"
       },
       {
         "path": "scripts/render_installer_contract.py",
-        "role": "Derives the native contract from installer policy, project entry points, brand identity, and the exact release version.",
+        "role": "Selected MCP ownership/source scopes: BrandProductDeclaration, ProjectInstallDeclarations, render_contract, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "c39312106951ac81d65b48124de59854b26fc492f8ca47d8056dd4fbb3d64848"
       },
       {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",
-        "role": "Owns safe Qt-rendered capture and optional bounded observations of actual flash-renderer frames.",
-        "sha256": "4c93241e7bdddc454d8c48064a459120caf4ca968366fc0410845c09f47dd8dc"
+        "path": "scripts/sync_mcp_release_metadata.py",
+        "role": "Selected MCP ownership/source scopes: read_package_version, plugin_semver, read_package_name, read_optional_dependency_names, _declared_distribution_requirements, metadata_package_extras, desktop_package_requirement, _json_text, _replace_exactly_once, projected_files, synchronize, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "0cc5b81fcf73aed44d9e4c3816a63ca6c49afe99d90215c35b072fe0e2f17596"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_windows.py",
-        "role": "Registers OpenHCS main-window providers and action providers with pyqt-reactive's UI-bridge window projection layer.",
-        "sha256": "f7505707f163a37fc51d0fd4ca417d699018ff2f51bc742aad402a8d3ea57710"
+        "path": "scripts/build_mcp_knowledge_assets.py",
+        "role": "Selected MCP ownership/source scopes: _build_module, _UpstreamRecipeFile, _PinnedCheckout, _git_sparse_recipe_file, _dataset_registry_recipe_file, PinnedNativeRecipeSources, project_knowledge_assets, knowledge_asset_projections, _project_knowledge_assets, _build_parser, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "74b6d0141c35edc342b94dadc9363098288c9c9f90017bc9ff06c2371c642f27"
       },
       {
-        "path": "openhcs/demo/synthetic_data.py",
-        "role": "Owns per-generator MT19937 state without changing seeded image generation or caller randomness.",
-        "sha256": "475a6ac941ae265d15a1f0c66cbced74697b46d9fa586413c7a58438038d728d"
+        "path": "external/arraypipe/src/arraypipe/agent/services/authoring_context_service.py",
+        "role": "Selected MCP ownership/source scopes: AuthoringContextSection, StaticAuthoringContextSection, render_authoring_context_sections, AgentAuthoringContextService. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "85cdd806b736b9e3f941657ed784dbacee2c1f963ed5123d175e46a6eda6f2d1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/authoring_context_declarations.py",
+        "role": "Selected MCP ownership/source scopes: AuthoringContextRoute, AuthoringContextDeclaration. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "6f4864d01c1e6bf2703362003db9152bf6de7afd01fefe652dcbc2026921f50e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/authoring.py",
+        "role": "Selected MCP ownership/source scopes: AuthoringContextRequest, AuthoringContext. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "a07683356289012a2ec713fe1b7d21023e4c36880e931c756c7de2d39461afc1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_service.py",
+        "role": "Selected MCP ownership/source scopes: ConfigService, _patch_values, _normalized_schema_path_prefix, _root_schema_fields, _selected_schema_fields, _selected_config_type_schemas. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "3309be659da52c3747644d4130bd1a5a015ddcf763d73581d4f045c0801baac5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_declarations.py",
+        "role": "Selected MCP ownership/source scopes: AgentConfigDeclaration, GlobalPipelineAgentConfigDeclaration, PipelineAgentConfigDeclaration, FunctionStepAgentConfigDeclaration, agent_config_declarations, agent_config_class_from_request, agent_config_declaration_from_request. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "0059e8b55dc41a878694eb38d79f6286d111f9c465d147f8a8f00f3957911e26"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_schema_inspection.py",
+        "role": "Selected MCP ownership/source scopes: _field_schema, _function_step_config_field_schema, _field_schema_tree, _schema_for_field, _default_schema, _factory_default_repr, _default_value_repr, _parameter_default_repr, _field_declaring_type, _is_required. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "2019a1f6462d5c07c855cb9963f43b3e7de6fcb4719e0dc231aecd346afa757c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_schema_types.py",
+        "role": "Selected MCP ownership/source scopes: _unwrap_annotated, _unwrap_registered_nominal_type, _nested_dataclass_types, _dataclass_schema_types, _lazy_base_type, _type_repr, _registered_type_values, _config_registry_schemas. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "5c95fa7803b0c2ada67b2daa1ce9dbf3755535887bdda6943145d033797e0be9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/path_policy.py",
+        "role": "Selected MCP ownership/source scopes: agent_package_root, agent_source_checkout_root, agent_temporary_root, agent_user_data_root, agent_default_output_root, agent_default_window_snapshot_dir, AgentPathRootSet, AgentPathPolicy, AgentPathPolicyError. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "5cca00f5b0e846cbca0182883695feeb9a7926e7ced611230e9b83535e40945c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/profile.py",
+        "role": "Selected MCP ownership/source scopes: AgentProfile. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "19bd815056c103bfb89042c8aba928bf772956d841a50a0be458e5534ea55aad"
+      },
+      {
+        "path": "openhcs/agent/profile.py",
+        "role": "Selected MCP ownership/source scopes: OpenHCSAgentProfile, UiAgentConfigDeclaration. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "b31177fd412f7899b415d929bc6419ee69683f0ef710ec9f155ba93a5a0ad20c"
+      },
+      {
+        "path": "openhcs_desktop_contract/update_plan.py",
+        "role": "Selected MCP ownership/source scopes: DesktopUpdateExecution, DesktopPackageContractFields, DesktopUpdatePlan, _recover_from_failure. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "30ce3d576df83c56943edcb8ebb285704da99417a3ef1f96ff884ac564acec53"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/client_registration_models.py",
+        "role": "Selected MCP ownership/source scopes: ClientRegistrationStatus, ClientRegistered, ClientUpdated, ClientUnchanged, ClientRegistrationFailed, McpLauncherSpec, ClientRegistrationEnvironment, ClaudeDesktopPlatformSemanticsABC, StatusConfigPathMixin, ClientConfigMutation, ClientTargetRegistrationFields, ClientRegistrationResult, ClientSkillSyncResult, ClientRegistrationReport, McpClientRegistrationTarget, ConfigPathDiagnosticMixin. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "e266a28c4228f2ff8a059959a6d286c2c01f069e83f051262264d79563be0e97"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/xdg_paths.py",
+        "role": "Selected MCP ownership/source scopes: atomic_write_bytes. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "355b902f1531ec32d7d4e6fa9a98ee6468f78cb7068e49cc6831573e44cc6f04"
+      },
+      {
+        "path": "openhcs/desktop/update.py",
+        "role": "Selected MCP ownership/source scopes: DesktopRuntimeEnvironment, OpenHCSDesktopRestartSession, start_openhcs_update. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "ffd03ff2715a81459a6038d6c16f7b6c415f1b36db079f2a08b3c0541dc9ee79"
+      },
+      {
+        "path": "openhcs_desktop_contract/update_worker.py",
+        "role": "Selected MCP ownership/source scopes: _verified_module_name, _deployment_restart_executable, _DesktopUpdateStageError, _run_required_stage, _run_update, _run_process_with_progress. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "4a0518a6448d25c2907f860aed8bea5597c77287f4e878e1ae91e80f982ff43b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_transport.py",
+        "role": "Selected MCP ownership/source scopes: _load_capability_extensions. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "9d7d39c60e299ce08723aa0fd5b8982076a369def366505097a0f959cf59042c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/config.py",
+        "role": "Selected MCP ownership/source scopes: ConfigTypeRef, ConfigSchemaRequest, DefaultReprRequiredMixin, ConfigDescribedTypeFields, ConfigFieldSchema, ConfigRegisteredType, ConfigRegistrySchema, ConfigTypeSchema, ConfigSchema. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "1df298057ea3d514c90ae5c09a37f4743d6b04acc85f8cd1047ee0d98a1e769f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/steps/abstract.py",
+        "role": "Selected MCP ownership/source scopes: AbstractStep. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "406b54e16fcf541645b4a923589821a0cae6e6a750dc6ef9b62e492ca9904655"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/default_authoring_sections.py",
+        "role": "Selected MCP ownership/source scopes: FirstUseWorkflowContext, FirstUseAuthoringContext, FirstUseOrientationSection. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "9bf5e093172b9cd295179be2a82002e121415b425d3ac0357fd31bdfcc4430fd"
       },
       {
         "path": "openhcs/agent/services/llm_context_service.py",
-        "role": "Composes operating-guide sections from nominal context facets and bounds returned guidance.",
+        "role": "Selected MCP ownership/source scopes: FirstUseAuthoringContext, UiVisibleWorkflowAuthoringContext, DomainExpertAssistedSetupAuthoringContext, FolderOnboardingAuthoringContext, OpenHCSFirstUseOrientationSection. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "4674d92625dd67020d83981eb93cc5873c5d2783602fe98ac7efd04d8419f8d2"
       },
       {
+        "path": "setup.py",
+        "role": "Selected MCP ownership/source scopes: BuildPyWithMcpKnowledge, SdistWithMcpKnowledge, <setuptools cmdclass wiring>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "adb0b0da26ded7f33ae290403157b51a5d8229f532abf0b07a216e798905f7d7"
+      },
+      {
+        "path": "openhcs/desktop_deployment_cli.py",
+        "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "02f8d15f5acbc591982030a1372820c98aafdf7660719ee25e17c0d15791e15d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/desktop/resources/DesktopLauncher.cs",
+        "role": "Selected MCP ownership/source scopes: <complete C# source read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "632fb21d66af05666cfb591f11680783d65b3735d52aede7a30e841fe6f002f8"
+      },
+      {
+        "path": "packaging/installers/macos/install-openhcs.sh",
+        "role": "Selected MCP ownership/source scopes: <complete macOS bootstrap source read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "3a0f43c57c14bd7f8ceeb38464e174728f903e0ec524d980dbdb2b5f9bc11544"
+      },
+      {
+        "path": "packaging/installers/macos/build-installer.sh",
+        "role": "Selected MCP ownership/source scopes: <complete macOS installer packaging source read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "2495c0126f7f2990ab88b53e4a04c01d19b678f24ce3cacbf696c0e4b27e01db"
+      },
+      {
+        "path": "packaging/installers/windows/Build-InstallerLauncher.ps1",
+        "role": "Selected MCP ownership/source scopes: <complete Windows installer packaging source read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "19b9d35464041652a69f2ebc2e870a4eca73f241fb12491b9617c7aff930e9e9"
+      },
+      {
+        "path": "packaging/installers/windows/Install-OpenHCS.ps1",
+        "role": "Selected MCP ownership/source scopes: Publish-LaunchAdapterAndShortcut, Register-InstalledMcpClients, Invoke-WorkerInstall. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
+        "role": "Selected MCP ownership/source scopes: WindowManager. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "1bf5fd045b8b4107353020ea18a31cdb14db2418761fd82eec2f66f619855819"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/scope_window_factory.py",
+        "role": "Selected MCP ownership/source scopes: ScopeWindowCreationRequest, ScopeWindowNavigationTarget, ScopeWindowRoute, ScopeWindowRegistry, WindowFactory. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "5f9a5b7881f428e66c6908f63bc14e341474ad61cb094834499b2174cfb9638c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
+        "role": "Selected MCP ownership/source scopes: ArrayPipeWindowCreationAuthority, register_arraypipe_window_handlers, pipeline_scope_window_id, global_config_window_scope_id. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
+        "role": "Selected MCP ownership/source scopes: ManagedFloatingWindow, ManagedChildCleanupWindow, UiConfigListeningWindow. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "d04ebcd3fd083c04a519b24e75ba682405a160177248337478e5512ef7f7e5e0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
+        "role": "Selected MCP ownership/source scopes: MainWindowWidgetIdentity, GlobalConfigWindowIdentity, DatasetListWidgetIdentity, PipelineEditorWidgetIdentity, DatasetBrowserWindowIdentity. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "f71746a847cba207148504484c94cba2b33ff623ac5648c218c539e490c07d59"
+      },
+      {
+        "path": "openhcs/agent/ui_bridge_identities.py",
+        "role": "Selected MCP ownership/source scopes: ImageBrowserWindowIdentity, AboutOpenHCSWindowIdentity, OpenHCSSystemMonitorAction. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "eee54cf03482c966f158dcafe0de26bd12158189161563bf943591ffed8d8122"
+      },
+      {
+        "path": "openhcs/pyqt_gui/main.py",
+        "role": "Selected MCP ownership/source scopes: ImageBrowserWindow, OpenHCSMainWindow. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_documents.py",
+        "role": "Selected MCP ownership/source scopes: KnowledgeBaseDocumentSpec, load_document_specs_from_manifest, _manifest_document_spec, _cached_document_specs_for_layout, default_document_specs. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "2ed1715ec5e1e96978cf9cbb8494c5acd2413d9463851b4a9b49578148126961"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/knowledge_layout.py",
+        "role": "Selected MCP ownership/source scopes: KnowledgeLayout. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "12d2c363dedfa42ba124d3d1e86a00fbf1042bf9624d9deeb693e1fba449ce87"
+      },
+      {
+        "path": "openhcs/application/knowledge_layout.py",
+        "role": "Selected MCP ownership/source scopes: OpenHCSKnowledgeLayout. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "c21646968d81ea231afc8000da38be94222876f8863605f7665fe4ab4b6af1b2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
+        "role": "Selected MCP ownership/source scopes: KnowledgeBaseService. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_document_projection.py",
+        "role": "Selected MCP ownership/source scopes: KnowledgeDocumentProjection, ProseProjection, config_reference_directive_name, expand_config_reference_directives. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "3040426b41487af4dd965c651ee1d37089ae27219c0ca35f840d7fd9027c6c0c"
+      },
+      {
+        "path": "openhcs/application/knowledge_paths.py",
+        "role": "Selected MCP ownership/source scopes: . Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "2a885a62c76a106e05d50e128bfd1b25ba6129b63d9acd768e682216337db1fb"
+      },
+      {
+        "path": "docs/source/development/mcp_knowledge_base_manifest.json",
+        "role": "Selected MCP ownership/source scopes: . Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "d13b1d92198dd55f1b95f809288f525e6485d1efa0b3bc42607cbc361cc6c362"
+      },
+      {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_navigation.py",
-        "role": "Owns typed target admission, the deferred exact-membership recheck, and optional terminal execution/exposure facts.",
+        "role": "Selected MCP ownership/source scopes: WindowNavigationRequest, WindowNavigationResult, NavigationWaitReason, NavigationTargetClaimedTwiceError, sole_owner, RegisteredWindowNavigationRequest, WindowNavigationDispatch, RegisteredWindowNavigationReadiness, RegisteredWindowNavigationCompletion, WindowNavigationDriver, NullWindowNavigationDriver, CompositeWindowNavigationDriver, FieldWindowNavigationDriver, FormFieldWindowNavigationDriver, ListItemWindowNavigationDriver. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "b72c087c88d52f2ae0a859990fa83c5c712e897bf09094835d5fd35dbf91a471"
       },
       {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/services/widget_tree_projection.py",
-        "role": "Owns row action declarations, automatic selection and explicit preview toggling.",
-        "sha256": "eb865b605733823395566a41218e4d8a13917abf2d503a98e0b8e9f45ab6b57b"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/scope_window_navigation.py",
+        "role": "Selected MCP ownership/source scopes: navigate_scope_window, _navigation_target, _position_created_window. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "206a842238b23ee324da2d0a433853445b1220f0edb34d099c65a284b9c7c58f"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/core/deferred_callback.py",
-        "role": "Owns QObject-parented delivery, target-destruction cancellation and callback retirement.",
+        "role": "Selected MCP ownership/source scopes: OwnedCallback, DeferredCallback, RepeatingCallback. Bounded source/caller comparison, not whole-package/runtime acceptance.",
         "sha256": "b8fbefdd9d1b904ef945b1481fc4dd1ecf6ee040620ad6d7de35a07c27b06d21"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_deferred_callback.py",
-        "role": "Real Qt regressions cover callback retirement, owner destruction, widget cancellation and persistent row identity.",
-        "sha256": "ecad428588a99d0eb2b588f3e8a22755d612a1cd8d0332335e8cd3690fd5d28d"
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_windows.py",
+        "role": "Selected MCP ownership/source scopes: MainWindowBridgeProviderSet. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "f7505707f163a37fc51d0fd4ca417d699018ff2f51bc742aad402a8d3ea57710"
       },
       {
-        "path": "benchmark/cellprofiler_benchmark_cli.py",
-        "role": "Owns the registry-derived installed benchmark execution and report command surface.",
-        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
+        "path": "external/arraypipe/src/arraypipe/mcp/lifecycle.py",
+        "role": "Selected MCP ownership/source scopes: _active_app, _same_pointer_version, McpProcessRecoveryReason, ProcessCurrent, SourceChanged, InstallationChanged, SourceAndInstallationChanged, McpFileMtimeSnapshot, McpInstallationPointerSnapshot, McpProcessRecoveryStatus, _validated_absolute_path, _stable_launch_command, McpProcessLifecycle. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "95db4333663f79fc334a3264814d648baf9bba531be89d7dc630eb19e869b55f"
       },
       {
-        "path": "benchmark/contracts/run_receipt.py",
-        "role": "Owns the shared comparison-run declaration, lifecycle enum, and validated receipt serialization and parsing.",
-        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/widget_tree_projection.py",
+        "role": "Selected MCP ownership/source scopes: ItemActionABC, SelectItemAction, TogglePreviewAction, WidgetActionKind, WidgetDescriptor, WidgetTreeProjection, _WidgetTreeProjectionState, _ItemModelProjectionState, WidgetDescriptorProjector, QAbstractItemViewDescriptorProjector, WidgetDescriptorProjectorRegistry, project_widget_tree, _project_widget, _project_children, _project_item_view_children, _project_model_rows, _model_index_descriptor, _model_truncation_descriptor, _model_index_text, _model_index_display_text, _model_index_styled_layout, _model_column_count, _model_index_role_text, _model_index_enabled, _model_index_selectable, _model_index_visible, _model_index_visual_rect, _model_index_global_rect, _path_id, _global_rect, _count_actionable_widgets. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "eb865b605733823395566a41218e4d8a13917abf2d503a98e0b8e9f45ab6b57b"
       },
       {
-        "path": "benchmark/contracts/control.py",
-        "role": "Declares the lightweight typed benchmark inspection request, result, and artifact contracts imported by capability discovery.",
-        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
+        "role": "Selected MCP ownership/source scopes: WindowProjectionTarget, _unsupported_navigation_target_error, EmbeddedWindowRoute, ManagedWindowRoute, _ItemViewIndexResolution, _widget_path_from_id, _direct_child_widgets, _widget_at_path, _descriptor_at_path, _item_view_index_at_path, _invoke_widget_action, _invoke_projector_widget_action, _invoke_item_widget_action, _resolve_widget_action_kind, _widget_action_guard_error, _action_kind_unavailable_error, _widget_action_invoke_error, UiWindowProjectionService. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "88f4da502959f2ae4f2986516cac5e832ff8febb08764d6bb31d00bc2d4e47c1"
       },
       {
-        "path": "benchmark/control.py",
-        "role": "Implements contained read-only receipt, streamed observation-progress, and structured-artifact inspection without importing benchmark execution modules.",
-        "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
+        "role": "Selected MCP ownership/source scopes: AbstractManagerWidget. Bounded source/caller comparison, not whole-package/runtime acceptance.",
+        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
       }
     ],
     "findings": [
-      "Page referred to 'PyQt UI' instead of the current 'PySide6 UI' toolkit (verified in tests/unit/agent/test_mcp_distribution_runtime.py).",
-      "Page named 'DesktopDeploymentAuthority', which was renamed to 'DesktopDeployment' in openhcs/desktop/deployment.py.",
-      "Authority paths moved to openhcs/core/config/config_document.py, openhcs/desktop/deployment.py, openhcs/desktop/installation.py, and tests/unit/desktop/test_desktop_deployment.py; DEFAULT_UI_BRIDGE_TIMEOUT_MS moved to external/formbridge/src/formbridge/bridge/service.py."
+      "Do not promise arbitrary saved-config imports remain Qt-free or imply defaults prove live endpoint identity.",
+      "Name actual benchmark extension/service and distinguish resolved-path checks from atomic snapshot.",
+      "Limit registration preservation to other parsed settings; owned-entry fields/formatting not preserved.",
+      "Windows PE-GUI deferral is not new-build fingerprint equivalence.",
+      "Specify exact readonlyUI fourth schema root and prefix-plus-notice truncation.",
+      "Do not claim every visible target survives bounded reprojection; distinguish queued row action, accepted navigation and exposure.",
+      "Named binary-only package policy is not blanket reviewed release proof; resource corpus includes pinned recipes and skills.",
+      "Source generation compares existence/mtime and uses actual stable MCP PowerShell pointer."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified capability registry, benchmark MCP extensions, window navigation/capture error code (ui_window_navigation_target_unsupported), client registration, DesktopDeployment, DESKTOP_INSTALL_PROFILE, authoring context defaults, and sync_mcp_release_metadata flags; updated PySide6 UI and DesktopDeployment names and resolved moved authority paths."
+      "2026-12-20 complete MCP architecture-page source/caller comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/mcp-complete-source-comparison-5483b2b66.json. Actual per-section mapping and read selected bodies with explicit current session-owner/floor delta joins. No startup/protocol/authentication/GUI/installer/build/network/benchmark/scientific/publication/release acceptance."
     ]
   },
   {
