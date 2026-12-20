@@ -1,65 +1,79 @@
 Fiji streaming
 ==============
 
-Fiji streaming uses the same compiled streaming boundary as Napari, with an
-OpenHCS Fiji adapter and a detached Fiji/ImageJ viewer process.
+Fiji streaming uses typed viewer payloads, an OpenHCS Fiji adapter, and a
+detached Fiji/ImageJ viewer process.
 
 Setup
 -----
 
 Install ``openhcs[gui,fiji]`` or ``openhcs[gui,viz]`` and verify that the
-PyImageJ/Java environment can start independently. In the Pipeline Editor,
-open the step's **Code** view, set its typed ``fiji_streaming_config`` and apply
-the declaration, then compile before running. The per-viewer configuration is
-hidden from the generated form; ``streaming_defaults`` owns shared enablement,
-partition, lifetime, and transport defaults.
+PyImageJ/Java environment can start independently. Edit the step declaration as
+described in :doc:`../user_guide/code_ui_editing`, set its typed
+``fiji_streaming_config``, and compile before running. ``streaming_defaults``
+owns shared enablement, partition, lifetime, and transport defaults.
 
-PolyStore's ``FIJI_IMAGEJ_RUNTIME`` declaration owns the Fiji endpoint and
-managed Java compatibility requirement. OpenHCS initializes Fiji through that
-declaration before any JVM starts in the detached viewer process. Do not start
-another JVM in that process or duplicate its Java constraint in application
-configuration.
+PolyStore's ``FIJI_IMAGEJ_RUNTIME`` declaration owns the Fiji distribution and
+Java compatibility requirement. It configures a fresh managed JVM before
+initialization. If a JVM is already active, it checks that JVM and the ImageJ
+gateway for compatibility instead. Do not duplicate the Java constraint in
+application configuration.
 
-OpenHCS compiles component order and display metadata into the stream plan. The
-viewer adapter constructs ImageJ-compatible displays from the typed payload; a
-pipeline declaration does not launch Fiji directly and should not embed a ZMQ
-port or hand-built wire message.
+With display enabled, OpenHCS requests interactive ImageJ startup. Its startup
+handler retries headless if it receives the exact ``OSError``
+``Cannot enable interactive mode``. That branch does not catch initialization
+errors wrapped by the runtime policy. A Swing-readiness timeout logs a warning
+and continues. Protocol readiness alone does not establish that a Fiji window
+is visible.
+
+The viewer payload carries declared component order and display metadata. The
+adapter uses that payload to construct ImageJ displays. Configure the step's
+typed streaming settings rather than embedding a hand-built wire message in
+the pipeline declaration.
 
 Lifecycle
 ---------
 
-ZMQRuntime owns generic readiness checks, control messages, acknowledgments, and
-process management. OpenHCS owns the Fiji entry point, ImageJ conversion, macro
-integration, and viewer-specific presentation. PolyStore owns selection of the
-compatible ImageJ runtime and controlled gateway/JVM shutdown. The OpenHCS
-server delegates that shutdown after stopping its ZMQ transport, so Python
-interpreter finalization is not a second resource-lifecycle authority.
-Persistent viewers may be reused only after the control protocol confirms that
-the bound process is compatible.
+ZMQRuntime supplies transport, heartbeat, per-image acknowledgments, and process
+management. ArrayPipe supplies viewer launch/reuse and shared lifecycle control
+actions. OpenHCS supplies the Fiji entry point, ImageJ conversion, macro
+integration, and display handling. PolyStore owns the ImageJ distribution,
+Java compatibility policy, and gateway/JVM shutdown. The Fiji server stops its
+transport before delegating ImageJ shutdown to that policy.
+
+Adopting an external viewer checks application compatibility and its
+process-launch declaration through the control interface. Cached managed
+viewers need a healthy manager record and a matching process-launch
+request. A rejected request leaves the existing viewer unchanged; request a
+fresh viewer explicitly to replace it. A reachable port alone is not enough.
 
 Settlement and inspection boundary
 ----------------------------------
 
-Fiji participates in the same typed settlement control contract as Napari.
-Incoming payloads are copied from shared memory and queued through a debounced
-batch dispatcher, and ``SETTLE`` reports ``ViewerSettleProgress`` across
-pending, active, completed, and failed native display batches rather than
-Napari's queue of deferred Qt layer-route updates. ``CLEAR_STATE`` resets
-terminal settlement state before a new persistent-viewer run once no display
-work is pending or active. This provides one common execution/lifecycle
-protocol without pretending the two viewer implementations have the same
-internal update model.
+Fiji reports display-work progress through the typed settlement control
+contract. Shared-memory image payloads are copied into local memory before
+being queued through a debounced batch dispatcher; non-shared-memory items are
+retained.
+An incoming-message success reply means the surviving items were queued, not
+that display construction finished. Failed shared-memory copies are omitted
+from that batch, and the server attempts an error acknowledgment.
 
-Fiji does **not** currently provide Napari-style live viewer-state or payload
-projection. ``STATE`` and ``PAYLOADS`` control requests return explicit errors
-until a Fiji state projector exists. Inspection clients therefore cannot query
-Fiji layers, axes, labels, payload arrays, or payload summaries through those
-controls. This is a declared capability boundary, not a port/readiness failure;
-do not retry it as transport recovery or infer viewer state from window titles.
+``SETTLE`` reports ``ViewerSettleProgress`` for queued and active work, completed
+item counts, native work-unit progress, and retained batch failures.
+``CLEAR_STATE`` resets terminal settlement state only when no display work is
+pending or active. These are processing/lifecycle observations, not an
+independent capture of the rendered window.
+
+The current Fiji control family registers shared lifecycle actions and macro
+execution, but no ``STATE`` or ``PAYLOADS`` handler. Those requests return an
+explicit unsupported-control error. They cannot query Fiji layers, axes,
+labels, payload arrays, or payload summaries through that interface. This is a
+control-capability boundary, not a port/readiness failure; do not retry it as
+transport recovery or infer viewer state from window titles.
 
 Fiji macro execution, display construction, readiness, clear-state control, and
-process lifecycle remain separate supported surfaces. Use Napari when automated
-post-render layer/payload evidence is required.
+process lifecycle are separate surfaces. Neither a queue acknowledgment nor
+settlement progress supplies a layer or payload snapshot.
 
 For shared behavior, see :doc:`viewer_management` and
 :doc:`../architecture/streaming_boundary_and_wrappers`.

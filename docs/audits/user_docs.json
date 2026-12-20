@@ -1846,7 +1846,7 @@
   },
   {
     "path": "docs/source/guides/fiji_viewer_management.rst",
-    "source_sha256": "9e85df6bfdd06bef9df967201598298e89fae6bdf8f9537acdeb74181e6277ea",
+    "source_sha256": "57c546e021c4429a421c3f01ebc2d655bdffd1762296f1b41b24f4dc95b58e81",
     "audience": [
       "viewer integrators",
       "pipeline authors"
@@ -1855,27 +1855,253 @@
     "diataxis": "explanation",
     "authority": [
       {
+        "path": "pyproject.toml",
+        "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+      },
+      {
+        "path": "external/PolyStore/pyproject.toml",
+        "role": "Parsed actual bioformats dependency array supplying PyImageJ/imglyb/scyjava. Whole TOML pin conservatively binds this declaration, not every package setting.",
+        "sha256": "caf0d211dee3b21e65671d3d6b5f0177ead835daf8bdbaa67612ae947cc1e7e1"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/imagej_runtime.py",
+        "role": "Complete150-line runtime policy compared: fresh distribution/configuration, already-active JVM compatibility, ImageJ version check call, initialization-error wrapping and controlled gateway/JVM shutdown. Java version stays on this owner.",
+        "sha256": "ba327b914aa10212727c3d6273f35311a4737664cbbe3608e3396ee2babe545e"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/imagej_distribution.py",
+        "role": "Complete selected gateway predicate compared: the live ImageJ version must match the distribution declaration. Other archive materialization/download bodies are outside this claim.",
+        "sha256": "344921129d27851cd6b2efeddc40108f5305721d89603ff97a327dfeae4ba9e1",
+        "symbols": [
+          "FijiArchiveDistribution.require_compatible_gateway"
+        ]
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/receivers/core/batch_engine.py",
+        "role": "Complete82-line debounce engine compared: context-preserving batches, timer/max-wait draining, processing callback and logged callback failures. No timing or throughput measurement.",
+        "sha256": "bd4a2d93b8ce225e0afd5594f35760c068fa58e8cbf2ae4e2e25f3ef552f18a1"
+      },
+      {
         "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
-        "role": "Implements Fiji stream reception, debounced batch dispatch, settlement progress tracking, image-stack updates, ROI handling, and endpoint lifecycle.",
+        "role": "Complete69-line adapter compared: actual Fiji process entrypoint and detached argument construction through ManagedViewerLifecycleMixin.",
         "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
-        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
+        "path": "openhcs/runtime/viewer/viewer_families.py",
+        "role": "Complete FijiViewer declaration compared: wire identity, storage backend and display-settings owner. Other family members are not evidence of runtime equivalence.",
+        "sha256": "6988335a7ed068f4354bfc20f919fdc42b533bca236ac3af3836dceecc454d43",
+        "symbols": [
+          "FijiViewer"
+        ]
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/__init__.py",
-        "role": "Exports the generic ZMQ runtime contracts used by viewer and execution endpoints.",
-        "sha256": "938c36fcef470a4491f47c18febd438ad23b4aad3e3afe1e3a91883b4e425e1a"
+        "path": "openhcs/runtime/viewer/fiji_display_settings.py",
+        "role": "Complete62-line slot/settings declaration compared: ImageJ window/channel/slice/frame slots and display settings are typed data, not hand-built wire messages.",
+        "sha256": "6732322e87c5892997e768d52f847572c539e4196e20e98051c90d256d79e571"
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "role": "Complete selected Fiji choice/helper/display/streaming declarations compared. No claim that concrete generated forms hide these fields; visibility merging was not established.",
+        "sha256": "883bc6d406821a750bf9844529ae25f184d9c49bec99110f79beff257bc4327b",
+        "symbols": [
+          "FijiDimensionMode",
+          "_fiji_slot_field",
+          "FijiDisplayConfig",
+          "FijiStreamingConfig"
+        ]
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "role": "Compared the actual application viewer-module roster used by lazy visualizer registration, including the Fiji adapter.",
+        "sha256": "9b542f76cff83f48efa597a0e65d538dbf0a2fbb9d3bb021b2e865ff35f270e6",
+        "symbols": [
+          "OpenHCS.viewer_visualizer_modules"
+        ]
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Compared the actual microscopy config-module declaration selecting viewer_streaming_configs. No new microscopy-axis or biological claim.",
+        "sha256": "ef3b359ef9a052b0c42d6676aa5b44fdc7ce6e5bcbb5a0016fed1d9b79f95bc3",
+        "symbols": [
+          "Microscopy.config_modules"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_declarations.py",
+        "role": "Complete113-line family owner compared: Fiji config key derives from the family declaration and registered display/config identities.",
+        "sha256": "20d4c0e8430c1834d8197488361a062f878d2dba21a550f25a4851261a36d3de"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
+        "role": "Complete selected default/config classes and decorators compared: inherited per-viewer defaults, registry replacement, typed transport/lifetime/enablement and runtime projection.",
+        "sha256": "001d823ee610a654984c78a0bf0dc073f297e889c42b02757f3915eaf3a974b2",
+        "symbols": [
+          "inherit_fields_as_none",
+          "StreamingConfigMeta",
+          "StepPartitionFilterConfig",
+          "StreamingDefaults",
+          "StreamingConfig"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_factory.py",
+        "role": "Complete selected surface, process-launch and runtime declarations compared: structured backend data; owned versus external launch matching; external listen interface is not rebound by a client request.",
+        "sha256": "8d9c629815cc6d10308b0be394e0801fe9a74081a8b56b2fc6943deea3ebb57b",
+        "symbols": [
+          "StreamingViewerSurface",
+          "ViewerProcessLaunchConfig",
+          "StreamingViewerRuntimeConfig"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/steps/abstract.py",
+        "role": "Compared the streaming_defaults assignment and complete registered-viewer configuration loop in the constructor. Whole definition is conservatively pinned; unrelated constructor setup is not qualified.",
+        "sha256": "e0d86d08bf60715fc0e4d43815bd764b27e63c5088c8d91947cdd8d10c74ba1c",
+        "symbols": [
+          "AbstractStep.__init__"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_lifecycle.py",
+        "role": "Complete selected lifecycle methods compared: typed runtime setup, registry selection, detached launch, external application/launch checks and immutable owned-versus-external launch matching. Other stop/settle/state methods are not claimed.",
+        "sha256": "29fbbe48c68f3697c6bffeb58daae7a68fa561c1db343448b3ed6104f9bb33b9",
+        "symbols": [
+          "ManagedViewerLifecycleMixin.__init__",
+          "ManagedViewerLifecycleMixin.for_viewer_family",
+          "ManagedViewerLifecycleMixin.start_viewer",
+          "ManagedViewerLifecycleMixin.start_viewer_now",
+          "ManagedViewerLifecycleMixin.launch_and_adopt_detached_viewer",
+          "ManagedViewerLifecycleMixin.check_connected_viewer",
+          "ManagedViewerLifecycleMixin.request_bound_viewer_shutdown",
+          "ManagedViewerLifecycleMixin.prepare_fresh_viewer_start",
+          "ManagedViewerLifecycleMixin.existing_viewer_is_ready",
+          "ManagedViewerLifecycleMixin.matches_requested_process_launch",
+          "ManagedViewerLifecycleMixin.active_process_launch",
+          "ManagedViewerLifecycleMixin.wait_for_ready",
+          "ManagedViewerLifecycleMixin.detached_launch_request",
+          "ManagedViewerLifecycleMixin.launch_detached_viewer",
+          "ManagedViewerLifecycleMixin.owned_viewer_process_is_alive",
+          "ManagedViewerLifecycleMixin.start"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_launch.py",
+        "role": "Complete selected launch request and entrypoint spec compared: structured Python call, graphical-session check, inherited launch environment and actual subprocess.Popen. No process was launched.",
+        "sha256": "5937468df9059f55a540c87d307fb263242cb3a6c8f68e856dcb276daa6ae345",
+        "symbols": [
+          "DetachedViewerLaunchRequest",
+          "DetachedViewerServerEntrypointSpec"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_streaming_lifecycle.py",
+        "role": "Complete registration helper and StreamingViewerLifecycle compared: active application imports, fresh release, external-adoption path and cached manager acquisition with explicit launch admission.",
+        "sha256": "36f57a23713a3e8600802eb447c316b875f932e111cca54539713f3d7b65c69b",
+        "symbols": [
+          "_ensure_viewer_visualizers_registered",
+          "StreamingViewerLifecycle"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_protocol.py",
+        "role": "Complete selected cached-reuse admission compared: requires managed lifecycle and matching process launch; mismatch leaves the existing viewer unchanged. This is not a fresh unconditional application check on every cached record.",
+        "sha256": "445938d719be8e09a93b7b032a91a4dd2caf27d7d82d84dd6d5b922296d324d3",
+        "symbols": [
+          "ViewerProcessLaunchReuseCheck"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_control_actions.py",
+        "role": "Complete303-line shared action family compared. Whole-file pin deliberately invalidates a future added lifecycle action: Fiji currently inherits shutdown/clear/launch/settle, and unknown requests receive ERROR. Current selected-class pins alone would not preserve this negative-claim invalidation.",
+        "sha256": "d160a1960d71d04179ed45d5554ccfb06d7974caa26e566b952b29f31cf45fd2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_control_protocol.py",
+        "role": "Complete selected shared phase/application declarations compared: failed settlement flag, running phase and application identity on heartbeat; unrelated endpoint/client bodies are not certified.",
+        "sha256": "9e8c369db006ab0ae4b172fd8601f4a1e2975f72d70cee943b9fb3e7ee5a72d6",
+        "symbols": [
+          "SettlementRunning",
+          "SettlementFailed",
+          "ApplicationViewerControlMessageType",
+          "ApplicationViewerServerABC"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/execution/viewer_contract_types.py",
+        "role": "Complete selected phase/progress declarations compared: typed item counts, active-route work units and terminal validation. This reports processing progress, not independent rendered-pixel evidence.",
+        "sha256": "e3d18d1117929d427b725d4fdf7c5075d22032bab6296e172e0001bc9ff4d6ee",
+        "symbols": [
+          "ViewerSettlePhase",
+          "SettlementComplete",
+          "ViewerSettleProgress"
+        ]
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/streaming/server.py",
+        "role": "Complete161-line generic streaming server compared: transport base, image acknowledgments and heartbeat. ACK send failure is logged and returns false, so delivery is not promised.",
+        "sha256": "6a587842676bdd2f414d8df8f277e5e671a5f41a7b3c4615bf1ea2a5da182834"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/streaming/process_manager.py",
+        "role": "Complete41-line process-manager base compared: retained exact child identity, liveness and stop surface; concrete launch remains on the application lifecycle.",
+        "sha256": "8229c322c309969f89e2a51a3e416ea38a4990248776844dbcbb01ad9796b3e5"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/server.py",
+        "role": "Complete selected constructor/start/stop/message-response methods compared: transport is bound separately from viewer UI; PING readiness is not a visible Fiji window. Other generic server methods are outside this scope.",
+        "sha256": "6fce6f83858818c6fb49f7675cff35f9ed5f40b8abd40739ccae83acfa82f3a8",
+        "symbols": [
+          "ZMQServer.__init__",
+          "ZMQServer.start",
+          "ZMQServer.stop",
+          "ZMQServer.process_messages",
+          "ZMQServer.control_response"
+        ]
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/viewer_state.py",
+        "role": "Complete selected manager/record/public wrapper compared: healthy cached reuse under acquisition lock, explicit launch-admission check and unchanged existing viewer on rejection.",
+        "sha256": "354c97b59c93333e0d5c4a165e5a8f341418a7908e1b2fd3502639e9fb176a18",
+        "symbols": [
+          "ViewerInstance",
+          "ViewerStateManager.get_or_create_viewer",
+          "get_or_create_viewer"
+        ]
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
+        "role": "Complete control-message/status enums compared: STATE/PAYLOADS/CLEAR_STATE/SETTLE identities and explicit success/error status, not a whole-protocol runtime qualification.",
+        "sha256": "e7a6c3a65086f9776474725741ba93af6db12c380be4351e5859189944b81a38",
+        "symbols": [
+          "ViewerControlMessageType",
+          "ViewerProtocolStatus"
+        ]
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_payload_handlers.py",
+        "role": "Whole-module AST inventory plus complete process/start/stop/control/parser/copy/queue/settlement/macro dispatch and selected new-display builder bodies compared (private checkpoint39). Other native image/overlay/incremental-update algorithms are not qualified. Whole-file pin is intentional: a future added Fiji STATE/PAYLOADS action or override must invalidate the current unsupported-control claim.",
+        "sha256": "938e9536df8ee56d07da8bea7c2828a7f511eeb0307d5435dda9a702eea385b7"
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_macro_runtime.py",
+        "role": "Complete136-line macro request/response owner compared: run_macro identity, input ABI, managed request/response and declared file-output execution path. No macro or temporary files were executed.",
+        "sha256": "9edf7641d30e30e707a99ee672190b9f0cac3d1a365f2eadc1bd9b5200088a7e"
       }
     ],
     "findings": [
-      "Fiji viewer guide described legacy synchronous settlement instead of FijiBatchDispatcher and FijiBatchSettlementState and cited moved viewer authority paths."
+      "Replaced the universal before-any-JVM/endpoint claim with the actual fresh-versus-active runtime policy; documented the narrowly caught interactive OSError branch and wrapped errors.",
+      "Removed unverified form-hidden and Napari-equivalence assertions; typed Fiji settings and the actual owner split now support the guide.",
+      "Separated external adoption from healthy cached reuse and launch admission; rejected cached requests do not replace the existing viewer.",
+      "Separated copy/queue success, attempted error acknowledgments, typed settlement counts and independently visible output; neither queue nor settlement supplies STATE/PAYLOADS inspection.",
+      "Replaced the projector-only explanation with the actual Fiji control family and explicit unsupported requests; whole-file inventory pins retain future-handler invalidation."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Resolved moved authority paths (openhcs/runtime/fiji/fiji_viewer_server.py, openhcs/runtime/viewer/viewer_protocol.py), verified FIJI_IMAGEJ_RUNTIME and STATE/PAYLOADS error boundary, and updated stale synchronous-settlement description to match FijiBatchDispatcher and FijiBatchSettlementState."
+      "2026-12-20 complete final Fiji guide/source comparison on1b7e/16ed/e988 with declared/current PolyStore9228adab and ZMQRuntime963946af. Private checkpoint39 and closing read calls retain exact read ranges; roles distinguish complete selected bodies from conservative whole-file inventory pins.",
+      "Read actual detached launch/server/JVM policy, typed viewer defaults/config registry, external/cached acquisition, copy/debounce/display dispatch, typed progress and control families. Guide assertions are source-bound capabilities and admission semantics, not installed/JVM/UI acceptance.",
+      "Whole Fiji/control-action files are conservatively pinned so adding a handler invalidates the negative STATE/PAYLOADS claim. No whole2518-line native algorithm review is implied. Primary display/queue responses remain distinct from independently captured render state.",
+      "Only this row and the completely reread guides-index topic binding change; other52 rows preserved. Existing source/scoped validators run only on these changed inputs. No tests, JVM, macro, viewer, live API, scientific execution, package operation, new checker or Sphinx resolution."
     ]
   },
   {
@@ -1914,8 +2140,8 @@
       },
       {
         "path": "docs/source/guides/fiji_viewer_management.rst",
-        "role": "Actual linked navigation target: guides/fiji_viewer_management.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "9e85df6bfdd06bef9df967201598298e89fae6bdf8f9537acdeb74181e6277ea"
+        "role": "Complete final Fiji guide reread: topic pointer for typed viewer configuration, lifecycle/settlement and current unsupported inspection controls. This does not transfer linked execution, visible-window evidence or Sphinx resolution.",
+        "sha256": "57c546e021c4429a421c3f01ebc2d655bdffd1762296f1b41b24f4dc95b58e81"
       },
       {
         "path": "docs/source/guides/omero_integration.rst",
@@ -1946,7 +2172,8 @@
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
       "2026-12-20: complete Integration boundaries index and complete reference index reread after the latter navigation-label correction. The reference-topic destination and toctree remain valid source relationships; no linked behavior or Sphinx-resolution acceptance is transferred.",
-      "2026-12-20: complete current page and final OMERO guide reread after its source/ownership correction at3dde. Rebound only the supported deployment/testing topic pointer; no linked behavior or Sphinx-resolution acceptance transferred."
+      "2026-12-20: complete current page and final OMERO guide reread after its source/ownership correction at3dde. Rebound only the supported deployment/testing topic pointer; no linked behavior or Sphinx-resolution acceptance transferred.",
+      "2026-12-20 complete guides index and final Fiji target reread; rebind only the supported Fiji streaming topic after source comparison. Other topic relationships stay unchanged."
     ]
   },
   {
