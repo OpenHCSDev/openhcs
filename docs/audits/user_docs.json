@@ -4001,7 +4001,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/domain_expert_onboarding.rst",
-    "source_sha256": "99af4a6bf51653532d929d7008e20f515bf4ff1303a1eccfec7e7dd79be5ca4d",
+    "source_sha256": "facfd899685d36cb16483ad62a9e9108ccf3ec34889a2b74e8e3aa8eb099155f",
     "audience": [
       "imaging scientists",
       "scientists working with an MCP agent"
@@ -4010,45 +4010,353 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/agent/capabilities.py",
-        "role": "Declares the agent capability catalogue and safety metadata exposed through MCP self-description.",
-        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
+        "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
+        "role": "Complete216-321 span read: workflow-group surface filter, desktop/authoring/core selections, discovery and registry-resource projection. Profile selection affects exposed workflow groups and runtime requirements; this is not a claim that every optional backend is installed.",
+        "sha256": "33a8d898813d6af75d00e317a2a7edd0ecc35eb032ec907eb4cd84ea74963af6",
+        "symbols": [
+          "WorkflowGroupCapabilitySurfaceMixin",
+          "DesktopLocalCapabilitySurfaceProfile",
+          "AuthoringLocalCapabilitySurfaceProfile",
+          "CoreLocalCapabilitySurfaceProfile",
+          "DiscoveryCapability",
+          "CapabilityRegistryDiscoveryCapability",
+          "CapabilitiesResourceCapability"
+        ]
       },
       {
-        "path": "external/arraypipe/src/arraypipe/agent/services/architecture_projection_service.py",
-        "role": "Projects maintained architecture sources into agent-readable results without copying an architecture catalogue.",
-        "sha256": "9e330e5cddfa29020c555d1d0f36d067cb2cf694620f667b637325773837d2ff"
+        "path": "external/arraypipe/src/arraypipe/agent/knowledge_capabilities.py",
+        "role": "Complete44-220 source span read: catalog/get/search, first-use/task-specific operating context and architecture-topic resource/list/explain declarations. Actual services and input contracts are the shared owners, not the thin OpenHCS synthetic-generation capability module.",
+        "sha256": "9c89a254024d47042ebd50428c8d3ebcbce010ad905851d3bd371037d20c30b2",
+        "symbols": [
+          "KnowledgeCapability",
+          "KnowledgeCatalogCapability",
+          "KnowledgeResourceCapability",
+          "ListKnowledgeDocumentsCapability",
+          "GetKnowledgeDocumentCapability",
+          "SearchKnowledgeCapability",
+          "ArchitectureCapability",
+          "GetAuthoringContextCapability",
+          "ArchitectureTopicsResourceCapability",
+          "ListArchitectureTopicsCapability",
+          "ExplainArchitectureCapability"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
-        "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
+        "role": "Complete388-line module read without invoking a service: parsed documents, catalog, bounded section retrieval, search ranking, source-path validation, projection loading, warnings and errors. Returned source may fail or truncate; no cache scan, generated case source or scientific execution was performed.",
         "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/knowledge.py",
+        "role": "Complete145-198 span read: content bound default12000, clamping and explicit truncation flag; document/section request preserves those bounds. A50000-character request is a cap, not a promise that the full section fits.",
+        "sha256": "4907c366410073eb01d3ffa9795e6925b649a7025bf13f41ebafdadd295dd21d",
+        "symbols": [
+          "KnowledgeBaseContentBounds",
+          "KnowledgeBaseDocumentRequest"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_documents.py",
+        "role": "Only DEFAULT_MAX_DOCUMENT_CHARS at33 and MAX_DOCUMENT_CHARS at36 read through the AST:12000 default and50000 hard content cap. Other manifest-loader/parser bodies remain outside this scope.",
+        "sha256": "da7705db4f7227d2e8c93d14e49887ca31d101bc7a6da92cfacba33863fd379f",
+        "symbols": [
+          "DEFAULT_MAX_DOCUMENT_CHARS",
+          "MAX_DOCUMENT_CHARS"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/authoring_context_service.py",
+        "role": "Complete get_authoring_context108-116, render_knowledge_targets118-149 and bounded-context151-166 bodies read. Declared routes render registered sections and current KB targets; requested character bounds truncate the result. This is not a whole context-service or workflow execution review.",
+        "sha256": "e19048ecf224ab5f7cbb3fc0e9747aa27eb07e67b7fd9894febf70709615c884",
+        "symbols": [
+          "AgentAuthoringContextService.get_authoring_context",
+          "AgentAuthoringContextService.render_knowledge_targets",
+          "AgentAuthoringContextService.get_bounded_authoring_context"
+        ]
+      },
+      {
+        "path": "openhcs/agent/services/llm_context_service.py",
+        "role": "Complete route scopes558-617/666-678 and operating sections907-963 read, with imports1-51. First-use, UI-visible, folder, domain-expert and headless routes own context selection, UI-state evidence and bounded execution/filter guidance. These are operating-guide declarations, not executed scientific acceptance or the whole1005-line module.",
+        "sha256": "3829c547dbe37f75c0edc33b66b9420842ac103ed2513beb21e2528b73746a67",
+        "symbols": [
+          "FirstUseAuthoringContext",
+          "UiVisibleWorkflowAuthoringContext",
+          "DomainExpertAssistedSetupAuthoringContext",
+          "FolderOnboardingAuthoringContext",
+          "HeadlessExecutionAuthoringContext",
+          "OpenHCSFirstUseOrientationSection",
+          "FolderOnboardingStepsSection",
+          "DomainExpertAssistedSetupSection",
+          "UiVisibleWorkflowStepsSection"
+        ]
+      },
+      {
+        "path": "openhcs/agent/services/architecture_projection_topics.py",
+        "role": "Complete CellProfilerTranslationArchitectureTopic28-89 and imports1-27 read: topic id, declared image/object/measurement/export mappings and curated public symbol references. Admitted declaration mappings are separate from numerical/biological equivalence; other product topics remain outside scope.",
+        "sha256": "b63cb9b01abe03830764bb4178a190413c83c9b4ccb6a0137d742737eec8dedf",
+        "symbols": [
+          "CellProfilerTranslationArchitectureTopic"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/architecture_projection_service.py",
+        "role": "Complete InternalApiSymbolSpec39-58, topic family61-122 and service224-256 read. Registered topics project curated symbol facts; explain_topic is inspection rather than invocation of internal pipeline methods. Source-location/signature helper internals and other topic bodies are unscored.",
+        "sha256": "bf00fadd7c45a98bca9a7024a9105afdc60b55c0a9e4256efc229e0cf8788ab6",
+        "symbols": [
+          "InternalApiSymbolSpec",
+          "ArchitectureTopicProjection",
+          "ArchitectureProjectionService"
+        ]
+      },
+      {
+        "path": "openhcs/agent/cellprofiler_recipe_knowledge.py",
+        "role": "Complete535-line source module read without invocation: existing-source module inventory, manifest case index, exact lazy OpenHCS Python sections, strict missing/conversion errors, search specificity and source-section identity. The public importer renders declarations only on the requested source-section route; no cache scan, generation, conversion or corpus execution occurred.",
+        "sha256": "0564890fb565f3b8efa40cbd350664b2d35ad69ccb11d8194552d0591d514634"
+      },
+      {
+        "path": "openhcs/application/knowledge_layout.py",
+        "role": "Complete43-line module read: checkout versus packaged recipe-snapshot authority and declared knowledge/resource closures. It does not establish local source availability or installation acceptance.",
+        "sha256": "c21646968d81ea231afc8000da38be94222876f8863605f7665fe4ab4b6af1b2"
+      },
+      {
+        "path": "openhcs/application/knowledge_paths.py",
+        "role": "Complete module read: source knowledge-manifest path and packaged knowledge root. These bind the declared layout, not runtime cache contents or every installed resource.",
+        "sha256": "2a885a62c76a106e05d50e128bfd1b25ba6129b63d9acd768e682216337db1fb"
+      },
+      {
+        "path": "docs/source/development/mcp_knowledge_base_manifest.json",
+        "role": "Only the onboarding and Official30 document records were decoded/read. The latter binds the official30_portable_axis1 manifest and cellprofiler_recipe projection; other document records and their linked content are not scored.",
+        "sha256": "d13b1d92198dd55f1b95f809288f525e6485d1efa0b3bc42607cbc361cc6c362"
+      },
+      {
+        "path": "benchmark/manifests/official30_portable_axis1.json",
+        "role": "Decoded only the existing case identities and verified the documented30 distinct names. Corpus membership is not a case-conversion/run outcome or scientific comparison result; no paths were materialized or cache contents scanned.",
+        "sha256": "1be9bb67ea05d78fd1e0b8991b994ff5635da2fff0358302b8e0df888e62888e"
+      },
+      {
+        "path": "openhcs/processing/presets/mfd_specs.py",
+        "role": "Complete definition72-87, builders198-233, four preset assignments236-253, public builder256-258 and _mfd_step49-68 read. Imports/context1-120 also read. These are typed native step builders; numerical helpers121-197 and backend/runtime readiness are not scored.",
+        "sha256": "449b019b33637e2383f5547d48cbfd8456be85bb8a5a9b278a327e74b3b5c1d5",
+        "symbols": [
+          "MfdPresetDefinition",
+          "_mfd_step",
+          "_build_crop_analyze_steps",
+          "_build_stitch_steps",
+          "MFD_CROP_ANALYZE",
+          "MFD_CROP_ANALYZE_DAPI_FITC_CY5",
+          "MFD_STITCH_ASHLAR_CPU",
+          "MFD_STITCH_GPU",
+          "build_mfd_preset"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_transport.py",
+        "symbols": [
+          "ToolName"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/guide_for_biologists/configuration_reference.rst: Qualifies the declared tool suffix through the active application rather than a second tool-name roster.",
+        "sha256": "e3ae8787c53f7c48572757fbd6057d3c194b2150c1412b615541b1cf739857eb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Reuses only the closed, matching scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
+        "symbols": [
+          "PartitionFilter",
+          "PartitionValueList",
+          "LeadingPartitionCount",
+          "resolve_partition_filter_with_mode",
+          "PartitionFilterConfig",
+          "StepPartitionFilterConfig",
+          "StreamingDefaults",
+          "StreamingConfig"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/guide_for_biologists/configuration_reference.rst: Include/exclude and zero-selection semantics, explicit filter provenance, viewer defaults, registry and hidden-section declaration.",
+        "sha256": "63d94b1180be4990dec4ae93e07ee5f180dec6656634ce472f42e4535a3fb7f8"
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "symbols": [
+          "NapariDisplayConfig",
+          "FijiDisplayConfig",
+          "NapariStreamingConfig",
+          "FijiStreamingConfig"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete microscopy viewer display/streaming sections, ports and registered family declarations.",
+        "sha256": "3fa87494d980602b6833883ea0e537c93ba59e490d71137c797ccf4a5b9e9c1a"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/config.py",
+        "symbols": [
+          "ZarrConfig",
+          "TiffCompression",
+          "TiffConfig"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/guide_for_biologists/configuration_reference.rst: Zarr and TIFF codec/chunk policy declarations and uncompressed/default lossless settings.",
+        "sha256": "0ab35c92ad730a92bfc7da1e3dcd3278c2f7f95e332575998632a7b34ff0c060"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
+        "role": "Reuses only the closed, matching scope from docs/source/concepts/core_model.rst: Complete document19-39 and codec42-118 bodies normalize PipelineConfig/ordered FunctionStep values, read public source/namespaces and render executable source. Indexed callers connect GUI, agent, session and runtime transport; this is the public declaration boundary, not every frontend implementation.",
+        "symbols": [
+          "PipelineDocument",
+          "PipelineDocumentCodec"
+        ],
+        "sha256": "54d71da911ef0ade7dedfe329fd8aa873dae5b5e0c646115dbe5e67bf6ab9482"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Reuses only the closed, matching scope from docs/source/concepts/core_model.rst: Resolves saved declarations and enabled steps before per-axis compilation, then assembles context-owned assignments and runtime environment into a typed bundle. The public method delegates to this actual coordinator.",
+        "symbols": [
+          "PipelineOrchestrator.compile_pipelines",
+          "_pipeline_compilation_coordinator_resolve_pipeline_once",
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ],
+        "sha256": "84cad9359d486e4d775aa130d68d766dbce9830c50262e5520cf6d7b1328a157"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource.__init_subclass__",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.create"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/guide_for_biologists/intro.rst: Complete named406-502 selection/detection/factory bodies read: declared source roles, registered detection order, metadata-file detection and first matching source. Reuses earlier registered-source declaration scope, not every physical-format implementation.",
+        "sha256": "6acd8e60474a2875f4a9172d7c5241303c7b30369a61789d92c11edf81ab2075"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
+        "role": "Reuses only the closed, matching scope from docs/source/concepts/function_library.rst: Complete549-624 inventory/availability/canonical metadata projection bodies read, including CPU-only filtering and registry-owned admission; no warmup/performance or live discovery measurement.",
+        "symbols": [
+          "RegistryService._available_registry_instances",
+          "RegistryService._discover_available_registry_instances",
+          "RegistryService._metadata_from_instances"
+        ],
+        "sha256": "b5c0e9f4ef30f184a4f915092e94d8e29d6b11e6a78ad7c324227e38d40fb9d4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/application_function_registry.py",
+        "role": "Reuses only the closed, matching scope from docs/source/concepts/function_library.rst: Complete named registration, public-versus-explicit-native lookup and module-inventory bodies read. Preparation delegates to the owning catalogue module before wrapping; native lookup checks all declared framework roles. Custom-runtime lookup is not promoted into a universal custom-policy claim.",
+        "symbols": [
+          "_registered_wrapper",
+          "ApplicationFunctionRegistry._catalog_metadata_for_function",
+          "ApplicationFunctionRegistry._metadata_for_function",
+          "ApplicationFunctionRegistry.metadata_for_declared_callable",
+          "ApplicationFunctionRegistry.is_available_for_catalog",
+          "ApplicationFunctionRegistry._native_function_modules",
+          "ApplicationFunctionRegistry.get_modules_to_scan"
+        ],
+        "sha256": "2626abce017cb129912c2bf0c99ffc2d654d4d284831c673a74d6644f6e7a7a2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/catalog_eligibility.py",
+        "role": "Reuses only the closed, matching scope from docs/source/concepts/function_library.rst: Complete36-60 bodies read: installed MemoryType libraries, NumPy-only process mode and every declared input/output/execution framework gate. Scope is the native admission calls traced here, not custom publication lifecycle.",
+        "symbols": [
+          "_allowed_catalog_memory_types",
+          "_catalog_memory_types"
+        ],
+        "sha256": "9624c19a1ed232063fb2e8630a28c7fa61da38036f48f0814aa891a8612935db"
+      },
+      {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2",
+        "role": "Reuses only the closed, matching scope from docs/source/api/index.rst: Complete16-line public importer and the closed25-group pipeline/module-lowering scopes remain unchanged. The d82ec23b/1d61 join reads the complete five-file source delta, including this file's terminal-artifact last-use change; enabled-module validation, interactive-module rejection and ordinary FunctionStep/PipelineConfig results are unchanged. No runtime sidecar or new scientific/installed claim."
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_declarations.py",
+        "role": "Reuses only the closed, matching scope from docs/source/concepts/core_model.rst: Complete callable-contract1509-1569 body replaces canonical callable artifact specs with invocation/group-specific module input/output specs and validates relation refs. Input/output entry bodies2245-2264/1286-1321 are retained from the glossary comparison; individual module algorithms/overrides are outside this claim.",
+        "symbols": [
+          "CellProfilerModule.callable_contract",
+          "CellProfilerModule.artifact_contract_inputs",
+          "CellProfilerModule.artifact_contract_outputs"
+        ],
+        "sha256": "f8a9262111f0ec10836bc54ad7532813ed7d0ae4d35d850e35e7c490add2f697"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
-        "role": "Owns packaged comparison execution and reporting commands.",
-        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
+        "symbols": [
+          "RunBenchmarkCommand",
+          "main"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Actual CLI dispatch and run command forward selected cases, declared execution/provenance options, rerun invocation and working directory to run_comparison_suite. Actual577-697/1084-1095 read; no command invoked.",
+        "sha256": "fa8f0a872e79b9d9feaa8388d4e65ab3af3392ee39f72cf76c4393dfac56df04"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
-        "role": "Owns typed comparison-run provenance, lifecycle status, and rerun arguments.",
-        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+        "symbols": [
+          "ComparisonSuiteRunDeclaration",
+          "ComparisonSuiteRunReceipt",
+          "ComparisonSuiteRunStatus"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Declares run/work/provenance/lifecycle fields and typed read/write/exclusive initial receipt publication. Complete180-line module read.",
+        "sha256": "9af99aa597b0c37861ae676c4cd081de77a972682994dedf82b69c050f74266e"
+      },
+      {
+        "path": "benchmark/contracts/run_artifacts.py",
+        "symbols": [
+          "ComparisonRunArtifact"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Declares stable suite receipt/observation/timing/summary/coverage artifact names and output-directory projection. Actual13-35 read; no scientific outcome is inferred from file identity.",
+        "sha256": "e9cbc91ebd05e9fe25e857537a1359c043e5b9d7ed4c4c1a6772fdb83495a4b6"
+      },
+      {
+        "path": "benchmark/mcp_extension.py",
+        "symbols": [
+          "BenchmarkCapability",
+          "InspectBenchmarkRunCapability",
+          "ReportBenchmarkRunCapability"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Declares expert inspection exposure and routes existing result-directory requests through the path-policy service to inspection/reporting, not execution. Actual1-103 read.",
+        "sha256": "0bd8987b429d5c62781d4422bb5300dfe7931c65ab006b328e8f4716b3af1427"
+      },
+      {
+        "path": "benchmark/control_service.py",
+        "symbols": [
+          "BenchmarkControlService.__init__",
+          "BenchmarkControlService.inspect_run",
+          "BenchmarkControlService.report_run"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Actual caller checks the authorized readable existing result directory before inspecting and rendering its report. Actual38-44/127-134/143-147 read; separate finalization and execution surfaces are not part of this page's claim.",
+        "sha256": "b45eead9d4d1899a2b47b93eeb5c2c2fc926c80f1d998d470145e7a8575a78da"
       },
       {
         "path": "benchmark/control.py",
-        "role": "Owns read-only inspection of existing benchmark directories.",
-        "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
+        "symbols": [
+          "inspect_benchmark_run",
+          "report_benchmark_run",
+          "MAX_REPORT_OBSERVATION_FILE_BYTES",
+          "MAX_REPORT_OBSERVATIONS",
+          "MAX_REPORT_CASES",
+          "MAX_REPORT_WARNINGS",
+          "MAX_REPORT_WARNING_CHARS"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Typed receipt/append-only observation and structured-artifact inspection plus bounded report projection with declared input/output limits. Actual307-538 and named finite-limit declarations read. Stored equivalence flags are reported observations, not fresh scientific validation.",
+        "sha256": "79dcd7ad7f9154f2b11e851677d469b548fdf334cbf31e7fe8e8b3e171ff0e5f"
+      },
+      {
+        "path": "benchmark/contracts/control.py",
+        "symbols": [
+          "BenchmarkRunInspectionRequest"
+        ],
+        "role": "Reuses only the closed, matching scope from docs/source/appendices/research_impact.rst: Declares paginated artifact request bounds for an existing result directory. Actual49-69 read.",
+        "sha256": "00e7469cc5436c1b4cee6da5e843d9c1ed54ca289c558aa59c6c7dbb38ca211d"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Replaces identical-execution/performance implications with shared declarations and configurable mechanisms; distinguishes acquisition systems from source interfaces and a real subset run from a side-effect-free dry run.",
+      "Makes execution filtering, compile-before-plan review and explicit UI-state ownership clear. Source-backed examples and admitted CellProfiler declaration mappings do not establish scientific equivalence; removing an interactive step changes the analysis.",
+      "Documents lazy case-source errors and explicit max_chars/truncated handling. Replaces stale whole-module catalogue attribution with actual capability/context/knowledge/topic owners, retaining only bounded current benchmark inspection and import scopes."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified openhcs_explain_architecture (cellprofiler_translation), Official30 50,000-char bound, MFD preset authority, interactive CellProfiler import rejection, openhcs-benchmark CLI/read-only control surface, and all :doc: links against existing authorities."
+      "Complete final onboarding prose and bounded named sources read on5c6dc7/c0e41b(.50.13)/e988. New knowledge/context/topic/recipe/MFD scopes and exact reused source boundaries are retained in active/onboarding-comparison-in-progress.json. NRA admission timeout913296a2 was reported in108671; no failed query or scientific source was replayed.",
+      "Static page/owned-row qualification: active/onboarding-source-qualification.json. No scientific/demo/corpus/GUI/server execution, case-source generation, source/runtime repair, Sphinx reference resolution, package publication or public-OHS acceptance is claimed."
     ]
   },
   {
