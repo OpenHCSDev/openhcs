@@ -1706,63 +1706,202 @@
     "authority": [
       {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
-        "role": "Owns FormattingConfig preview detail, collection bounds, and wrapping declarations.",
-        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
+        "role": "FormattingConfig owns display-only preferences; collector reads resolved ObjectState values/types and renders declaration-owned segments without writing pipeline/source fields.",
+        "sha256": "934a881adbfe344d75e616bd9a889ec3539e4eb68059996c0656a0b0b229acb1",
+        "symbols": [
+          "FormattingConfig",
+          "_PreviewGroup",
+          "ObjectStatePreviewFormattingService"
+        ]
       },
       {
         "path": "external/formbridge/src/formbridge/protocols/preview_formatter.py",
-        "role": "Defines the reusable PreviewFormatter callable contract and registry consumed by list widgets.",
-        "sha256": "86d4a1a94a4e641c0fc6c987ab686e8bc517cf4e1b0281d6f5ecb9c5dadd2125"
+        "role": "One host registration and canonical declaration MRO dispatch serve all nominal partition-filter subclasses; registration collision remains loud.",
+        "sha256": "b7180e18a5cb1a99e3254844c286c2480a493b97197e80ba5e0d7f23003084de",
+        "symbols": [
+          "PreviewFormatterRegistry",
+          "register_preview_formatter"
+        ]
       },
       {
-        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares the PartitionFilterConfig family preview policy and PartitionFilterMode member operators.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "path": "external/formbridge/src/formbridge/utils/preview_formatters.py",
+        "role": "Field labels/abbreviations/enabled admission come from actual canonical declarations and recorded ObjectState field owners.",
+        "sha256": "4fa112a477efedcd103a70b8ca5d4b84eb8b25c67397e947ad8f71f5a9816a54",
+        "symbols": [
+          "canonical_declaration_mro",
+          "resolve_preview_label",
+          "resolve_field_abbreviation",
+          "check_enabled_field",
+          "PreviewFieldFormatRequest"
+        ]
       },
       {
-        "path": "openhcs/pyqt_gui/main.py",
-        "role": "Registers the OpenHCS PartitionFilterConfig formatter with formbridge's preview formatter registry.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "path": "external/formbridge/src/formbridge/managers/preview_formatting.py",
+        "role": "Dataclass preview requests go through registered formatter or declared label; no OpenHCS-specific subtype switch is introduced.",
+        "sha256": "7ebc59123bf79f51dac9810487a2144a74321633ce46066270d65b68d3b83978",
+        "symbols": [
+          "ManagerPreviewFieldFormatter"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
+        "role": "Partition config owns labels, unfiltered visibility and nominal include/exclude operators. Display projection is separate from actual selection resolution.",
+        "sha256": "4c0b8b488eb11ced810c049c838b2feec16c4a036be35cc78ed1d49d7ad24bf5",
+        "symbols": [
+          "PartitionFilterMode",
+          "IncludePartitions",
+          "ExcludePartitions",
+          "ShowUnfilteredPreviewMixin",
+          "PartitionFilterConfig"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/config.py",
+        "role": "Shared immutable BaseUIConfig declares one FormattingConfig field.",
+        "sha256": "9a4585f2c6139836a686d9f1267760a228e8d9572f270eb97e0940a418242e6c",
+        "symbols": [
+          "BaseUIConfig"
+        ]
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
-        "role": "Embeds the persisted generic FormattingConfig list-preview policy in UIConfig.list_previews.",
-        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
+        "role": "OpenHCS inherits the shared preview policy instead of redeclaring it.",
+        "sha256": "be4f0cd2daf2479004d0ca441d4f85e90287f4ba0e08b23412ff22e1ffb12a6b",
+        "symbols": [
+          "UIConfig"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/app.py",
+        "role": "Startup registers the generic partition config formatter once; it consumes label/visibility/operator declarations directly.",
+        "sha256": "cd9770cfaaad7e5cd7d703b5d4e5c536b980a20978fc559ba0fd0d5759464b67",
+        "symbols": [
+          "format_partition_filter_config",
+          "register_arraypipe_reactor_providers",
+          "ArrayPipeQtApp.setup_application"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "role": "Window startup and applying saved UI config send the shared preference to both dataset manager and pipeline editor.",
+        "sha256": "27b3c46ef54111c9f1f7cdcd1a8d4a57bbd999e20ada7e25dda8502d5d26a8a9",
+        "symbols": [
+          "ArrayPipeMainWindow.__init__",
+          "ArrayPipeMainWindow.set_ui_config",
+          "ArrayPipeMainWindow._apply_ui_config_consumers",
+          "ArrayPipeMainWindow._apply_list_preview_config"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
+        "role": "The actual UI-save callback persists config then invokes main_window.set_ui_config; exceptions remain errors, not claimed successful application.",
+        "sha256": "5e5866b0eab20eccfc4ff3a6a01a86d395f333dd9feb3f7f0408e102c562bb64",
+        "symbols": [
+          "ArrayPipeWindowCreationAuthority.create_global_config_window"
+        ]
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
+        "role": "Manager policy updates the formatter and QListView wrapping default before refreshing rows through its nominal update operations.",
+        "sha256": "077bde14c090641b9339f540d6bb2abd23f36e5a27ddceed73290760cfc9a2aa",
+        "symbols": [
+          "AbstractManagerWidget.update_item_list",
+          "AbstractManagerWidget._list_update_operations",
+          "AbstractManagerWidget.set_preview_config"
+        ]
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/manager_list_updater.py",
+        "role": "In-place updates retain Qt items; rebuild/reorder takes surviving items by ObjectState scope and transfers them rather than reconstructing their local display role.",
+        "sha256": "cfda57916566ebe655cb61a347ef19a49837dc0c0af0bc79e69b5a836e18217b",
+        "symbols": [
+          "ManagerListUpdateOperations",
+          "_set_item_data_if_changed"
+        ]
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/manager_list_visual_state.py",
+        "role": "Formatting refresh writes layout/dirty/signature roles, not the explicit per-row preview-wrap role.",
+        "sha256": "7622cf8c0454751d96927632170000a1b3e5e8980142a31e5176749a623ec41b",
+        "symbols": [
+          "ManagerListVisualState.set_item_styling_roles"
+        ]
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_delegate.py",
-        "role": "Owns per-row wrapping overrides, inherited view defaults, shared native/MCP toggling, and delegate paint acknowledgement.",
-        "sha256": "0300c089b14649e61b90aff826b28efb389f5a167c69891898b62e149ef2af24"
+        "role": "An absent model role inherits view default; explicit row choice lives in PREVIEW_WRAP_ROLE. Model signals invalidate cached row data. Native disclosure uses the same nominal toggle as structural actions; prepared layout is shared by painting and size hints.",
+        "sha256": "7cb62d35402021d91c93a5672199c295ad4052868b4b604c76ac1d5616f948b9",
+        "symbols": [
+          "PreviewWrapMode",
+          "PreparedRow",
+          "MultilinePreviewItemDelegate.__init__",
+          "MultilinePreviewItemDelegate.prepared_row",
+          "MultilinePreviewItemDelegate.prepare_row",
+          "MultilinePreviewItemDelegate.forget_rows",
+          "MultilinePreviewItemDelegate._rows_forgotten",
+          "MultilinePreviewItemDelegate.forget_range",
+          "MultilinePreviewItemDelegate._follow",
+          "MultilinePreviewItemDelegate.paint",
+          "MultilinePreviewItemDelegate._row_wraps",
+          "MultilinePreviewItemDelegate.disclosure_rect",
+          "MultilinePreviewItemDelegate.eventFilter",
+          "MultilinePreviewItemDelegate._prepared_text",
+          "MultilinePreviewItemDelegate._laid_out_text",
+          "MultilinePreviewItemDelegate.sizeHint"
+        ]
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/styled_text_layout.py",
-        "role": "Declares graphical hanging guides on settings summaries independently of text.",
-        "sha256": "14502b22ac053c31a24fff912b475febcca71bd0c029f8022b1cd969ff09a284"
+        "role": "Hanging decoration is declared as geometry on semantic paragraphs, not inserted into source/configuration text.",
+        "sha256": "065397d442b788e0c306225f1f05781deb2be07c9d3374651219a74c1370a957",
+        "symbols": [
+          "Segment",
+          "ParagraphLineGuide",
+          "StyledParagraph",
+          "StyledTextLayout"
+        ]
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_text_rendering.py",
-        "role": "Repeats declared guides for each visual line and reserves the matching gutter.",
-        "sha256": "3c1c3a74957beffb52afedcf5c213844f349921dc71865f3be666230eb78ce3c"
+        "role": "Qt visual lines each get the declared graphical guide; preparation/painting use the same retained geometry.",
+        "sha256": "fd862d7f999f6465b951c7396182ec13dfe4dcd41d932b1860d783b584307790",
+        "symbols": [
+          "PreparedLineGuide",
+          "PreparedTextLayout",
+          "prepare_styled_text"
+        ]
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/widget_tree_projection.py",
-        "role": "Owns row action declarations, automatic selection and explicit preview toggling.",
-        "sha256": "eb865b605733823395566a41218e4d8a13917abf2d503a98e0b8e9f45ab6b57b"
+        "role": "Available item-preview action is projected from the nominal action family; deferred action rechecks the surviving persistent row.",
+        "sha256": "8d9556685a4fb6c20c1c975fe2ec60e4c2c6aba496828ce5cab703b9383d574e",
+        "symbols": [
+          "ItemActionABC",
+          "TogglePreviewAction",
+          "WidgetActionKind",
+          "_model_index_descriptor"
+        ]
       },
       {
-        "path": "external/pyqt-reactive/tests/test_list_preview_wrapping.py",
-        "role": "Native Qt regressions prove row wrapping, disclosure, refresh/reorder preservation, graphical guides, structural action parity, and delegate paint acknowledgement.",
-        "sha256": "46a225af0a509e95f3d37c6c989b94af30dca16a84edd08daa85adb4a8284b52"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
+        "role": "Bridge action guards select a declared available action and defer its same item-action owner; accepted receipt is not proof of eventual UI execution.",
+        "sha256": "66873773cd6dc1e1c07d98e99704e8b8d0508035e250a418af38a31daa13fe93",
+        "symbols": [
+          "_invoke_item_widget_action",
+          "_resolve_widget_action_kind"
+        ]
       }
     ],
     "findings": [
-      "Stale wording referenced 'well selection' instead of 'partition selection' for PartitionFilterConfig.show_preview_without_partition_filter.",
-      "FormattingConfig and PreviewFormatterRegistry/preview API moved from pyqt-reactive into formbridge (external/formbridge/src/formbridge/strategies/preview_formatting.py and protocols/preview_formatter.py).",
-      "PartitionFilterConfig and PartitionFilterMode moved from openhcs/core/config.py to openhcs/core/config/pipeline_config.py (replacing WellFilterConfig/WellFilterMode)."
+      "Moved partition-filter declarations, formatter registration and shared main-window policy application to their actual ArrayPipe owners; OpenHCS inherits BaseUIConfig.list_previews.",
+      "Compared the complete integration page with actual Formbridge formatting, saved UI config callback, manager refresh/reorder, model wrapping role, graphical guide layout and shared native/bridge toggle bodies.",
+      "Replaced the old native-regression authority claim with actual current source bodies. This source comparison does not claim a live UI/MCP invocation; a deferred accepted receipt is not completed execution."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified PartitionFilterConfig, PartitionFilterMode, format_partition_filter_config, reactor_providers, UIConfig.list_previews, and formbridge/pyqt-reactive split; updated wording and resolved moved authority paths."
+      "Complete35-line page compared against18current files/61read declaration bodies; exact symbol invalidation pins computed with unchanged scripts/validate_docs.py authority_digest_of. Source receipt /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/list-preview-source-comparison-a3b48e78352c.json SHA256 7e1d877829ccf505a4e553590b1a2b75ee494c87318e3f003fdd6212a75e58e7.",
+      "Formatting policy reads values/declarations and changes only formatter/view configuration. Surviving model rows retain per-row choices; actual native event and projected bridge item action call the same PreviewWrapMode.toggle.",
+      "No application, GUI, server, pipeline or scientific execution; source behavior only. Original failed pre-submission NRA rollover query is not a symbol-absence result; a fresh published-launcher query supplied the owner."
     ]
   },
   {
