@@ -393,7 +393,7 @@ async def _run_measured_execution_protocol_smoke(
             timeout=90,
         )
     )
-    if finalized.get("execution_id") != row["finished_execution_id"]:
+    if finalized.get("execution_id") != row.finished_execution_id:
         raise AssertionError(f"Installed MCP receipt changed job identity: {finalized}")
     if (
         inspected.get("retained_evidence_valid") is not True
