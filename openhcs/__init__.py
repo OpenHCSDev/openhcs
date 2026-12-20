@@ -12,7 +12,7 @@ import sys
 
 from openhcs._source_dependencies import ensure_source_checkout_external_paths
 
-__version__ = "0.8.12"
+__version__ = "0.8.13"
 
 ensure_source_checkout_external_paths()
 
