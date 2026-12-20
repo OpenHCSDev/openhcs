@@ -6,7 +6,7 @@ from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactQue
 from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.array_callable.custom_functions.manager import register_custom_function
-from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.array_callable.function_patterns import MainFlowInputProjection
 from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
@@ -56,7 +56,7 @@ def registered_reference_callable(reference_namespace):
         assert unwrap(registered) is unwrap(function)
         yield function
     finally:
-        CustomFunctionRuntimeRegistry.remove(function.__name__)
+        CustomFunctionRuntimeRegistry.slot(function.__name__).remove()
 
 
 def test_chained_public_callable_uses_declared_main_flow_not_storage_argument(

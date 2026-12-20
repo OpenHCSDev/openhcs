@@ -358,15 +358,12 @@ class ObjectLabelMeasurementProjectionStrategy(ABC, metaclass=AutoRegisterMeta):
             return self.declared_identifier_domains(context)
         return context.dense_identity_domains()
 
+    @abstractmethod
     def declared_identifier_domains(
         self,
         context: ObjectLabelMeasurementContext,
     ) -> tuple[tuple[int, ...], ...]:
         """Return declared ObjectNumber domains aligned to measurement planes."""
-        domain = context.object_labels.domain
-        if domain.scope.ids_span_payload:
-            return context.dense_identity_domains()
-        return domain.declared_object_id_domains
 
 
 class PayloadObjectLabelMeasurementProjectionStrategy(
@@ -376,6 +373,12 @@ class PayloadObjectLabelMeasurementProjectionStrategy(
 
     scope = PayloadLabelScope
     strategy_label = PayloadLabelScope.name
+
+    def declared_identifier_domains(
+        self,
+        context: ObjectLabelMeasurementContext,
+    ) -> tuple[tuple[int, ...], ...]:
+        return context.dense_identity_domains()
 
     def projections(
         self,
@@ -400,6 +403,12 @@ class PlaneObjectLabelMeasurementProjectionStrategy(
 
     scope = PlaneLabelScope
     strategy_label = PlaneLabelScope.name
+
+    def declared_identifier_domains(
+        self,
+        context: ObjectLabelMeasurementContext,
+    ) -> tuple[tuple[int, ...], ...]:
+        return context.object_labels.domain.declared_object_id_domains
 
     def projections(
         self,

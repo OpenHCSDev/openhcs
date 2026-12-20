@@ -16,7 +16,7 @@ from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.array_callable.custom_functions.manager import register_custom_function
-from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.array_callable.function_pattern_normalization import normalize_function_pattern
 from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.array_callable.invocation_contract_providers import MainFlowArtifactContractProvider
@@ -147,7 +147,7 @@ def registered_current_transform():
     try:
         yield registered
     finally:
-        CustomFunctionRuntimeRegistry.remove(half_current_pixels.__name__)
+        CustomFunctionRuntimeRegistry.slot(half_current_pixels.__name__).remove()
 
 
 @pytest.fixture
@@ -158,7 +158,7 @@ def registered_count_callable(valid):
         assert unwrap(registered) is unwrap(function)
         yield registered
     finally:
-        CustomFunctionRuntimeRegistry.remove(function.__name__)
+        CustomFunctionRuntimeRegistry.slot(function.__name__).remove()
 
 
 def _binding_name(module, plan_type, artifact_type):

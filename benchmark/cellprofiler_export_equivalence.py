@@ -674,8 +674,7 @@ def _sqlite_tables(
     )
     structural_field_prefixes = tuple(
         normalize_runtime_identifier(
-            database_dialect.measurement_field(
-                image_subject,
+            database_dialect.for_subject(image_subject).measurement_field(
                 FieldSpec(prefix),
             ).name
         )

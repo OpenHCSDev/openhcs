@@ -871,21 +871,22 @@ class FijiWindowState:
                 len(current_coordinates.t.values),
             )
             return current_coordinates
+        stored_c, stored_z, stored_t = stored
         coordinates = current_coordinates.merge_storage(stored)
         expanded = (
-            len(coordinates.c.values) > len(stored.c)
-            or len(coordinates.z.values) > len(stored.z)
-            or len(coordinates.t.values) > len(stored.t)
+            len(coordinates.c.values) > len(stored_c)
+            or len(coordinates.z.values) > len(stored_z)
+            or len(coordinates.t.values) > len(stored_t)
         )
         if expanded:
             log.info(
                 "🔬 FIJI SERVER: Expanded dimensions for window '%s': %d→%dC, %d→%dZ, %d→%dT",
                 self.window_key,
-                len(stored.c),
+                len(stored_c),
                 len(coordinates.c.values),
-                len(stored.z),
+                len(stored_z),
                 len(coordinates.z.values),
-                len(stored.t),
+                len(stored_t),
                 len(coordinates.t.values),
             )
         else:
