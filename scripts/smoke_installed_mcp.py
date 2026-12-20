@@ -18,6 +18,12 @@ from importlib.metadata import distribution
 from pathlib import Path
 
 from arraypipe.agent.dto.mcp import McpServerHealthResult
+from arraypipe.agent.dto.session import DatasetListState
+from arraypipe.authoring.session.operations.datasets import (
+    CompileDatasets,
+    InitializeDatasets,
+    RunDatasets,
+)
 from python_introspect import dataclass_from_mapping
 
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
@@ -334,30 +340,30 @@ async def _run_measured_execution_protocol_smoke(
 
     evidence_dir = output_dir / "measured"
     evidence_dir.mkdir()
-    row: dict = {}
-    for tool, arguments, finished in (
-        ("openhcs_initialize_datasets", {}, lambda row: row["initialized"]),
-        ("openhcs_compile_datasets", {}, lambda row: row["compiled"]),
+    for operation, arguments in (
+        (InitializeDatasets, {}),
+        (CompileDatasets, {}),
         (
-            "openhcs_run_datasets",
+            RunDatasets,
             {
                 "runtime_observation_export_path": str(
                     MeasuredPipelineRunArtifact.RUNTIME_OBSERVATION.path_in(evidence_dir)
                 ),
                 "runtime_observation_export_scope": "outcomes",
             },
-            lambda row: row["terminal_status"] is not None
-            and not row["execution_active"],
         ),
     ):
+        tool = f"openhcs_{operation.operation_id}"
         started = await call(tool, {"scope_ids": [scope_id], **arguments})
         if started.get("status") != "accepted":
             raise AssertionError(f"Installed MCP rejected {tool}: {started} {connected}")
         sequence = started["event_sequence"]
         deadline = time.monotonic() + 180
         while True:
-            (row,) = (await call("openhcs_session_datasets", {}))["rows"]
-            if finished(row):
+            (row,) = dataclass_from_mapping(
+                DatasetListState, await call("openhcs_session_datasets", {})
+            ).rows
+            if operation.terminal_for_row(row):
                 break
             if time.monotonic() > deadline:
                 raise AssertionError(f"Installed MCP {tool} did not finish: {row}")
@@ -367,13 +373,13 @@ async def _run_measured_execution_protocol_smoke(
                 timeout=30,
             )
             sequence = events["last_sequence"]
-    if row["terminal_status"] != "complete" or row["finished_execution_id"] is None:
+    if row.terminal_status != "complete" or row.finished_execution_id is None:
         raise AssertionError(f"Installed MCP execution did not complete: {row}")
 
     finalized = await call(
         "openhcs_finalize_measured_pipeline_run",
         {
-            "execution_id": row["finished_execution_id"],
+            "execution_id": row.finished_execution_id,
             "run_id": "installed-protocol-smoke",
             "pipeline_name": "Blur",
         },
