@@ -13,11 +13,21 @@ Validation decodes external names through ``AxisFamily.named`` (and
 unknown or semantically invalid combinations. It checks, among other things,
 that:
 
-- configured variable components exist in the source universe;
-- grouping is allowed by every callable contract in the pattern;
-- required callable axes are present;
-- sequential and multiprocessing axes do not create an invalid execution
-  topology.
+- variable and grouping axes belong to the family's permitted variable axes;
+- grouping axes do not overlap the step's assembled variable axes;
+- a dictionary pattern has a concrete grouping declaration;
+- grouping satisfies each callable's declared role restrictions;
+- the step's variable axes cover required callable roles;
+- declared stack availability satisfies each callable's stack requirement after
+  preceding transformations;
+- pipeline sequential axes do not also appear in a step's variable axes.
+
+Family membership does not establish dataset-value availability. For axis-scoped
+grouped patterns, ``ResolvedPipelineDefinition.validate_source_group_domains``
+calls ``validate_grouped_pattern_keys`` to compare declared keys with the
+orchestrator's actual source component values. ``PipelineCompiler`` delegates
+sequential/variable overlap checks to each step; ``FunctionStep`` rejects an
+overlap rather than promising that every possible execution topology is valid.
 
 Consumers should use the shared family decoding/validation helpers and nominal
 ``Axis``/``GroupingDeclaration`` classes. They must not maintain copied

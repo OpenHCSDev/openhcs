@@ -71,19 +71,22 @@ OpenGL. The separate live-viewer job checks Qt/XCB startup and the active
 binding's plugin directory before invoking its reader and viewer tests.
 
 The Python/OS boundary matrix also opens fresh MCP stdio sessions before
-importing the native ``_sqlite3`` module inside a tool. That cold-import case runs
-after the protocol handshake. Related cases check protocol-channel isolation
-and restoration when the transport exits.
+importing a cold native module inside a tool. The test selects an unloaded module
+from its declared codec and profiler candidates after the protocol handshake.
+Related cases check protocol-channel isolation and restoration when the
+transport exits.
 
-The ordinary-pipeline observation and measured-wrapper integration tests run
-once in the Linux installed-wheel lane, rather than in every backend/microscope
-matrix cell. The wrapper test checks retained source and receipt evidence, not
-a comparative speed or scientific-equivalence claim. The installed MCP smoke
+Within the full Integration Tests matrix, the ordinary-pipeline observation and
+measured-wrapper integration tests run once in the Linux installed-wheel lane,
+rather than in every backend/microscope matrix cell. The wrapper test checks
+retained source and receipt evidence, not a comparative speed or
+scientific-equivalence claim. The installed MCP smoke
 also verifies the read-only benchmark expert tools in a fresh full-surface
 client.
 
-The full Integration Tests and Documentation matrices gate releases on tags,
-nightly schedules, and manual dispatches, while pull requests run the targeted
+Ordinary release publication requires successful Integration Tests and
+Documentation runs for the exact commit. Both workflows run on tags, nightly
+schedules, and manual dispatches; pull requests instead run the targeted
 ``.github/workflows/pr-checks.yml`` and
 ``.github/workflows/refactor-guardrails.yml`` workflows. Integration,
 Documentation, and PR Checks runs use event-and-ref concurrency so a newer run
@@ -94,15 +97,14 @@ a newer manual run on the same ref can still cancel an older manual run.
 Diagnose the newest exact-commit run; a cancelled predecessor does not prove
 either success or a product defect.
 
-The source, GUI, OMERO, parity, viewer, and wheel-candidate jobs build the
-recursively recorded first-party submodule snapshots and run independently of
-dependency publication. The native installer matrix does the same before
-running the real Windows and dual-architecture macOS bootstrap installers and
-staged updater. A separate release-readiness job requires exact dependency
-floors, matching release tags, and PyPI-visible wheels before PyPI-style
-installation can run. An unpublished first-party change therefore keeps
-release readiness red without hiding current-source or native-installer test
-results.
+The source, GUI, OMERO, parity, viewer, wheel-candidate, and native-installer
+jobs build from the recursively recorded first-party submodule snapshots, but
+they also depend on ``pypi-dependency-readiness``. That shared prerequisite runs
+``scripts.validate_local_release_floors --wait-for-pypi`` and must succeed before
+those jobs start. Building source wheels inside a job does not bypass its
+publication-readiness prerequisite. Check that prerequisite before interpreting
+missing source or native-installer results; source-built and
+publication-independent are different properties.
 
 The foundational invariants/parity job and maintained Qt GUI job
 (``tests/pyqt_gui``) emit fail-closed coverage artifacts. The dependent Combined
@@ -142,7 +144,7 @@ catalogue. The probe resolves one returned function reference and requires the
 ready endpoint's advertised log to be readable and non-empty, then drives the
 live UI through a packaged desktop MCP session. It discovers the main and
 Datasets windows, invokes the declared code action, verifies its new window, and
-captures the main window and newly opened editor through the production MCP
+captures the main window and newly opened window through the production MCP
 snapshot capability before closing the GUI. It requires a readable PNG path and
 positive dimensions in the typed capability response, then checks the source and
 retained files' byte size and SHA-256 against that response. Both
@@ -156,10 +158,11 @@ architectures using wheels built from the recursively recorded first-party
 submodules. Each job retains the JSON result and native Qt screenshots as a
 14-day ``desktop-candidate-gui-*`` artifact. The artifact also retains the
 isolated OpenHCS log directory, including the verified execution-server log and
-failed endpoint startup journal when readiness is not reached. These jobs run
-independently of dependency publication, providing cross-platform behavioural
-and visual evidence for an unreleased dependency graph before the PyPI lanes
-become eligible.
+failed endpoint startup journal when readiness is not reached. These candidate
+jobs also depend on ``pypi-dependency-readiness``; they are not a
+publication-independent lane. Their
+completed artifacts describe the exact source graph tested, not a run that was
+skipped because the shared prerequisite failed.
 
 The daily Published Release Canary installs the latest stable desktop package
 from PyPI on Linux, Windows, and macOS and repeats that live GUI/MCP probe. It is
@@ -176,10 +179,12 @@ staged-update worker are exercised with that wheelhouse and those overrides.
 The jobs require successful completion and reject durable installer logs that
 contain the injected index URL. These result/log checks are distinct from
 recording the installer's network traffic. Each job opens the actual Windows
-or macOS installer, captures its welcome state, activates its primary control, and
-requires visible progress and successful completion before testing the
-installed desktop and staged update. The Windows lane also rejects serialized
-PowerShell progress records in the durable log. The three window records and
+or macOS installer, captures its welcome state, activates its primary control,
+and waits for progress and completion log markers while retaining native
+screenshots at both stages. Windows also checks visible completion controls
+before closing the window. These checks precede the installed-desktop and
+staged-update probes. The Windows lane also rejects serialized PowerShell
+progress records in the durable log. The three window records and
 screenshots, plus the complete durable installer log, are retained for 14 days
 as ``native-installer-ui-*`` evidence. Each installed desktop pass adds its
 flushed phase journal and native GUI snapshots to that artifact, so a timeout
@@ -194,14 +199,15 @@ runs for an ancestor whose same job succeeded, reading at most 100 job records
 per run. It then checks the cumulative Python change set since that commit. If
 it finds no qualifying baseline in that window, it fails instead of selecting
 an unchecked boundary. A failed Python change remains in scope on later runs
-until that job succeeds, independently of publication, installer, or platform
-outcomes. Pull requests use their base
-commit as the corresponding boundary.
+until that job succeeds. The baseline follows this job's result rather than the
+overall workflow result, so a later installer or platform failure does not erase
+its successful boundary. The ``code-quality`` job itself still waits for
+``pypi-dependency-readiness``.
 
 The standard execution matrix uses ``--it-visualizers none``. A separate Xvfb
 job initializes and closes Fiji through PolyStore's declared managed ImageJ
-runtime. It opens a generated ImageXpress plate through the real Bio-Formats
-reader in three fresh processes, then runs one manifest-owned Official30 case
+runtime. It runs the synthetic ImageXpress Bio-Formats source-discovery check
+in three fresh pytest processes, then runs one manifest-owned Official30 case
 through Fiji-only and Fiji+Napari viewer paths. The bounded reader/viewer smoke
 complements the wider headless matrix; it does not make every backend and
 microscope combination a live-viewer test.
@@ -225,7 +231,9 @@ test failure rather than a skip.
      --it-exec-mode multiprocessing \
      --it-visualizers none
 
-Keep credentials in the environment and close connections owned by a test. See
+``OMEROInstanceManager`` reads default connection settings from the selected
+Compose file's ``x-openhcs-connection`` section; constructor arguments override
+them. Close connections owned by a test. See
 :doc:`../development/omero_testing` for the owner-boundary strategy.
 
 Failure diagnosis

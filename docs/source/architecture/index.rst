@@ -146,8 +146,8 @@ Architecture invariants
 
 - Public pipeline declarations are ArrayPipe's ``PipelineConfig`` plus
   ``list[FunctionStep]``; OpenHCS adds microscopy configuration and callables.
-- ObjectState resolves declaration configuration once before compiler stages
-  consume it.
+- Compilation captures ObjectState-resolved steps, their scopes, and saved
+  provenance before per-axis compiler stages consume them.
 - ``CompilationSession`` and typed ``CompiledStepPlan`` fields are compiler
   authorities; string-keyed semantic dictionaries are not.
 - Callable, module, artifact, source, measurement, and strategy declarations own

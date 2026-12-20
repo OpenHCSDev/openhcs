@@ -37,16 +37,19 @@ See :doc:`streaming_boundary_and_wrappers`.
 OMERO
 -----
 
-OpenHCS owns its packaged local deployment and instance lifecycle;
-``omero_openhcs`` owns the alpha OMERO.web application. PolyStore owns generic
-OMERO storage primitives. OpenHCS consumes the resulting source/backend through
-normal source binding and compilation. See
+OpenHCS owns its packaged Compose deployment and connection/instance lifecycle;
+starting the Docker daemon remains an operator task. Its packaged OMERO.web
+service does not enable the alpha ``omero_openhcs`` panel. That panel is a
+development-only prototype, not a supported OpenHCS execution entry point.
+PolyStore owns generic OMERO storage primitives. OpenHCS consumes the resulting
+source/backend through normal source binding and compilation. See
 :doc:`../guides/omero_integration`.
 
 Boundary rule
 -------------
 
 Concrete integration details belong on their module, artifact, source,
-measurement, or strategy declaration. Generic OpenHCS code queries those
-authorities or their nominal registries and never imports every integration to
-learn names or capabilities.
+measurement, or strategy declaration. Generic consumers query those authorities
+or their nominal registries. Registry discovery may import its kernel package
+and the active domain's declared extension modules; that discovery belongs to
+the registry owner, not a second enumeration in each consumer.

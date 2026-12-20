@@ -19,9 +19,10 @@ Desktop installers
 
 For Windows or macOS, download the installer from the
 `latest OpenHCS release <https://github.com/OpenHCSDev/OpenHCS/releases/latest>`_.
-The installer creates an isolated, user-scoped environment and includes the
-desktop GUI, local MCP server, CellProfiler compatibility, Bio-Formats, Napari,
-and Fiji/ImageJ. It does not require an existing Python installation.
+The installer creates an isolated environment under your user account by
+default and includes the desktop GUI, local MCP server, CellProfiler
+compatibility, Bio-Formats, Napari, and Fiji/ImageJ. It does not require an
+existing Python installation.
 
 You do not need to remove package indexes configured for another Python
 project. The desktop installers and in-app updater use their private uv
@@ -31,24 +32,24 @@ or uv primary and extra package-index overrides.
 Open the downloaded installer and follow the prompts. When installation
 finishes, launch **OpenHCS** from the created shortcut. The installer shows its
 live output while it works and keeps the complete installation log available
-from the finished page. The first Fiji launch materializes and caches the
-checksummed Fiji, JDK, and Python bridge runtime, so it takes longer than later
-launches.
+from the finished page. Fiji uses a cached, checksummed Fiji/JDK bundle and
+Python bridge overlay. Allow time for the initial download and setup; an
+already prepared runtime cache is reused.
 
 .. important::
 
-   To upgrade OpenHCS 0.7.23 or earlier, save your work, close OpenHCS, and run
-   the latest official installer once. Later in-app updates use a verified
-   replacement environment and preserve the previous environment for recovery.
+   Automatic updates require an official installer-managed Windows or macOS
+   environment. If OpenHCS reports that automatic updates are unavailable,
+   save your work, close the application, and run the latest official installer.
+   Manual and editable environments are not eligible for that updater. An
+   in-app update prepares and verifies a separate replacement environment before
+   publishing it.
 
-If macOS blocks the official bootstrap because it is unsigned and not notarised,
-first try to open **OpenHCS Installer.app**. Then open **System Settings >
-Privacy & Security**, scroll to **Security**, click **Open Anyway**,
-authenticate, and confirm **Open**. Only approve the disk image downloaded from
-the official OpenHCS GitHub release. Apple normally makes **Open Anyway**
-available for about an hour after the blocked attempt; see `Apple's current
-Gatekeeper override instructions
+If macOS blocks the official bootstrap, follow `Apple's current Gatekeeper
+override instructions
 <https://support.apple.com/guide/mac-help/open-an-app-by-overriding-security-settings-mh40617/mac>`_.
+Only approve the installer downloaded from the official OpenHCS GitHub release;
+do not disable Gatekeeper for unrelated applications.
 
 Manual Python installation
 --------------------------
@@ -59,9 +60,9 @@ the desktop installer:
 .. note::
 
    Python 3.11 through 3.14 are supported for the base package and runtime
-   extras, including ``cellprofiler-compat``. Only the development-only
-   ``centrosome`` parity oracle in the ``dev`` extra is skipped on Python 3.14
-   because it does not publish Python 3.14 wheels.
+   extras, including ``cellprofiler-compat``. On Python 3.14, the ``dev`` extra
+   omits the development-only ``centrosome`` parity oracle; the production
+   ``cellprofiler-compat`` extra does not require it.
 
 .. code-block:: bash
 
@@ -86,23 +87,29 @@ CPU-only system. See :doc:`../user_guide/cpu_only_mode` for runtime controls.
 Confirm the launch
 ------------------
 
-The main window should show Plate Manager on the left and Pipeline Editor on
-the right. No plate is added automatically during a normal launch. If the
-application does not open, run ``openhcs --log-level DEBUG`` from a terminal
-and use :doc:`../guide_for_biologists/troubleshooting_FAQ` to locate the log.
+The default layout places Plate Manager on the left and Pipeline Editor on
+the right; a saved layout can differ. Use Plate Manager to add or select a
+plate. Startup can also restore a captured restart session. If the application
+does not open, run ``openhcs --log-level DEBUG`` from a terminal and use
+:doc:`../guide_for_biologists/troubleshooting_FAQ` to locate the log.
 
-Verify the local integration
-----------------------------
+Optional end-to-end analysis demo
+--------------------------------
 
-For a bounded check of the installed MCP, runtime, and Napari path, run:
+The following command generates data and runs an analysis; it is not a passive
+startup or health check. It needs the MCP and viewer capabilities installed
+above, plus a graphical session for Napari:
 
 .. code-block:: bash
 
    openhcs-mcp-demo --json
 
 The command generates a small local plate, executes the packaged neurite
-preset, requires MCP to observe nonzero payloads in the live Napari window, and
-reports its output directory in the JSON result.
+preset, and requires MCP to observe nonzero payloads in its live Napari window.
+It then closes its owned viewer and execution runtime. Generated inputs,
+pipeline source, and analysis output remain in the session directory reported
+in the JSON result. This exercises the installed integration path; it does not
+validate the scientific accuracy of the neurite measurements.
 
 Update an installation
 ----------------------

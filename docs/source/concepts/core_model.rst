@@ -33,10 +33,11 @@ The model in one diagram
 Declarations
 ------------
 
-A pipeline is an ordered ``list[FunctionStep]`` plus ``PipelineConfig``. A step
-contains a function pattern and nested configuration for processing, sources,
-materialization, data types, filters, and viewers. There is no separate
-``Pipeline`` wrapper class.
+A function-step pipeline pairs an ordered ``list[FunctionStep]`` with
+``PipelineConfig``. A step contains a function pattern and nested configuration
+for processing, sources, materialization, data types, filters, and viewers.
+``PipelineDocument`` carries the normalized configuration, steps, and optional
+source text.
 
 The GUI, Python code transport, agent/UI bridge, and CellProfiler importer all
 produce the same declarations.
@@ -46,9 +47,10 @@ Sources
 
 Dataset sources (including registered microscope sources) interpret plate
 layouts and metadata. Source bindings give semantic aliases to selected images
-and metadata. The compiler resolves those bindings against an explicit source
-universe and virtual-workspace projection. Typed plans supply selected source
-identities, scopes, and bindings to runtime adapters.
+and metadata. Compilation records source-binding decisions alongside the
+virtual-workspace projection. ``CompiledSourceUniversePlan`` records selector
+resolution and binding-origin decisions; it is distinct from the concrete
+``SourceFileUniverse`` of filenames and backend used for an execution scope.
 
 Axes and processing
 -------------------
@@ -77,8 +79,8 @@ Callable contracts declare memory types, required axes, allowed grouping,
 processing contract, execution scope, runtime adapter, and artifact inputs and
 outputs. CellProfiler module leaves derive invocation-specific ``ArtifactSpec``
 inputs and outputs into that same callable contract. Compiler source plans,
-input edges, and invocation output plans then own satisfaction and runtime
-selection; those facts are not separate module-contract partitions.
+input edges, and invocation output plans represent the resulting dependencies
+and runtime selections.
 
 Artifacts are semantic values—not filenames or Python output-slot names. The
 artifact graph determines producers and dependencies; typed plans add runtime
@@ -87,13 +89,12 @@ addresses and materialization targets.
 Compilation
 -----------
 
-Each execution axis receives a ``CompilationSession`` carrying a
-``ResolvedPipelineDefinition`` (resolved steps, scope identities, and saved
-provenance), source projection, and typed ``CompiledStepPlan`` objects. Step
-plans contain source, artifact, function, memory, framework-device,
-materialization, and streaming facts. Compilation emits a
-``CompiledExecutionBundle`` (with worker assignments and runtime environment
-facts) only after these plans satisfy runtime invariants.
+Each compiled axis or sequential-combination context uses a
+``CompilationSession`` tying its ``ResolvedPipelineDefinition`` to the source
+projection and mutable ``CompiledStepPlan`` map. Step plans contain source,
+artifact, function, memory, framework-device, materialization, and streaming
+facts. Compilation assembles the plans, worker assignments, and runtime
+environment decisions into a ``CompiledExecutionBundle``.
 
 Runtime values
 --------------
@@ -101,8 +102,8 @@ Runtime values
 Runtime results include images, masks, object labels, measurements,
 relationships, sparse labels, grids, tables, and external files.
 ``RuntimeValueStore`` records them under typed artifact keys and exact execution
-scope. Nominal projection strategies preserve plane, object, source, and row
-identity when values are projected or grouped.
+scope. Semantic artifact identity is distinct from the location records used
+for materialized files.
 
 CellProfiler
 ------------

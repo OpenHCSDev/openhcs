@@ -30,14 +30,25 @@ For example:
 
 The ArrayPipe wrapper preserves callable metadata while ArrayBridge declares the
 input, output, and execution framework roles. Compilation collects those roles,
-resolves the available pyclesperanto device, and stores the framework-local
-binding on the compiled step. Runtime enters that exact device scope; the
-callable must not select a process-global device itself.
+resolves an available pyclesperanto device, and stores the framework-local
+binding on the compiled step and its invocations. A missing required package
+or an empty framework device roster fails compilation; this path does not
+silently substitute NumPy execution. Runtime enters the compiled device scope,
+which selects that device and restores
+the previously selected device on exit. The callable must not select a
+process-global device itself.
+
+Worker teardown merges the compiled device assignments and calls the owning
+library's cleanup hook. Pyclesperanto currently inherits ArrayBridge's no-op
+allocator cleanup. Device-scope restoration changes device selection; it does
+not flush the device allocator.
 
 Discovered pyclesperanto signatures can expose ``output_image``,
 ``output_image_matrix``, and ``device`` parameters. ``PyclesperantoRegistry``
-declares those as runtime-owned, so generated forms and pipeline code omit them
-while keeping algorithm parameters editable.
+adds those names to the discovered adapter's parameter exclusions, alongside
+the shared registry's other non-authorable controls. They are runtime-owned
+controls, not algorithm settings to author in a pipeline; leave their library
+defaults in place.
 
 Do not duplicate ArrayBridge framework configuration, append the function to a
 manual catalog, or make generic compiler code import the concrete

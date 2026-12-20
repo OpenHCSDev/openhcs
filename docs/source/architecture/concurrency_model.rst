@@ -4,10 +4,13 @@ Concurrency model
 ArrayPipe compiles the selected execution axes before starting workers.
 OpenHCS supplies the microscopy axis family and processing declarations.
 A ``CompiledExecutionBundle`` keeps rich ``runtime_contexts`` separate from
-pickle-safe ``transport_contexts`` derived at construction, together with
-worker-safe steps, assignments, and environment decisions. Frozen
-``CompiledContext`` fields do not make every referenced service or plan deeply
-immutable; later runtime plan replacement does not update the transport snapshot.
+normalized ``transport_contexts`` derived at construction, plus pipeline steps,
+assignments, and environment decisions. Pooled submission normalizes the steps;
+``for_transport_serialization`` prepares them for a serialized bundle slice.
+Bundle construction alone does not serialize or validate every retained object.
+Frozen ``CompiledContext`` fields do not make every referenced service or plan
+deeply immutable; later runtime plan replacement does not update the transport
+snapshot.
 
 Execution units
 ---------------
@@ -44,8 +47,11 @@ Start-method policy
 
 ``resolve_worker_start_context`` is the single policy for ``spawn``, ``fork``,
 and ``forkserver`` selection. It considers the requested method, platform,
-server mode, and whether compiled plans require a GPU. GPU execution and macOS
-default to ``spawn`` unless an explicit unsafe override is allowed.
+server mode, and whether compiled plans require a GPU. The normal compiled-plan
+factory leaves ``allow_unsafe_fork`` false: GPU and macOS fork-style requests
+resolve to ``spawn``. A direct resolver call can supply the explicit unsafe
+override; this is not a normal configuration switch. Windows rejects non-spawn
+requests, while Linux CPU execution honors the requested method.
 
 Progress and cancellation
 -------------------------
@@ -68,6 +74,10 @@ separate final ``SuccessProgressPhase`` (``success``) boundary.
 
 Invariants
 ----------
+
+These are requirements for execution routes and their callers.
+``BundleExecutionRequest`` accepts a caller-supplied progress queue; it does not
+validate the origin of every externally supplied multiprocessing primitive.
 
 - compile all selected axes before executing any of them;
 - create every multiprocessing primitive from the same resolved context;

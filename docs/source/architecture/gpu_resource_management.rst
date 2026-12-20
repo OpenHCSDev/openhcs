@@ -17,19 +17,25 @@ child-process import environments, device discovery, device scopes, and
 allocator cleanup; ``MemoryType`` itself is an enum view over those registered
 library names. ArrayPipe requests those capabilities from the declarations
 rather than maintaining a second framework registry or a framework-specific
-library-path builder. Device resolution imports only frameworks present in the
-compiled pipeline. Catalogue preparation may import backend modules to discover
+library-path builder. Device resolution asks the library declarations in the
+compiled GPU footprint for their available devices. Catalogue preparation may
+import backend modules to discover
 their callables; worker execution resolves transported callables directly
 instead of preparing the complete catalogue.
 
 Fresh catalogue-preparation and execution-server processes receive
 ``ArrayLibrary.child_environment()``. That projection combines each library's
 declared import defaults and library-owned native-library paths before the child
-imports any framework, so parent and child admission do not depend on which GPU
-library happened to be imported first in the parent.
+imports any framework, while preserving explicit environment values. It does
+not repair import-time settings of frameworks already initialized in the parent;
+``prepare_import`` warns when defaults arrived too late.
 
-The desktop ``--no-gpu`` option and ``OPENHCS_CPU_ONLY=true`` reject a GPU
-footprint before optional frameworks are imported.
+The desktop ``--no-gpu`` option enables the active process's CPU-only policy
+before the launcher's dependency checks and application construction.
+``OPENHCS_CPU_ONLY=true`` selects the same OpenHCS policy. When the device
+resolver receives a GPU footprint with GPU imports disabled, it fails before
+importing those required frameworks. This boundary does not assert that every
+optional package is absent from the application.
 
 Compile-time assignment
 -----------------------
@@ -44,20 +50,28 @@ from different frameworks are not treated as proof that they refer to one
 physical device.
 
 ``WorkerStartExecutionFacts`` projects only worker-start-relevant facts from
-the typed plans. ``resolve_worker_start_context`` then enforces a CUDA-safe
-start method.
+the typed plans. The ordinary compiled-plan route forces GPU work to ``spawn``;
+:doc:`concurrency_model` describes the platform rules and the direct resolver's
+separate unsafe override.
 
 Runtime boundary
 ----------------
 
-Workers ask the compiled plan for the target framework's device during
-conversion and for the execution framework's device scope during invocation.
-Process-isolated and inline workers clean their compiled framework/device
-footprint after each context. Thread-backed lanes share process-global storage
-and allocator caches, so the parent cleans their merged footprint only after all
-lanes have joined. ArrayPipe owns compilation and worker lifecycle; OpenHCS
-uses that implementation rather than copying ArrayBridge's framework table or
-inspecting concrete array classes in a domain compiler.
+The compiler projects each plan's assignment into its
+``CompiledFunctionInvocation``. Runtime input conversion uses that invocation's
+input device; ``FunctionCoreExecutor.invoke`` enters its
+``execution_device_scope`` around the callable. This device scope is distinct
+from the plan's semantic axis/dataset ``execution_scope``.
+
+At ordinary context teardown, process-isolated and inline routes request
+backend and loaded-allocator cleanup for the compiled device footprint.
+Thread-backed lanes share process-global storage and allocator caches, so the
+parent requests their merged cleanup after the lanes have joined. Cleanup
+attempts and failures belong to those owners; they do not guarantee that every
+live array or device allocation has disappeared. Forced process termination can
+bypass child Python finalizers. ArrayPipe owns compilation and worker lifecycle;
+OpenHCS uses that implementation rather than copying ArrayBridge's framework
+table or inspecting concrete array classes in a domain compiler.
 
 CPU-only discovery is selected with ``OPENHCS_CPU_ONLY=true`` or, for the
 desktop application, ``--no-gpu``. A GPU-only pipeline must fail explicitly

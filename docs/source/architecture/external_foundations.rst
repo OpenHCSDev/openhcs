@@ -21,7 +21,7 @@ ArrayPipe
 
 ObjectState
   Owns lazy configuration types, context resolution, ObjectState editing,
-  snapshots, provenance, undo, and generic projection/composition. ArrayPipe
+  snapshots, provenance, history restoration, and generic projection/composition. ArrayPipe
   owns the generic configuration hierarchy and compiler resolution boundary;
   OpenHCS adds microscopy configuration sections and UI/code policy.
   See :external+objectstate:doc:`ObjectState documentation <index>`.
@@ -65,8 +65,9 @@ formbridge
   window snapshot requests and observation receipts, and
   ``main_thread_dispatch``), application protocol registries, and the
   running-UI bridge contracts, DTOs, and ZMQ transport/server
-  (``UiBridgeApplication``). Importing ``formbridge`` loads no GUI toolkit, so
-  headless servers share the same declarations as the desktop UI. ArrayPipe
+  (``UiBridgeApplication``). Headless dispatch and snapshot contracts stay in
+  this toolkit-neutral layer; Qt event-loop dispatch and pixel capture belong
+  to pyqt-reactive. ArrayPipe
   supplies generic workflow providers and bridge composition; OpenHCS supplies
   its application identity and microscopy-specific providers. See the
   `formbridge repository <https://github.com/OpenHCSDev/formbridge>`_.
@@ -123,11 +124,13 @@ Migration policy
 
 When a generic OpenHCS page moves to an owner package:
 
-- publish and validate the owner page first;
-- replace the old OpenHCS URL with a temporary transition page;
-- link the owner narrative/API through first-party intersphinx inventories;
-- link the separate OpenHCS integration page;
-- remove the transition page from active navigation after one release.
+- publish and validate the owner page;
+- update owned navigation and cross-references to the owner narrative/API through
+  first-party intersphinx inventories in the same change;
+- keep the separate OpenHCS integration page for product-specific declarations
+  and boundaries;
+- remove the superseded generic page after migrating its owned references,
+  rather than retaining a transition page or a second copy of the narrative.
 
 Links into ``external/...`` are checkout-local and must not appear in published
 documentation.

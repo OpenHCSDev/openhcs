@@ -5,8 +5,8 @@ OMERO support crosses the following ownership boundaries:
 
 ``omero_openhcs``
   Owns the OMERO.web application, templates, and application-level integration.
-  Its source is bundled inside the OpenHCS distribution at
-  ``openhcs/omero/plugin`` rather than installed from a repository-root project.
+  OpenHCS declares its bundled source under ``openhcs/omero/plugin``;
+  the plugin also has its own development install described there.
 
 PolyStore
   Owns generic storage backends, virtual paths, source references, and ROI
@@ -32,11 +32,11 @@ OpenHCS's ``OMEROFilenameParser`` maps both boundaries into
 ``FilenameParseResult`` by consuming PolyStore's address and template
 declarations rather than duplicating their filename grammar.
 
-Deployment maturity belongs to the packaged ``openhcs/omero`` bundle; web-client
-application behaviour belongs to ``omero_openhcs``. Treat a web entry point as
-compatible only when the installed OpenHCS distribution explicitly supports the
-current ``PipelineConfig`` plus ``list[FunctionStep]`` declaration boundary.
-OpenHCS does not infer that compatibility from package presence. Do not copy
+The packaged ``openhcs/omero`` bundle owns deployment configuration;
+``omero_openhcs`` owns the web panel. The bundled panel is declared an alpha
+prototype, not a supported execution entry point. Follow its documented
+compatibility gate before deployment: package presence or a reachable socket
+does not establish compatibility with current pipeline submission. Do not copy
 credentials into pipeline source or assume that a remote OMERO plate is a local
 directory.
 
@@ -45,36 +45,33 @@ does not install or expose the alpha ``omero_openhcs`` panel. The packaged stack
 uses development credentials and publishes service ports without a loopback-only
 binding; do not expose it to an untrusted network.
 
-Connect through
-``OMEROInstanceManager`` so the same packaged declaration and complete
-gateway-plus-table-service readiness contract are used by desktop, test, and
-packaged environments. The manager derives local connection defaults from that
-declaration while allowing explicit host, port, web-port, user, and password
-overrides for a remote instance. Start Docker before requesting the packaged
-local stack. The manager waits briefly for an already-starting daemon to become
-responsive, but host daemon lifecycle remains outside the OpenHCS integration
-boundary. During a cold packaged start, repository creation and the OMERO table
-component may finish independently. If the table component stops before the
-repository exists, the manager waits for PolyStore's managed-repository
-declaration, restarts that component within the packaged Compose stack, and
-rechecks table readiness. Recovery is enabled when this manager successfully
-started Compose, including a caller-supplied ``docker_compose_path``; it is not
+Use ``OMEROInstanceManager`` for connection and gateway-plus-table-service
+readiness checks. By default, its local connection settings and stack come from
+the packaged Compose declaration. It also accepts explicit host, port,
+web-port, user, and password overrides for a remote instance. Start Docker
+before requesting the packaged local stack. The manager waits briefly for an
+already-starting daemon to become responsive, but host daemon lifecycle remains
+outside the OpenHCS integration boundary. During a manager-started Compose
+startup, repository creation and the OMERO table component may finish
+independently. If the table component stops before the repository exists, the
+manager waits for PolyStore's managed-repository declaration, restarts that
+component within the selected Compose stack, and rechecks table readiness.
+Recovery is enabled when this manager successfully started Compose, including
+a caller-supplied ``docker_compose_path``; it is not
 restricted to the default packaged file. Attaching to an already-running stack
 does not enable this recovery path.
-
-The current desktop alpha does not expose a supported OMERO management or
-credential-entry window. The UI reference therefore records no OMERO desktop
-surface. Configure and validate OMERO through the packaged instance manager and
-the deployment and testing workflows documented here.
 
 Durable artifact materialization
 --------------------------------
 
-OpenHCS asks the selected PolyStore ``DataSink`` for contextual save arguments;
-generic materialization code does not branch on OMERO or name its metadata
-fields. ``OMEROLocalBackend`` projects the virtual ``images_dir`` used to link
+OpenHCS passes image-directory context through the selected PolyStore
+``DataSink.contextual_save_kwargs()`` interface. The backend supplies its own
+save arguments; generic materialization consumes them without OMERO-specific
+dispatch. ``OMEROLocalBackend`` supplies the virtual ``images_dir`` used to link
 related artifacts. Its own ``save_batch()`` resolves image-plane coordinates
-through ``OMEROPlaneAddress`` when creating or updating a derived output plate.
+through ``OMEROPlaneAddress`` when creating a derived output plate or adding
+missing well/site images. Existing well/site images are skipped rather than
+overwritten.
 
 Analysis consolidation consumes CSV content from the execution ledger and asks
 FileManager to write summaries through the compiled backend. It does not reopen
@@ -84,23 +81,24 @@ service checks OMERO's declared readiness and repository before creating a
 table.
 
 The ``/omero/plate_<id>/...`` namespace is a virtual POSIX namespace, not a host
-filesystem path. PolyStore normalizes it with ``PurePosixPath`` before parsing,
-which preserves the same plate/output identity on Linux, macOS, and Windows.
+filesystem path. The backend's derived-output path parser normalizes separators
+with ``PurePosixPath`` before extracting the plate/output identity.
 ``OMEROWellAddress`` also supports multi-letter row labels used by plate formats
 beyond 26 rows.
 
 Compiler contract
 -----------------
 
-An OMERO-backed source must provide the source workspace and metadata required
-by the selected microscope/source declaration. Compilation then resolves normal
-main-flow and named source bindings. Runtime workers access the configured
-PolyStore backend; they do not open ad hoc OMERO connections based on path
+``OMEROHandler`` implements the shared ``DatasetSource`` contract and uses
+``OMEROMetadataHandler`` to query native plate metadata. For the generic
+main-flow and named-input model, see :doc:`pipeline_compilation_workflow`.
+Runtime workers use the configured PolyStore backend; connection hosts and
+credentials come from that backend's connection contract, not virtual path
 strings.
 
-When a backend is reconstructed in a worker, its serialized connection
-parameters retain host, port, and username, not the password. Configure the
-matching credential in that worker's ``OMERO_PASSWORD`` environment before
+A connected backend serializes host, port, and username for worker
+reconstruction, not the password. Configure the matching credential in that
+worker's ``OMERO_PASSWORD`` environment before
 execution; PolyStore's fallback differs from the packaged Compose development
 login. A successful parent-process connection does not prove that a reconstructed
 worker can authenticate.
@@ -111,6 +109,8 @@ Testing
 Keep unit tests at the owner boundary: use fake source references or backends
 for compiler tests, PolyStore backend tests for generic I/O, and deployment
 integration tests under ``tests/integration`` for the packaged
-``openhcs/omero`` live-server behaviour. Test ``omero_openhcs`` separately
+``openhcs/omero`` live-server behaviour. The general integration test skips its
+local-file materialization checks for OMERO; successful execution alone does not
+certify the remote outputs. Test ``omero_openhcs`` separately
 against its documented panel compatibility gate. See
 :doc:`../development/omero_testing`.

@@ -175,13 +175,15 @@ Ordinary image, segmentation, and measurement steps are axis-scoped: workers
 execute them for each compiled plate axis and record typed observations.
 
 A plate-scoped step is terminal. Workers skip it during axis execution. After
-all axes complete, the parent runtime merges exact observations from their
-``RuntimeValueStore`` instances, constructs the declared ``RuntimeArtifactBatch``
-inputs, and executes the step once for the plate. Spreadsheet and CPA database
-exports use this route so they see the complete plate rather than one well or
-axis. A plate-scoped step in a non-terminal position, missing merged inputs, or
-with ambiguous artifact scope is a compile/runtime error rather than a fallback
-to per-axis execution.
+the successful axis phase, the parent runtime merges exact observations from
+its execution contexts and constructs the declared ``RuntimeArtifactBatch``
+inputs. The default ``DatasetStepSchedule`` visits each terminal step once;
+a specialized schedule can repeat steps, and completion reuse can avoid an
+actual callable invocation. Spreadsheet and CPA database exports use this
+parent-owned route to consume records across the compiled axes rather than
+one worker-local axis. A plate-scoped step in a non-terminal position, missing
+required merged inputs, or with ambiguous artifact scope is a compile/runtime
+error rather than a fallback to per-axis execution.
 
 At the receiving execution boundary, the parent publishes recorded saved-output
 observations to each metadata target; partial saved outputs are retained when
