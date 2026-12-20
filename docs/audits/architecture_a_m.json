@@ -2965,7 +2965,7 @@
   },
   {
     "path": "docs/source/architecture/external_integrations_overview.rst",
-    "source_sha256": "a3233458e3c3135e98910298fdf1f4ceb5c78f20ab24bf3feb872ebb6ed1171e",
+    "source_sha256": "33a136981ca3a01d140e373e177ffac5d233ffc852647804b0587131bf1e4c10",
     "audience": [
       "OpenHCS integrators",
       "architecture reviewers"
@@ -2974,55 +2974,169 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "role": "Implements CellProfiler lowering and declaration-owned headless validation before public OpenHCS pipeline declarations are emitted.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
-      },
-      {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "role": "Defines the nominal module validation hook queried by the importer.",
+        "role": "Selected integration ownership/source scopes: CellProfilerModule, _module_lookup_key, _declared_lookup_keys, _CELLPROFILER_BACKEND_PACKAGE, _CELLPROFILER_MODULE_REGISTRY, _CELLPROFILER_MODULE_REGISTRY_CONFIG. Source boundary, not live integration or whole-package implementation acceptance.",
         "sha256": "d745572c522575b9fca5a089d1d1915a23b784e5bfe9f148a401e3e94517be98"
       },
       {
+        "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
+        "role": "Selected integration ownership/source scopes: CellProfilerModuleCallableABI. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "c6785abff332494ef37d2725835fb54b6d24dcdfd77f754404ab5f7319907e4e"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
+        "role": "Selected integration ownership/source scopes: _parse_pipeline_file, import_cellprofiler_pipeline, _public_pipeline, _parsed_pipeline_declaration, _public_step_source_bindings, _public_kwargs_for_target, _lower_module_batch, cellprofiler_terminal_artifact_specs, _pipeline_processing_config, _parsed_target_units. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+      },
+      {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
-        "role": "Defines the interactive-module family that rejects headless import.",
+        "role": "Selected integration ownership/source scopes: NonExecutableCellProfilerModule, SourceSetupCellProfilerModule. Source boundary, not live integration or whole-package implementation acceptance.",
         "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
       },
       {
+        "path": "external/zmqruntime/README.md",
+        "role": "Selected integration ownership/source scopes: <complete README>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "03d1d715f46d2bd9c4b4b4142fd4622764c3109b2671801fae5163415e41718c"
+      },
+      {
+        "path": "openhcs/omero/README.md",
+        "role": "Selected integration ownership/source scopes: <complete README>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "5b54853fc39aa83250659b2dd74db91e5496383ea7583f86b07b8cf78c9f2be6"
+      },
+      {
+        "path": "openhcs/omero/plugin/README.md",
+        "role": "Selected integration ownership/source scopes: <complete README>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
+        "role": "Selected integration ownership/source scopes: ExecutionCancelledError, ExecutionCancellationSignal, ExecutionCancellationAuthority. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "f825b602fb020a23d602e1f93ed9cecea881eca16e07882fd7a91ab519445244"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_server.py",
+        "role": "Selected integration ownership/source scopes: ZMQWorkerCleanup, ZMQWorkerExecutionRequest, ZMQExecutionServer. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "9164dd9c8f77bf73d70747042fe3fa9d54be0207d0fc36d9eaaf46eb468e9b60"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
+        "role": "Selected integration ownership/source scopes: ExecutionServer. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
+        "role": "Selected integration ownership/source scopes: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/messages.py",
+        "role": "Selected integration ownership/source scopes: ExecutionStatus, ExecuteRequest. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/client.py",
+        "role": "Selected integration ownership/source scopes: EndpointProcess, _EndpointProcessExitObservation, _ObservedEndpointProcess, MultiprocessingEndpointProcess, SubprocessEndpointProcess, EndpointProcessGroup, ZMQClient. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/process_launch.py",
+        "role": "Selected integration ownership/source scopes: BackgroundProcessLaunchSpec, BackgroundProcessPlatform, SessionBackgroundProcesses, WindowsBackgroundProcesses, BackgroundProcessLaunchPolicy. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "a9b913aee1c08967cc86fa7def39e19f2bac49c444c6c6db8d375d77e1a31b60"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
+        "role": "Selected integration ownership/source scopes: SourceBindingsSource. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "511e0de1b7db1dbb98b0cd36f8c617247bf508c970b204ced2de502b5bccd528"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
-        "role": "Defines the registered DatasetSource family, selection roles, and source-specific declaration ownership.",
+        "role": "Selected integration ownership/source scopes: DatasetSource. Source boundary, not live integration or whole-package implementation acceptance.",
         "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Selected integration ownership/source scopes: SourceBindingsConfig. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/discovery.py",
-        "role": "Owns lazy kernel and domain extension discovery for registered dataset-source families.",
+        "role": "Selected integration ownership/source scopes: load_domain_extensions, _discover_kernel_and_domain, domain_registry_config, discover_domain_registries. Source boundary, not live integration or whole-package implementation acceptance.",
         "sha256": "c8232148ce054a3371310a851925fcefc1060c93e3f82e4f319037f27256a2cc"
       },
       {
         "path": "external/PolyStore/src/polystore/base.py",
-        "role": "Defines the generic storage backend boundary consumed by OpenHCS integrations.",
+        "role": "Selected integration ownership/source scopes: BackendBase, StorageBackend. Source boundary, not live integration or whole-package implementation acceptance.",
         "sha256": "eca4a597989057a4b817466edab550c584891470b93bdc7eae365b031bc3c770"
       },
       {
+        "path": "external/PolyStore/src/polystore/omero_local.py",
+        "role": "Selected integration ownership/source scopes: OMEROLocalBackend, <OMERO virtual/backend ownership declaration>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "c52c39638a9e6ff1dfd2543d2eddce0e93c14a06d7d6ff764425340c40cc3209"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/__init__.py",
+        "role": "Selected integration ownership/source scopes: <complete lightweight streaming export module>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "7bd4e63fef46ec0addfc29097d0ff774086679ba84bf8d8767e3ae560b743e13"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
+        "role": "Selected integration ownership/source scopes: <generic streaming backend base declaration>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "d39fa7eb13bdb7e571a25b9eed1fc295237f48b0d0a53f7bf45367cb5391fd97"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/napari_stream.py",
+        "role": "Selected integration ownership/source scopes: NapariStreamingBackend. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "54e480443dc2691d8d564c13cbe9ced064967f69cc7aa9f032f18b5ab2a4c7da"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_stream_visualizer.py",
+        "role": "Selected integration ownership/source scopes: NapariStreamVisualizer. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "8a8a07f531866903ea3605f4114ae2804dcba16a9d4878267890302153ade4c3"
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
+        "role": "Selected integration ownership/source scopes: FijiStreamVisualizer. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_factory.py",
+        "role": "Selected integration ownership/source scopes: StreamingViewerSurface, ViewerProcessLaunchConfig, StreamingViewerRuntimeConfig. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "2872424063499ef17da1de4b3a36fa693f7c2b6cb24bf1f7b0d2243c895caff7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_lifecycle.py",
+        "role": "Selected integration ownership/source scopes: ManagedViewerLifecycleMixin, <application viewer lifecycle base/registry>. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "0740417c9286ff03fa8993850a795ae3d39b2213eecc60314db1d540428004d5"
+      },
+      {
+        "path": "openhcs/runtime/runtime_util/omero_instance_manager.py",
+        "role": "Selected integration ownership/source scopes: OMEROInstanceManager. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "c82c88a1cb6ce579b6fa4ba6dc71fe1d48510877806f175d2ffc1d17e0f31de6"
+      },
+      {
         "path": "openhcs/omero/docker-compose.yml",
-        "role": "Declares the OpenHCS-owned pinned local OMERO deployment.",
+        "role": "Selected integration ownership/source scopes: <complete Compose deployment declaration>. Source boundary, not live integration or whole-package implementation acceptance.",
         "sha256": "42be16bd692852af73c92ab7680b8762cc0142c2b0b12bdaceb88317e6b1bedf"
       },
       {
-        "path": "openhcs/omero/plugin/README.md",
-        "role": "Defines the separately gated alpha OMERO.web application boundary.",
-        "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
+        "path": "openhcs/omero/plugin/omero_openhcs/views.py",
+        "role": "Selected integration ownership/source scopes: SimpleZMQClient, _get_zmq_client, _json_endpoint, submit_pipeline. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "2f0eb9b398a78bff6e210ecce8cf372288573eabc9ee06ff5812288018a7a526"
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
-        "role": "Implements the generic remote-execution lifecycle kept outside OpenHCS domain code.",
-        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+        "path": "openhcs/omero/plugin/omero_openhcs/apps.py",
+        "role": "Selected integration ownership/source scopes: OpenHCSConfig. Source boundary, not live integration or whole-package implementation acceptance.",
+        "sha256": "405391087c0014ebac3ae8a1a8fb060bd90284f1e07988ca8b2d1aac18a8c31e"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Separate supported packaged standalone OMERO.web service from alpha unsupported OpenHCS web panel; do not imply either proves panel execution compatibility.",
+      "Clarify operator owns Docker daemon startup while OpenHCS owns its packaged Compose/connection lifecycle.",
+      "Replace false universal no-import wording with declaration-owned registry discovery and consumer lookup."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified CellProfiler lowering/module declarations (including discovery_recursive=True), DatasetSource/discovery, PolyStore, OMERO compose/plugin boundaries, ZMQRuntime/ZMQWorkerCleanup cancellation hooks, and all :doc: links against current owners; no edits required."
+      "2026-12-20 complete page/source ownership comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/external-integrations-complete-comparison-050cb3a89.json. Explicit actual source scopes and unchanged retained bodies; no Docker/JVM/network/GUI/protocol/scientific or release result."
     ]
   },
   {
