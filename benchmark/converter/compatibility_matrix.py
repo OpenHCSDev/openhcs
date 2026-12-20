@@ -27,7 +27,7 @@ from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
-from .cppipe_corpus import (
+from benchmark.converter.cppipe_corpus import (
     CPPipeCorpusCase,
     CPPipeCorpusStatus,
     comparison_manifest_cppipe_corpus,
@@ -233,16 +233,12 @@ class CellProfilerCompatibilityReport:
 
 def build_cellprofiler_compatibility_report(
     *,
-    parser: CPPipeParser | None = None,
     corpus_cases: Sequence[CPPipeCorpusCase] | None = None,
 ) -> CellProfilerCompatibilityReport:
     """Build compatibility coverage from the nominal module registry."""
 
     selected_cases = default_cppipe_corpus() if corpus_cases is None else corpus_cases
-    corpus_observations = _corpus_module_observations(
-        CPPipeParser() if parser is None else parser,
-        selected_cases,
-    )
+    corpus_observations = _corpus_module_observations(selected_cases)
     module_types = tuple(
         sorted(
             CellProfilerModule.__registry__.values(),
@@ -278,26 +274,20 @@ def build_cellprofiler_compatibility_report(
 
 def build_cellprofiler_compatibility_report_for_manifest(
     manifest_path: Path,
-    *,
-    parser: CPPipeParser | None = None,
 ) -> CellProfilerCompatibilityReport:
     """Build compatibility coverage over one comparison manifest."""
 
     return build_cellprofiler_compatibility_report(
-        parser=parser,
         corpus_cases=comparison_manifest_cppipe_corpus(manifest_path),
     )
 
 
 def build_cellprofiler_compatibility_report_for_manifests(
     manifest_paths: Sequence[Path],
-    *,
-    parser: CPPipeParser | None = None,
 ) -> CellProfilerCompatibilityReport:
     """Build compatibility coverage over multiple comparison manifests."""
 
     return build_cellprofiler_compatibility_report(
-        parser=parser,
         corpus_cases=comparison_manifests_cppipe_corpus(manifest_paths),
     )
 
@@ -378,7 +368,6 @@ def _setting_coverage_record(
 
 
 def _corpus_module_observations(
-    parser: CPPipeParser,
     corpus_cases: Sequence[CPPipeCorpusCase],
 ) -> _CorpusModuleObservations:
     coverage: dict[str, ModuleCorpusCoverage] = {}
@@ -393,10 +382,7 @@ def _corpus_module_observations(
             supported_cppipe_case_count += 1
         else:
             known_invalid_cppipe_case_count += 1
-        if case.status is CPPipeCorpusStatus.SUPPORTED:
-            parsed_modules = tuple(parser.parse(case.cppipe_path))
-        else:
-            parsed_modules = tuple(parser.parse(case.cppipe_path))
+        parsed_modules = tuple(CPPipeParser(case.cppipe_path).parse())
         module_names: list[str] = []
         for module in parsed_modules:
             module_type = CellProfilerModule.for_module(module.name)
