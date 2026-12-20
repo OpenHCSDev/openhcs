@@ -10,10 +10,10 @@ Local installation
 ------------------
 
 For normal desktop onboarding, download the native OpenHCS installer for
-Windows or macOS and leave **Connect OpenHCS to ChatGPT, Codex, and local AI
-agent apps** checked. Setup installs the GUI and MCP runtime together, publishes
-one update-stable launcher, and attempts to register it with ChatGPT desktop,
-Codex, and other detected supported local clients. Restart the clients after
+Windows or macOS and leave **Connect AI agent apps and install OpenHCS analysis
+skills** checked. Setup installs the GUI and MCP runtime together, publishes
+one update-stable launcher, and attempts to register it with Codex and other
+detected supported local clients. Restart the clients after
 setup, accept their normal first-use trust prompt if shown, and ask them to use
 OpenHCS.
 
@@ -136,8 +136,8 @@ cannot replace its own client-owned stream transparently.
 The native launch adapter also exposes the installer-owned current-generation
 pointer. A running server snapshots that pointer, so an atomic OpenHCS update
 is detected even after the old private environment is removed. Health remains
-available for diagnosis, while all other capabilities fail closed until the
-client reconnects through the stable launcher.
+available for diagnosis. Other tool invocations reject stale serving processes
+by default; reconnect through the stable launcher before continuing.
 
 When editing configuration, request ``openhcs_describe_config_schema`` for the
 ``global``, ``pipeline``, or ``step`` root and follow a returned nested
@@ -184,9 +184,10 @@ them.
 Use the platform path separator when granting multiple roots: ``:`` on Unix
 and ``;`` on Windows. Grant the smallest useful directories. A client
 installation must not assume access to the home directory or an entire drive.
-Rejected paths report the effective readable or writable roots used by the
-running server, so an agent can choose a permitted destination without
-inspecting OpenHCS source or guessing an unavailable environment variable.
+When a path is rejected for being outside the policy, the error reports the
+effective readable or writable roots used by the running server. Use those
+roots to choose a permitted destination rather than guessing an unavailable
+environment variable.
 
 These are application-level checks on service paths, not an operating-system
 sandbox for executed Python. Authorize only trusted pipeline and custom-function
@@ -293,11 +294,10 @@ Codex CLI fallback is a single local-server registration command:
      --env OPENHCS_AGENT_WRITE_ROOTS=/path/to/openhcs-outputs \
      -- uvx --from 'openhcs[gui,mcp,viz]' openhcs-mcp
 
-ChatGPT desktop, the Codex app and CLI, and the Codex IDE extension share the
-MCP configuration for the same host. Restart ChatGPT desktop or Codex after
-adding or installing the server. In ChatGPT desktop, open **Settings**, then
-**MCP servers**, to inspect the connection; after restarting, ``/mcp`` shows
-the connected servers.
+Setup writes the Codex registration to that host's Codex configuration.
+Other supported registration targets are reported separately. Check the
+installer registration report, restart the client after setup, and inspect its
+MCP settings or connection-status command before relying on the server.
 
 The native installer attempts this local registration during setup. Check its
 registration result before using the manual/package-manager fallback above;
@@ -306,16 +306,17 @@ a successful native registration does not require that CLI command.
 Claude Desktop
 --------------
 
-Claude Desktop releases use the signed ``.mcpb`` artifact generated from
-``packaging/mcpb/openhcs``. Its installation form asks separately for a readable
-microscopy-data directory and writable output directory. Those choices configure
-the service path policy described above; executed Python still requires trust.
+For standalone Claude Desktop setup, use a signed release ``.mcpb`` when
+one is provided. The bundle inputs live under ``packaging/mcpb/openhcs``. Its
+manifest declares separate readable microscopy-data and writable output
+directories for the installation form. Those choices configure the service
+path policy described above; executed Python still requires trust.
 
 The native OpenHCS installer can also register its already-installed stable
 launcher directly when Claude Desktop is detected, avoiding a second OpenHCS
-environment. Restart Claude Desktop after setup. The signed ``.mcpb`` remains
-the standalone Claude-directory distribution for users who do not install the
-OpenHCS desktop application first.
+environment. Restart Claude Desktop after setup. The standalone bundle
+uses its own managed environment rather than the native installer's private
+environment.
 
 Other local clients
 -------------------

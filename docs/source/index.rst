@@ -1,11 +1,9 @@
 OpenHCS documentation
 =====================
 
-OpenHCS is designed for imaging scientists and research software teams that
-need to turn plate-based microscopy data into measurements they can review and
-rerun. It keeps source selection, processing steps, and result definitions in
-one validated pipeline across the desktop GUI, Python, supported CellProfiler
-imports, and local agents.
+This documentation covers plate-based microscopy workflows for imaging
+scientists and research software teams. Choose a tutorial, task guide,
+reference, or explanation below.
 
 .. openhcs-gallery:: multi-plate-overview
 
@@ -21,13 +19,12 @@ Choose by what you need now
 ---------------------------
 
 **Learn by doing — tutorial**
-  Follow :doc:`guide_for_biologists/intro_stitching` to generate a bounded
-  synthetic plate, compile its included pipeline, run it, and inspect the
-  result. This is the shortest path to a complete first workflow.
+  Start with the synthetic-plate stitching tutorial at
+  :doc:`guide_for_biologists/intro_stitching`.
 
 **Complete a task — how-to guides**
   Use :doc:`getting_started/getting_started` to install and launch OpenHCS,
-  then choose a task from :doc:`user_guide/index` or :doc:`guides/index`.
+  then choose a task from :doc:`user_guide/index`.
   These pages assume you know the outcome you need.
 
 **Look up exact facts — reference**
@@ -40,9 +37,9 @@ Choose by what you need now
 **Understand the model — explanation**
   Read :doc:`concepts/index` for the scientific and pipeline model and
   :doc:`guide_for_biologists/configuration_reference` for configuration scopes
-  and inheritance. Maintainers and integrators should continue with
-  :doc:`architecture/quick_start` and :doc:`architecture/index` for ownership
-  and runtime boundaries.
+  and inheritance. Use :doc:`guides/index` for integration explanations.
+  Maintainers and integrators should continue with :doc:`architecture/quick_start`
+  and :doc:`architecture/index` for ownership and runtime boundaries.
 
 Documentation by need
 ---------------------

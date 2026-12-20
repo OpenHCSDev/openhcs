@@ -3,11 +3,14 @@ Creating custom functions
 
 Custom functions are normal Python callables with an OpenHCS memory decorator.
 The decorator declares their input, output, and execution framework roles for
-the callable contract used by discovery and compilation.
+the callable contract used by discovery and compilation. Each source registered
+with the custom-function manager must contain exactly one public decorated
+processing function.
 
 From the desktop application, choose **Tools > Custom Functions > Create New
-Function**. The editor starts from a validated template and registers the saved
-function in the OpenHCS function catalog.
+Function**. Write one decorated processing function in the editor. Registration
+checks the source and callable contract before publishing the function in the
+OpenHCS function catalog.
 
 .. code-block:: python
 

@@ -10,28 +10,32 @@ server exposes the new declaration.
 
 After an MCP agent registers a function on the same execution endpoint, reopen
 the Function Selector to read its current catalogue. This also works when the
-desktop prepared its catalogue before registration. The server retains its
-registry cache, and closing a selector does not cancel another consumer's
-shared request.
+desktop prepared its catalogue before registration. Registry discovery remains
+owned by the execution server. Closing a selector does not cancel another
+consumer's shared request.
 
 .. openhcs-gallery:: ui-custom-function-manager
 
 ``CustomFunctionManager`` owns persisted source and coordinates create, load,
 replace, and delete transactions. It stores source under the platform-specific
-OpenHCS data directory, validates code before execution, requires a supported
-memory decorator, and rejects name collisions. The process-local
-``CustomFunctionRuntimeRegistry`` atomically publishes the derived callable
-metadata, source lifetime, and public module exports, so readers see either the
-previous complete catalogue or the validated replacement. Reloading persisted
-source retains ephemeral declarations registered by the current process. Do
-not edit runtime projections, registry caches, or generated catalogue data
-directly.
+OpenHCS data directory, checks source structure, executes the declaration code,
+and validates the decorated callable before publication. A supported memory
+decorator is required and conflicting names are rejected. This is executable
+Python, not a sandbox.
+
+The process-local ``CustomFunctionRuntimeRegistry`` serializes registry metadata
+reads with declaration and public-export publication. Registry readers receive
+complete metadata snapshots. Reloading persisted source keeps process-only
+declarations whose names are not replaced; conflicting
+source identities are rejected. A source that fails to load remains listed with
+its error while valid sources can load. Do not edit runtime projections,
+registry caches, or generated catalogue data directly.
 
 Custom-function changes are published as a headless domain event. The desktop
 loads a Qt signal adapter for that event, while local MCP and execution-server
-processes use the same manager without importing Qt. The event observes
-subscribers without owning their lifetime, so closing a temporary desktop
-adapter cannot leave an invalid GUI callback in the headless domain owner.
+processes use the same manager without importing Qt. Event subscriptions hold
+weak callback references. Destroying the Qt adapter cancels its own event
+subscription; the headless manager does not own the adapter's lifetime.
 
 Programmatic registration is available for tooling:
 
