@@ -1704,7 +1704,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
@@ -1968,7 +1968,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -2036,7 +2036,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
@@ -2346,7 +2346,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
-        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57",
+        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f",
         "role": "Generic Application declaration; OpenHCS specializes its endpoint identity, launcher and runtime imports."
       },
       {
@@ -3094,7 +3094,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3217,7 +3217,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3265,7 +3265,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3328,12 +3328,12 @@
       },
       {
         "path": "scripts/master_multi_plate_demo.py",
-        "sha256": "7e274138e14080b2d752a9fc0b1451d25ac3f33e1a3ac2fe6ca4810466a332e9",
+        "sha256": "490209721c9545ed1efa7bf21e5847cb9e1edcdbd155c3d2520bf773d21200e5",
         "role": "Projects the declaration-selected documentation fixture and owns scheduled MCP workflow preparation/execution used by contextual capture."
       },
       {
         "path": "scripts/mcp_assay_showcase.py",
-        "sha256": "7ce774f7f9ce0521ce1a19a0a04bc89d0da7ae1a8eba3da55b30a232f5b9fb8d",
+        "sha256": "a53dc274d745f48e10bffd854cde1bc6a39571ae4dfd7104dc7b5a318d52830d",
         "role": "Requires exactly one ScenarioBlueprint.documentation_fixture marker for the contextual UI fixture."
       }
     ],
@@ -3535,7 +3535,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
-        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57",
+        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f",
         "role": "Owns application-specific environment names, child-environment keys and import authority."
       },
       {
@@ -3648,7 +3648,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79"
+        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -3956,7 +3956,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -4158,7 +4158,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {

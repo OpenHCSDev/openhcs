@@ -2795,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -2825,7 +2825,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Selected ownership/source scopes: Application. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -3766,7 +3766,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "The kernel Application declares product identity, runtime import authority, transport and application extension packages. This ownership review does not run those launches.",
-        "sha256": "fc48e0e382842299367cb422e74f038cdf3b262dc00d729dfba798aada88ec8d",
+        "sha256": "620b39e10286866cc275b3728262d0647988fbcf0dfbf4baddf26e98c5a7f9dd",
         "symbols": [
           "Application"
         ]
@@ -4380,7 +4380,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",

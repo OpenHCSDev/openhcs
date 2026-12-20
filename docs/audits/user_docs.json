@@ -61,7 +61,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79",
+        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66",
         "role": "Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -429,7 +429,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read benchmark console/capability entrypoints and package-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and packaging clauses are unchanged. Earlier exactc4 wheel evidence remains historical, not new installed/scientific evidence.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -1170,7 +1170,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, console/extension entrypoints and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and kernel/declaration/package-ownership clauses are unchanged. No new installed/scientific claim.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2146,12 +2146,12 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, entrypoints, module ownership and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor is unchanged. No installed/release inference.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "openhcs/__init__.py",
         "role": "Actual OpenHCS/Microscopy activation before application use; comments are not substituted for execution order.",
-        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79"
+        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2822,7 +2822,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Retains the previously read Python range, extras116-200, GPU requirements232-251 and scripts300-320. The complete current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; manual-install/profile clauses and independent build floor are unchanged. The dev centrosome omission remains metadata, not an external-wheel/platform-runtime claim."
       },
       {
@@ -4763,7 +4763,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79",
+        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66",
         "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -4912,7 +4912,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and optional-capability/installation clauses are unchanged. No wheel/platform-runtime claim is added."
       },
       {
@@ -5181,7 +5181,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and tutorial install/profile clauses are unchanged. No generator, GUI, wheel/platform-runtime or scientific execution result is transferred."
       },
       {
@@ -5749,7 +5749,7 @@
       {
         "path": "scripts/master_multi_plate_demo.py",
         "role": "Implements the maintained end-to-end multi-plate example referenced by the example guide.",
-        "sha256": "7e274138e14080b2d752a9fc0b1451d25ac3f33e1a3ac2fe6ca4810466a332e9"
+        "sha256": "490209721c9545ed1efa7bf21e5847cb9e1edcdbd155c3d2520bf773d21200e5"
       }
     ],
     "findings": [
@@ -6123,7 +6123,7 @@
       {
         "path": "pyproject.toml",
         "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "external/PolyStore/pyproject.toml",
@@ -6641,7 +6641,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -7066,7 +7066,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -7081,7 +7081,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Selected Application.xdg_paths implementation supplies the application-name-owned XdgAppPaths value consumed by LoggingConfig.",
-        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -7332,7 +7332,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared license-files inclusion and first-party package discovery with provenance packet41c92f73. Conservative whole-file metadata guard; no optional-dependency installation or public distribution claim.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       }
     ],
     "findings": [],
@@ -7493,7 +7493,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Application.qualified_name composes the application name and capability suffix used by the documented MCP operation.",
-        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -8015,7 +8015,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Package import activates the OpenHCS Application before importing axis/domain registrations; selected Sphinx configuration imports this package for its version.",
-        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79"
+        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -8552,12 +8552,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "openhcs/__init__.py",
         "role": "Activates the OpenHCS process environment and projects dependency policy before application/domain activation; not a guarantee that custom Python cannot import GPU libraries.",
-        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79"
+        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
       },
       {
         "path": "openhcs/utils/environment.py",
@@ -9014,7 +9014,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
+        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
       },
       {
         "path": "openhcs/cli.py",
@@ -9148,7 +9148,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Application-owned log filename prefixes and extra-log classification hook define the host discovery boundary.",
-        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -9233,7 +9233,7 @@
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "05d27e7f62781e8781207d7d2ecaafe5b2364a523cb908fb227632b74974cf56"
+        "sha256": "ae756645c86131d81da9543429821b96ec49e3cf472285fbf5f1db3e48841366"
       },
       {
         "path": "scripts/gallery_catalog.py",
