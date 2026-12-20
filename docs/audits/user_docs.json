@@ -1603,8 +1603,8 @@
       },
       {
         "path": "docs/source/guides/omero_integration.rst",
-        "role": "Actual linked navigation target: guides/omero_integration.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "63537f15fe26482e1a2ea11594bbe766fa912cc01581e51547090fc14658e829"
+        "role": "Complete revised OMERO guide reread: topic pointer to deployment, ownership and testing boundaries. This does not prove an absent desktop surface, a working panel, installed packaging or remote execution.",
+        "sha256": "2ec6aa9af20362eb923e09a40cd7f0b52553a46e92af8098f82c7ed934f3dcd0"
       },
       {
         "path": "docs/source/architecture/system_overview.rst",
@@ -1629,7 +1629,8 @@
     "validation": [
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
-      "2026-12-20: complete Integration boundaries index and complete reference index reread after the latter navigation-label correction. The reference-topic destination and toctree remain valid source relationships; no linked behavior or Sphinx-resolution acceptance is transferred."
+      "2026-12-20: complete Integration boundaries index and complete reference index reread after the latter navigation-label correction. The reference-topic destination and toctree remain valid source relationships; no linked behavior or Sphinx-resolution acceptance is transferred.",
+      "2026-12-20: complete current page and final OMERO guide reread after its source/ownership correction at3dde. Rebound only the supported deployment/testing topic pointer; no linked behavior or Sphinx-resolution acceptance transferred."
     ]
   },
   {
@@ -1693,7 +1694,7 @@
   },
   {
     "path": "docs/source/guides/omero_integration.rst",
-    "source_sha256": "63537f15fe26482e1a2ea11594bbe766fa912cc01581e51547090fc14658e829",
+    "source_sha256": "2ec6aa9af20362eb923e09a40cd7f0b52553a46e92af8098f82c7ed934f3dcd0",
     "audience": [
       "OMERO integrators",
       "deployment contributors"
@@ -1703,94 +1704,179 @@
     "authority": [
       {
         "path": "external/PolyStore/src/polystore/omero_local.py",
-        "role": "Implements the OMERO-backed PolyStore adapter, including connection and object materialisation behaviour.",
+        "role": "Complete backend compared: concrete address production, contextual save arguments, text/table/ROI/image persistence, derived-output identity parsing, batching and existing-image skips. Connected worker state stores host/port/user; password fallback is resolved in the worker, not the virtual path. No remote execution or value-preservation result is inferred.",
         "sha256": "c52c39638a9e6ff1dfd2543d2eddce0e93c14a06d7d6ff764425340c40cc3209"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
-        "role": "Owns strict concrete OMERO plane addresses and symbolic filename templates through one component grammar.",
+        "role": "Complete address family compared: concrete and symbolic component grammar, well labels including multiple letters, filename parsing/rendering and native coordinate projections. No platform-wide path guarantee is inferred.",
         "sha256": "23644a40cd5d6381536612e2bd91404aa3da4439649981161b7c98cf7f664929"
       },
       {
-        "path": "external/PolyStore/src/polystore/filemanager.py",
-        "role": "Delegates contextual save arguments and persistence to the selected DataSink instance.",
-        "sha256": "feed0c101e6a3df2f32d7c2c06282cccc53946b33a66e6a83e5db01ea1cce7cb"
-      },
-      {
-        "path": "external/PolyStore/src/polystore/omero_tables.py",
-        "role": "Owns dtype-specific OMERO column construction, table-service readiness, and validated table creation.",
-        "sha256": "910aaa6bea75f40bae82df71dd414415278b1387b80c7f1bc11e8d681874451e"
-      },
-      {
         "path": "external/PolyStore/src/polystore/omero_text.py",
-        "role": "Declares supported text extensions, MIME types, and table parsers together.",
+        "role": "Complete text-format declarations compared: supported extensions, MIME values and table parsers belong to the format members.",
         "sha256": "9f51daef3d96cf191994d8a9c7aacf6182941ec2b0ada3f5ba61e0cc4f9412f1"
       },
       {
-        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Projects execution-ledger CSV content and writes summaries through the compiled persistent backend.",
-        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
+        "path": "external/PolyStore/src/polystore/omero_tables.py",
+        "role": "Complete table declarations compared: pandas column-family projection, OMERO table capability/repository checks, retry declaration and non-null table creation. No live service-readiness result is inferred.",
+        "sha256": "910aaa6bea75f40bae82df71dd414415278b1387b80c7f1bc11e8d681874451e"
       },
       {
         "path": "external/PolyStore/src/polystore/base.py",
-        "role": "Declares the storage backend interface and lifecycle shared by local and remote materialisation backends.",
-        "sha256": "eca4a597989057a4b817466edab550c584891470b93bdc7eae365b031bc3c770"
+        "role": "Compared complete backend base, PicklableBackend, DataSink and VirtualBackend declarations. They own serialized connection parameters, nominal worker reconstruction, context-to-save arguments and virtual read contracts; this is not an audit of unrelated DataSource sampling implementations.",
+        "sha256": "fcc2e09f389bee7c111c0bde7a877f845612d85319ebf8db8e34fc63912956db",
+        "symbols": [
+          "BackendBase",
+          "PicklableBackend",
+          "DataSink",
+          "VirtualBackend"
+        ]
+      },
+      {
+        "path": "external/PolyStore/src/polystore/filemanager.py",
+        "role": "Compared actual constructor, registry binding/lookup, connection-state serialization/reconstruction and load/save/context/batch methods. These route calls and backend-owned arguments without an OMERO-specific materialization arm.",
+        "sha256": "5f32f6dbfc4192d2a8cd5a14aa0d2b973302abb8bbd280f9409ee1ef01e5c541",
+        "symbols": [
+          "FileManager.__init__",
+          "FileManager.__getstate__",
+          "FileManager.__setstate__",
+          "FileManager._bind_registry",
+          "FileManager._get_backend",
+          "FileManager.load",
+          "FileManager.save",
+          "FileManager.contextual_save_kwargs",
+          "FileManager.load_batch",
+          "FileManager.save_batch"
+        ]
+      },
+      {
+        "path": "external/PolyStore/src/polystore/virtual_workspace.py",
+        "role": "Complete SourcePixelRef declaration compared as evidence that generic backend-owned source references belong to PolyStore. This does not prove that every OMERO route consumes that reference or is admitted by its DataSource boundary.",
+        "sha256": "1860574ec08f5307440a63b53ff9af3b7b4cb35098a99634cd48ad4d65845195",
+        "symbols": [
+          "SourcePixelRef"
+        ]
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/viewer_transport.py",
+        "role": "Complete metadata-handler root-binding declaration compared: at() copies the actual handler and binds its dataset root before public metadata listing. Only this base contract is used here.",
+        "sha256": "e4890394b1dd77b21e9683dd62dedb840b0f43d59691c40d3ff8f2d30acc15cf",
+        "symbols": [
+          "ViewerMetadataHandlerABC"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
-        "role": "Declares the DatasetSource and RemoteServiceSource contract used by OMERO and other dataset sources.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "role": "Complete DatasetSource declaration plus remote-service and image-root roles compared: parser/metadata construction, shared backend registration, metadata delegation and pattern discovery. This supports the generic source ownership statement, not a successful named-input or remote execution.",
+        "sha256": "2b79beb92ac238dbd9bddcd7dcf2f4f3ff61ae93f3b1f767eb3f6b8a79b055f6",
+        "symbols": [
+          "DatasetSource",
+          "RemoteServiceSource",
+          "ImagesRootDatasetSource"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
-        "role": "Declares the FilenameParser and MetadataHandler contracts implemented by OMERO source handlers.",
+        "role": "Complete metadata interfaces compared: native handler and artifact projection, root binding through the shared viewer base, metadata lookup and default listing. FilenameParser is not declared by this module.",
         "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/source/image_metadata_interfaces.py",
+        "role": "Complete ImageMetadataHandler compared: native image metadata contracts and public list_image_files delegates to get_image_files then returns sorted names. This closes the public OMERO root/listing caller trace.",
+        "sha256": "023b7aa041cf89a814705f63b1ea4b002dd23f8fa955c884f5c0684f6a6a36ff",
+        "symbols": [
+          "ImageMetadataHandler"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "role": "Compared materialize_outputs, backend_kwargs and both persistence-policy implementations: generic target code consumes backend-owned save context, detects conflicting arguments and calls batch persistence. No OMERO-specific metadata dictionary is constructed on this path.",
+        "sha256": "29c3840a0628e7d45a6597a911e491e0369d9d18fe5efbdb2c11fc93f8f01388",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "ArtifactMaterializationTargetPlan.backend_kwargs",
+          "PersistentArtifactMaterializationTargetPlan",
+          "StreamingOnlyArtifactMaterializationTargetPlan"
+        ]
+      },
+      {
+        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
+        "role": "Reused the completed consolidation comparison at unchanged source bytes and reread the complete FileManagerAnalysisSummaryWriter.write body: persisted execution-ledger table content is written through the compiled backend with its context arguments, not reopened as an OMERO path on disk.",
+        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
+      },
+      {
         "path": "openhcs/microscopes/omero.py",
-        "role": "Projects PolyStore's concrete and symbolic OMERO filename boundaries into OpenHCS components.",
+        "role": "Complete handler/root declaration compared: remote-service and image-root capability bases, parser/metadata construction, OMERO backend registration, canonical virtual plate roots and output-parent projection.",
         "sha256": "27d1eadeec4e76a8d7baedcea9b105cecc41ba0aa10c8dfb864675825735171f"
       },
       {
-        "path": "openhcs/omero/plugin/README.md",
-        "role": "Defines the bundled omero_openhcs Django application and its application-level ownership boundary.",
-        "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
-      },
-      {
-        "path": "openhcs/omero/docker-compose.yml",
-        "role": "Single packaged declaration of the pinned PostgreSQL, OMERO.server, and upstream OMERO.web topology.",
-        "sha256": "42be16bd692852af73c92ab7680b8762cc0142c2b0b12bdaceb88317e6b1bedf"
+        "path": "openhcs/microscopes/omero_metadata.py",
+        "role": "Complete current native metadata/parser owner compared, including the landed1805 decoder fix: root listing uses the existing plate-id decoder; native metadata and concrete/template filename projection remain owned here. Local carrier evidence covers decoding/order/error propagation only, not live OMERO.",
+        "sha256": "bdf917027bb02f6844c76aef1fd763c937971e99f3a17c91947d49d558504b4f"
       },
       {
         "path": "openhcs/runtime/runtime_util/omero_instance_manager.py",
-        "role": "Owns OpenHCS instance lifecycle, packaged-only table-component recovery, exact Compose invocation, and complete readiness acceptance.",
+        "role": "Complete lifecycle compared: packaged defaults or caller overrides, selected Compose invocation, daemon wait, gateway/table readiness and cleanup. Table-component recovery depends on this manager having started Compose, including a caller-supplied file; attaching to an existing stack does not enable recovery.",
         "sha256": "c82c88a1cb6ce579b6fa4ba6dc71fe1d48510877806f175d2ffc1d17e0f31de6"
       },
       {
-        "path": "pyproject.toml",
-        "role": "Includes the complete openhcs/omero deployment and plugin bundle in installed distributions.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "path": "openhcs/omero/docker-compose.yml",
+        "role": "Complete Compose declaration compared: pinned database/server/upstream-web images, development credentials, published ports without loopback-only bindings, and no installation of the alpha panel. This is declared topology, not a running-stack check.",
+        "sha256": "42be16bd692852af73c92ab7680b8762cc0142c2b0b12bdaceb88317e6b1bedf"
       },
       {
-        "path": "scripts/validate_wheel_deployment.py",
-        "role": "Validates that a built OpenHCS wheel contains the complete OMERO deployment bundle.",
-        "sha256": "8ae2c9b6c121579816fa5065f7e6ee6ce8f6ee4d3e014ce911c97dc60802d6b7"
+        "path": "pyproject.toml",
+        "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+      },
+      {
+        "path": "openhcs/omero/plugin/README.md",
+        "role": "Complete owner documentation compared for the panel application boundary and its explicitly declared alpha/unsupported status and required compatibility gate. Status is a declaration, not an automatic package/socket compatibility detector.",
+        "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
+      },
+      {
+        "path": "openhcs/omero/plugin/INSTALL.md",
+        "role": "Complete development-only installation and compatibility obligations compared. Merely starting the plugin and execution server is not its required integration acceptance.",
+        "sha256": "2979c40a84c5161099d82c34fa876896d024f9820cdb275b957662e6c2809951"
+      },
+      {
+        "path": "openhcs/omero/plugin/setup.py",
+        "role": "Complete separate plugin package declaration compared: development install identity, Python requirement and web/ZMQ dependencies; not evidence of a working current execution submission.",
+        "sha256": "4dacc99c1e497842d2b64199323d0a15e58abed4f05926c60026fdb1f323c2cd"
+      },
+      {
+        "path": "openhcs/omero/plugin/omero_openhcs/views.py",
+        "role": "Complete Django endpoint source compared: current panel request construction, authentication and lifecycle calls support its declared application boundary. No current-server/panel interoperability result is inferred, nor an automatic rejection solely from an optional omitted field.",
+        "sha256": "2f0eb9b398a78bff6e210ecce8cf372288573eabc9ee06ff5812288018a7a526"
       },
       {
         "path": "tests/integration/test_main.py",
-        "role": "Exercises live OMERO instance and integration behaviour through the packaged OpenHCS boundary.",
-        "sha256": "57866ed23721c823c407726266481347b809deb169888e7fc94ad9315fd9309e"
-      },
-      {
-        "path": "openhcs/agent/ui_bridge_identities.py",
-        "role": "Declares the complete stable desktop-window family used to verify that the current UI exposes no OMERO management or credential surface.",
-        "sha256": "eee54cf03482c966f158dcafe0de26bd12158189161563bf943591ffed8d8122"
+        "role": "Compared complete OMERO initialization, direct and ZMQ execution drivers, mode selection and top-level integration test. OMERO uses its registered backend, but the test explicitly skips local-file materialization assertions for OMERO; execution success alone is not remote-output verification.",
+        "sha256": "36b3f6f2a302c4fa1963c856a3dbbd75c2384b839b6be912c9cb0cac7bd3d923",
+        "symbols": [
+          "_initialize_orchestrator",
+          "_execute_pipeline_phases",
+          "_execute_pipeline_zmq",
+          "_execute_pipeline_with_mode",
+          "test_main"
+        ]
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Stable desktop-window declarations could not prove absence of an OMERO management or credential surface. Removed that unsupported negative claim and its authority.",
+      "Distinguished the panel's declared alpha compatibility policy from an automatic gate, package presence, socket reachability or a demonstrated current submission. Separated development install declarations from working deployment acceptance.",
+      "Corrected generic save-context ownership and existing well/site semantics: backend-owned arguments are consumed without OMERO-specific dispatch; existing image identities are skipped rather than overwritten. Limited POSIX normalization to the actual derived-output parser.",
+      "Corrected lifecycle/worker boundaries: recovery follows manager-started Compose, including custom files; attached stacks do not enable it. Serialized host/port/user do not carry a password or prove reconstructed-worker authentication.",
+      "The public native-metadata listing trace exposed int(plate_57) for declared virtual roots. Runtime owner fixed it in1805/3dde using the existing decoder; compared the landed whole-module delta. No permanent bug paragraph or docs-side runtime workaround was added.",
+      "Narrowed packaging and test evidence: metadata declares bundle contents; the wheel validator does not prove an absent complete bundle exists. The general integration test skips OMERO local-file output assertions. No live server, installed wheel, scientific or numerical claim follows from this review."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: re-verified updated pyproject.toml package-data for openhcs/omero, omero/plugin/README.md, omero/docker-compose.yml, OMEROInstanceManager, openhcs/microscopes/omero.py, PolyStore omero_address.py, and ui_bridge_identities.py; no doc edits needed."
+      "2026-12-20 complete-page source/editorial comparison at3dde142af/eab09b57/e988827c: challenged accuracy, freshness, ownership duplication, application boundary, flow and navigation; corrected the unsupported claims recorded above. Exact source scopes and ownership comparisons are retained in private P115-USER-DOCS-CHECKPOINT32 and the OMERO qualification packet.",
+      "Complete original owner probe source and four-carrier result read and their digests matched: actual OMEROMetadataHandler/FileManager/at/public listing with an explicitly local recording backend. Path/string virtual roots, a suffixed root and an integer preserve listing/order/error behavior after the landed decoder repair. No OMERO client/server was contacted by that probe.",
+      "Current complete Integration boundaries index and Desktop window reference reread with the final OMERO guide: their pointers remain deployment/ownership/testing topic relationships only. Existing source and scoped-audit checks are recorded in the private qualification receipt; they do not resolve RST links or run Sphinx.",
+      "No tests, server, dataset, corpus, GUI/capture, wheel build or scientific computation executed by this documentation review. The unrelated root-gallery provenance gap and its dependent pin remain open; no new checker or acceptance gate was introduced."
     ]
   },
   {
@@ -2675,8 +2761,8 @@
       },
       {
         "path": "docs/source/guides/omero_integration.rst",
-        "role": "Complete linked deployment/testing topic read; the reference no longer duplicates its broad support/absence claim or certifies OMERO behavior.",
-        "sha256": "63537f15fe26482e1a2ea11594bbe766fa912cc01581e51547090fc14658e829"
+        "role": "Complete revised OMERO guide reread: topic pointer to deployment, ownership and testing boundaries. This does not prove an absent desktop surface, a working panel, installed packaging or remote execution.",
+        "sha256": "2ec6aa9af20362eb923e09a40cd7f0b52553a46e92af8098f82c7ed934f3dcd0"
       },
       {
         "path": "docs/source/conf.py",
@@ -2784,7 +2870,8 @@
     "validation": [
       "2026-12-19: read the complete page, actual stable identity declarations, selected catalog/factory/derivative/publication scopes, Sphinx projection and real provider-composition -> in-process served handler -> live window catalogs path. The documentation family and runtime catalogs are distinct.",
       "Inspected the eighteen existing published UI illustrations in a private contact sheet; every source asset matches its publication checksum. This supports static illustration identity/content only, not capture origins, fresh GUI execution, current installed values, scientific results or Sphinx rendering.",
-      "Used the unchanged source/audit validators for source/record bindings. These do not resolve Sphinx cross-references; root-gallery provenance and other linked-page reviews remain open."
+      "Used the unchanged source/audit validators for source/record bindings. These do not resolve Sphinx cross-references; root-gallery provenance and other linked-page reviews remain open.",
+      "2026-12-20: complete current page and final OMERO guide reread after its source/ownership correction at3dde. Rebound only the supported deployment/testing topic pointer; no linked behavior or Sphinx-resolution acceptance transferred."
     ]
   },
   {
