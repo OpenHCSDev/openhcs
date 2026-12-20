@@ -1536,7 +1536,7 @@
   },
   {
     "path": "docs/source/architecture/experimental_analysis_system.rst",
-    "source_sha256": "215f2c96239696cc364b0673097b74f1ed6c0aff497d969749499e8e87920f77",
+    "source_sha256": "aa7498e83b4b29621a98e1cb275513c3c915bdeba2a595992da66c825f89fb25",
     "audience": [
       "OpenHCS experimental-analysis maintainers",
       "desktop analysis integrators"
@@ -1545,33 +1545,79 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/domains/microscopy/config.py",
-        "role": "Declares standalone ExperimentalAnalysisConfig options, all directory-workflow filenames, and NormalizationMethod leaf calculations.",
-        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
-      },
-      {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
-        "role": "Coordinates the workbook-declared format strategy, replicate-local normalization, exports, and configuration-projected run_directory boundary.",
-        "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
+        "role": "Actual scope-keyed format root/readers, workbook layout and role parser, directory orchestration, replicate/control keys, distinct exclusion paths and main/raw/heatmap exports.",
+        "symbols": [
+          "make_experiment_dict_values",
+          "normalize_experiment",
+          "_excluded_wells_for_replicate",
+          "_filter_excluded_locations",
+          "apply_excluded_positions_to_experiment_locations",
+          "apply_excluded_positions_to_control_positions",
+          "project_plates_without_excluded_positions",
+          "ExperimentalAnalysisEngine",
+          "ParsedExperimentConfig",
+          "ExperimentalResultFormatStrategy",
+          "CX5ExperimentalResultFormat",
+          "MetaXpressExperimentalResultFormat",
+          "PlateLayoutRoleState",
+          "parse_plate_layout",
+          "read_plate_layout",
+          "load_plate_groups",
+          "make_experiment_dict_locations",
+          "average_wells",
+          "location_values",
+          "location_to_value",
+          "_control_stats",
+          "_normalize_feature_value",
+          "create_all_feature_tables",
+          "feature_tables_to_excel",
+          "write_values_heat_map",
+          "_coerce_float_or_keep",
+          "_coerce_numeric_cell",
+          "plate_well_ids",
+          "_normalize_layout_row_label",
+          "sanitize_compare",
+          "_specific_replicate_index",
+          "_row_marker_matches"
+        ],
+        "sha256": "1e70a5c85de70185f13004732d0e47bb4ac947bcc2ea5fbca9b823b913d85092"
       },
       {
-        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Defines the scope_name-keyed CX5 and MetaXpress ExperimentalResultFormatStrategy subclasses that own result reading, feature extraction, and plate population.",
-        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
+        "path": "openhcs/domains/microscopy/config.py",
+        "role": "Standalone ExperimentalAnalysisConfig owns five filenames, worksheet names and export flags; NormalizationMethod owns the control-normalization operations.",
+        "symbols": [
+          "ExperimentalAnalysisConfig",
+          "NormalizationMethod"
+        ],
+        "sha256": "36dc674ccd6638b55a779ee96a55c9b9742af67b261d89d5162484e3134406cb"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "role": "Routes the desktop Run Experimental Analysis action through ExperimentalAnalysisEngine.run_directory using default ExperimentalAnalysisConfig.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "role": "Tools-menu connection invokes the handler that constructs the default engine, projects configured filenames and calls run_directory.",
+        "symbols": [
+          "OpenHCSMainWindow._populate_tools_menu_extras",
+          "OpenHCSMainWindow._on_run_experimental_analysis"
+        ],
+        "sha256": "64bdb64d0d0e7b9b241fbf0ef6515f0b9a1da201934a6865445360cccd9a7a56"
+      },
+      {
+        "path": "openhcs/processing/backends/experimental_analysis/__init__.py",
+        "role": "Public ExperimentalAnalysisEngine import resolves to unified_analysis_engine; the old result_formats docstring is not treated as the current declaration owner.",
+        "sha256": "6888a52a72d1305ceac5962d06183c04bfa1d9399f9ff0fb437afd41398decf0"
       }
     ],
     "findings": [
-      "Authority modules moved from openhcs/core/config.py and openhcs/formats/experimental_result_formats.py to openhcs/domains/microscopy/config.py and openhcs/processing/backends/experimental_analysis/result_formats.py.",
-      "The page referenced the removed ExperimentalAnalysisScope enum and a removed deprecated compatibility wrapper; format strategies are now registered by scope_name (EDDU_CX5, EDDU_metaxpress) and selected via ExperimentalResultFormatStrategy.for_scope."
+      "Replaced the stale analysis_consolidation.py format-strategy authority with the actual standalone engine root and two scope-keyed readers.",
+      "Narrowed replicate-local normalization to original-key averaging; documented per-well renumbering against original control keys and the None-controls raw bypass.",
+      "Documented group identity discarded by uppercased condition/control exclusion filtering versus group-aware, literal-key heatmap removal.",
+      "Separated main output, optional raw-table and raw-per-plate heatmap inputs; retained the actual five-filename directory and desktop-action ownership."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: resolved moved authorities to `openhcs/domains/microscopy/config.py` and `openhcs/processing/backends/experimental_analysis/result_formats.py`, verified engine, desktop `PySide6` action, and tests, and updated prose to remove stale `ExperimentalAnalysisScope` and deprecated-wrapper references."
+      "Complete page source comparison against 4 files and 36 selected spans, plus the actual public-package import. Both local documentation links resolve. Private receipt /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/experimental-analysis-comparison-0b8489b07.json SHA256 93a963956d2b92fe4b5adb19b7a74e2a008d0eea612e74b9d83420f8c9c05495.",
+      "Read the format family/readers, complete engine and parsed config, workbook role/parser path, original/per-well value construction, control/reference normalization, both exclusion consumers, exports, configuration/normalization declarations and desktop menu/handler. The earlier eight read bodies transfer only after exact source-span equality.",
+      "This is source/declaration qualification, not a statistical or biological result, input-file execution, GUI interaction, numerical-equivalence or release acceptance. The package docstring still mentions result_formats; actual import/declarations, not that stale text, establish ownership."
     ]
   },
   {
