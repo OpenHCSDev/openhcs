@@ -4697,7 +4697,7 @@
   },
   {
     "path": "docs/source/architecture/measurement_equivalence_system.rst",
-    "source_sha256": "c67b0e0f0a4f4ff7cfc0b374aaadbf61356eb46672b17b70e73763556ab0cb18",
+    "source_sha256": "178debc5a2706aab64adea26a6cdb6b1581871c7e99c33e7d8cdbebd99db39fa",
     "audience": [
       "OpenHCS equivalence maintainers",
       "CellProfiler parity reviewers"
@@ -4707,83 +4707,164 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/equivalence/policy.py",
-        "role": "Declares tolerances, dialect, missing-value, stability, and feature-specific equivalence policy.",
+        "role": "Complete191line source read: nonnegative numeric fields, name/dialect/image/table switches and feature tolerance records/provider. Do not infer exact stability behavior without consumers. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "e43ddc6451c56a8a94f71d8e9b8444933a10b55dc9dad760c4919af53aae465a"
       },
       {
+        "path": "benchmark/equivalence/report.py",
+        "role": "Complete52line source read: typed difference kinds/records, compared output files, is_equivalent iff differences empty. This is scoped to compared outputs/policy, not all possible outputs or biology. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "2711073c4039c38efcf69e2a07a88dac41bf2600337268019a896469f1a84b03"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_observation.py",
+        "role": "Complete247line source read: strict current schemas, exclusive gzip-pickle writes, export execution/server provenance, axis membership/duplicates and outcome vs value validation. Outcome compiled_axis_ids comes from runtime_contexts; value expectation comes from executed_contexts. Need producer/finalizer caller trace before accepting the page universal compiler-membership statement. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "c9666172f5fba5ff7b738ec295601aef90f44e605c301b4479e7e759e529e749"
+      },
+      {
+        "path": "benchmark/contracts/control.py",
+        "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
+      },
+      {
+        "path": "benchmark/contracts/run_receipt.py",
+        "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+      },
+      {
+        "path": "benchmark/contracts/measured_run_receipt.py",
+        "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+      },
+      {
+        "path": "benchmark/contracts/run_artifacts.py",
+        "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "e11f0d5cf699529bf2356d43628e06394cdf702119a4d303640aaae783c86f32"
+      },
+      {
+        "path": "benchmark/control.py",
+        "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
+      },
+      {
+        "path": "benchmark/control_service.py",
+        "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "0b0f54b17c67274cc8e1a38eaae5539ac5140da778de70b63c9da4c890fa56b1"
+      },
+      {
+        "path": "benchmark/cellprofiler_comparison.py",
+        "role": "Read manifest loading/selection and complete suite admission/write sequence. Nonempty output rejects; initial receipt claims exclusively before observations; append uses a mode. Scientific leaf execution/metrics not run or qualified. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "199d4572b4f373f1cbac4589b50d3fa9e32c85b2b32b70334207bc54013b13b7"
+      },
+      {
+        "path": "benchmark/openhcs_measured_run.py",
+        "role": "Read exact completed-job retention: export/job identity, value or outcome validation, nonzero/expected axis guards, matching source/summary retention, then digest-bound success receipt. Delegated validators not all read here; no validation run. Read progress diagnostics, submission admission, connected-client reuse and actual compile/execute delegation; retained finalizer joined from exact prior proof. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "e3fb5c359bbc3c64e90f2fdf3ad7292bb4681316f591b8d849e4822d498483d9"
+      },
+      {
+        "path": "benchmark/cellprofiler_reference_exports.py",
+        "role": "Read full plan: importer terminal-spec source, source/generated digests, declared inventory checks, append-only exporter rendering with ModuleCount update and sidecar writing. No source fixture or generated file was opened/executed. Read semantic inventory, exact categorical equality, numeric tolerance and symmetric explicit single-plane projection; joined prior full plan body. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "64bfefb954c73676a43b43d7ae4aef0cdce97f6020a61ecc030bbd875b914f40"
+      },
+      {
+        "path": "benchmark/adapters/openhcs.py",
+        "role": "Read sidecar load/digest validation and observed-inventory comparison adapter. It maps inventory failures to differences; scientific execution adapter code was not run. Read complete converted-run method: ordinary ZMQ execution, optional reference comparison, strict policy, SQLite/CPA merge, selected output evidence. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "1dda261dd7baff7236b77179b96ab21e4db7fce8ad345c4ab4201db10979eae1"
+      },
+      {
+        "path": "tests/integration/test_cellprofiler_official30_zmq.py",
+        "role": "Read exact acceptance route and its prerequisites/assertions; no test invocation or viewer/scientific result claimed. Read actual own-package registry or Official30 fixture path/prerequisite declaration. Read actual own-package registry or Official30 fixture path/prerequisite declaration. Read parameterized per-case lifecycle and captured state checks. Definitions only, not test execution, rendered paint or uninterrupted corpus evidence. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/equivalence/keys.py",
-        "role": "Defines semantic measurement feature, row, source, and aggregate identities.",
+        "role": "Selected feature-key normalization and dialect-qualified construction, not all key methods. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "da1645fb98ff5df3bfa7d219acb1f056b67e5f70a146e3762135cb05e378f3cd"
       },
       {
         "path": "external/arraypipe/src/arraypipe/measurements/measurement_dialect.py",
-        "role": "Defines MeasurementDialect and PlainMeasurementDialect used for producer normalization.",
+        "role": "Selected qualifier/source encoding and alias declaration hooks; no whole dialect-class review. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "da00af2908b080db10fa9cb967b2f34ac625e4be59d5228e0ee8a7667930cbc5"
       },
       {
-        "path": "benchmark/equivalence/report.py",
-        "role": "Defines typed difference records and the final RuntimeEquivalenceReport.",
-        "sha256": "2711073c4039c38efcf69e2a07a88dac41bf2600337268019a896469f1a84b03"
+        "path": "external/arraypipe/src/arraypipe/equivalence/cells.py",
+        "role": "Read signature family and presence projections own missing-value classification. No cryptographic property of payload digests assessed. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "889e254756342442951249fe43db09919b366362d5b04813e8f8b8ceb422f3aa"
       },
       {
-        "path": "benchmark/adapters/openhcs.py",
-        "role": "Builds ordinary benchmark runtime snapshots and strict CellProfiler policy, preserves unmodified fields of caller-declared path-planning, VFS, and consolidation policies while selecting benchmark overrides, and applies digest-bound reference-export comparisons.",
-        "sha256": "1dda261dd7baff7236b77179b96ab21e4db7fce8ad345c4ab4201db10979eae1"
+        "path": "external/arraypipe/src/arraypipe/equivalence/measurement_feature_semantics.py",
+        "role": "Read strategy/profile and descriptor contracts; distinguish marker rules from descriptor row stability. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "5eaa4b82a4a65a2ec9625a04708069ed6f0b972672ea906d4f76398eadcaaeab"
       },
       {
-        "path": "benchmark/openhcs_measured_run.py",
-        "role": "Wraps the ordinary compile-and-execute operation with observation validation, execution-ID admission, phase timing, endpoint provenance, and the completed-run receipt; repeated measurements may reuse one connected client.",
-        "sha256": "e3fb5c359bbc3c64e90f2fdf3ad7292bb4681316f591b8d849e4822d498483d9"
+        "path": "openhcs/interop/cellprofiler/measurement_dialect.py",
+        "role": "Selected CP policy subclass/factory and dialect binding only; not whole descriptor/dialect classes. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "a4763c1d260abb201453aaa90f621bb597c04d471e83c8bf3a7700bc4c0c942c"
       },
       {
-        "path": "benchmark/contracts/run_artifacts.py",
-        "role": "Owns measured-run artifact identities and complete, exclusive publication of finaliser-owned evidence files.",
-        "sha256": "e11f0d5cf699529bf2356d43628e06394cdf702119a4d303640aaae783c86f32"
+        "path": "benchmark/equivalence/measurement_rows.py",
+        "role": "Selected dispatch and long/static-wide record projections into the shared fact model; not all row-schema/formatting algorithms. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "50b49dc0fc613c507ac7eea9882f684b46a731b24a7c5e0b596aa3619c18831a"
+      },
+      {
+        "path": "benchmark/equivalence/object_label_measurements.py",
+        "role": "Read nominal domain strategies and selected label-fact completion flow. No biological count acceptance. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "c377f393756b4512d34256a40583f2145edff3875b3ff3cc592993f0aeac9939"
+      },
+      {
+        "path": "benchmark/equivalence/exported_relationships.py",
+        "role": "Read endpoint/plane identity strategies; no whole saved-table parsing review. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "ed13ef726d5651f43f8cb20be2213acb91d19511e4da549326eaece4d8b215bc"
+      },
+      {
+        "path": "benchmark/equivalence/runtime.py",
+        "role": "Read comparison entry points and explicit value-only/known saved-correlation boundary; no universal metadata or full saved qualification inferred. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "82e41dfe18f293a0b7719c3e9b9f4319e78e882cd881a9c555c1989476f7f436"
+      },
+      {
+        "path": "benchmark/equivalence/comparison.py",
+        "role": "Read selected table/image comparison consumers and declared numeric/grayscale behavior; separate from categorical sidecar comparison. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "ea4b68544e0ba1b76bf2221521ea5ebd41ca74fbada575c1dddd906ccc756c5e"
       },
       {
         "path": "benchmark/timing.py",
-        "role": "Owns benchmark phase declarations, disjoint additive totals, and validated durations from completed ordinary server jobs.",
+        "role": "Read nested/validation exclusions and validated completed-server timing; no benchmark or numerical speed claim. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "1582de02c5e56901c23db4c4f647ff7c9e70c294727d1b62acf8e027e00f7834"
       },
       {
-        "path": "benchmark/control_service.py",
-        "role": "Finalises benchmark evidence from the ordinary execution service's exact completed submission and job record.",
-        "sha256": "0b0f54b17c67274cc8e1a38eaae5539ac5140da778de70b63c9da4c890fa56b1"
+        "path": "benchmark/cellprofiler_export_equivalence.py",
+        "role": "Read SQLite-policy delegation and distinct normalized CPA key/value comparison; not every database parser. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "50200244be641dd77ae1d0ebfa855a005a78ab97cfffcf53070469a5b44cec89"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_observation.py",
-        "role": "Declares ordinary value and outcome exports, compiled axis-owned value expectations, producing execution identity, strict current schema validation, and exclusive evidence-file creation.",
-        "sha256": "c9666172f5fba5ff7b738ec295601aef90f44e605c301b4479e7e759e529e749"
+        "path": "external/arraypipe/src/arraypipe/materialization/runtime_execution_validation.py",
+        "role": "Read compiler-output-plan axis ownership expectations and uniqueness/kind checks; no claim that executed_contexts contains every original compiler axis. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "f92f7547556a1da6f1915fdee80a8908a79d1ce0922e383911017b27a00d09a8"
       },
       {
-        "path": "benchmark/contracts/measured_run_receipt.py",
-        "role": "Declares the typed single-pipeline success receipt (v2 current, v1 archived readable) and its stable serialisation boundary without mirroring runtime job status.",
-        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+        "path": "benchmark/adapters/cellprofiler.py",
+        "role": "Only fixed-reference NumPy environment declarations at72\u201373, joined to fixture admission156\u2013173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
+        "sha256": "7a32a31f29dec11608e5714da9d7a161080f2322eb29ef73f0f56b73ef3c3ead"
       },
       {
         "path": "benchmark/manifests/official30_portable_axis1.json",
-        "role": "Defines the exact portable 30-case acceptance corpus.",
+        "role": "Reviewed all30 case-selection/path/value-only declarations and path roots. Structured projection only; descriptive assay narratives not scored as reviewed. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "1be9bb67ea05d78fd1e0b8991b994ff5635da2fff0358302b8e0df888e62888e"
-      },
-      {
-        "path": "tests/integration/test_cellprofiler_official30_zmq.py",
-        "role": "Implements the headless and non-persistent Napari acceptance routes over all manifest cases.",
-        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
-      },
-      {
-        "path": "benchmark/cellprofiler_reference_exports.py",
-        "role": "Owns terminal-artifact exporter derivation, exact output-inventory selection, numeric-image tolerance, categorical-label equality, and explicit single-plane label projection.",
-        "sha256": "64bfefb954c73676a43b43d7ae4aef0cdce97f6020a61ecc030bbd875b914f40"
       }
     ],
     "findings": [
-      "Page named deleted 'RuntimeMeasurementDialect' instead of 'MeasurementDialect' (openhcs/core/measurements/measurement_dialect.py).",
-      "Page inaccurately claimed archived older ZMQ outcome and observation exports remain readable; ZMQRuntimeExecutionOutcomeExport.read and ZMQRuntimeExecutionObservationExport.read in openhcs/runtime/zmq/zmq_execution_observation.py strictly reject unsupported schema versions.",
-      "Authority files moved to benchmark/equivalence/report.py and openhcs/runtime/zmq/zmq_execution_observation.py."
+      "Replace universal provenance identity with declared comparison projections.",
+      "Use declared row identities rather than unconditional stability.",
+      "Separate descriptor row-stability contracts from generic feature-profile rules.",
+      "Move missing-value ownership from policy to cell signatures and projection.",
+      "State the known saved-correlation evidence boundary explicitly.",
+      "Distinguish outcome runtime-context roster, full-value recorded expectations and optional declared count admission; do not infer whole-compiler coverage.",
+      "Add fixture-required NumPy environment prerequisite through its owner, without copying its feature-list value.",
+      "Separate SQLite policy comparison from CPA normalized key/value checks.",
+      "Describe symmetric explicit single-plane projection and exact categorical pixel equality, not dtype identity."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified equivalence policy/keys/report, Official30 pytest targets, measured-run receipts (v1 archived still readable), and ZMQ export readers; fixed MeasurementDialect name, corrected export schema strictness claims, and updated moved authority paths."
+      "2026-12-20 complete page/selected-owner source comparison on5c6dc7/c0e41b/e988: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/measurement-complete-source-comparison-38e017bd3.json. Exact prior body reuse and fresh bounded comparisons; no recipe/test/corpus/science/runtime or release run."
     ]
   },
   {
