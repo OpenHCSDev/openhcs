@@ -163,7 +163,7 @@
   },
   {
     "path": "docs/source/architecture/analysis_consolidation_system.rst",
-    "source_sha256": "7d7b2463906ca5efc948e6bbea302a762557830f2b887d4d441b37b83810e02c",
+    "source_sha256": "7fb5e7e24836fb801549c9ed04f69750861b00cc89ef74995ca9fce65b89d92e",
     "audience": [
       "OpenHCS runtime maintainers",
       "analysis-output integrators"
@@ -173,38 +173,216 @@
     "authority": [
       {
         "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Defines AnalysisConsolidationHook, RuntimeAnalysisConsolidationInputs, and FileManagerAnalysisSummaryWriter projecting saved and reused CSV outputs to compiled persistent destinations.",
-        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/util/post_execute.py",
-        "role": "Defines the registered PostExecuteHook lifecycle that binds hooks at compile time, observes saved/reused outputs, combines observations, and runs post-plate hooks.",
-        "sha256": "758f00724ca6e927b1f06d8e787ee82ef174ae6aa14eddb71d72d47c6e44a1bd"
-      },
-      {
-        "path": "openhcs/processing/backends/analysis/consolidate_analysis_results.py",
-        "role": "Defines nominal analysis sources and summary writers, in-memory merging, rendering, and consolidation policy.",
-        "sha256": "7c3ac8941d72304a4f19b0792dda8165607456d98cdb3401b721c0d1a9fb8787"
+        "role": "Persistent output paths are filtered before saved text access or exact reused-path text loading. Disabled consolidation does not consume the lazy content iterator. Typed runtime scope supplies well identity; compiled persistent destinations and backend-owned save context remain separate from manual discovery.",
+        "symbols": [
+          "RuntimeAnalysisSummaryDestination",
+          "RuntimeAnalysisConsolidationInputs",
+          "FileManagerAnalysisSummaryWriter",
+          "AnalysisConsolidationHook",
+          "runtime_analysis_table_output"
+        ],
+        "sha256": "7c68ca0a4a0e9d12d24348e13ee73c9ede1a733b4d11c2f6d1127824752b05a8"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
-        "role": "Declares AnalysisConsolidationConfig and PlateMetadataConfig as microscopy GlobalConfigSection declarations.",
-        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
+        "role": "Microscopy configuration owns enablement, exact suffixes, exclusions, per-group/global filenames and MetaXpress metadata/header projection.",
+        "symbols": [
+          "AnalysisConsolidationConfig",
+          "PlateMetadataConfig"
+        ],
+        "sha256": "0ebf142788cc53768450107c86fe7f2301f11544f86720b2b2f10c4e7ea7d59d"
       },
       {
-        "path": "external/pycodify/src/pycodify/core.py",
-        "role": "Owns persistent Output.require_text_content() retention and writer materialisation contracts.",
-        "sha256": "f5ae16c3bc62d2b2dc24f2701fb7fa936c6dd64fc602d3e64aabc8a38730ef18"
+        "path": "openhcs/processing/backends/analysis/consolidate_analysis_sources.py",
+        "role": "Nominal source/writer boundaries separate stored runtime text from manual file reads; suffix/regex policy, explicit filename-well resolution, CSV rendering and metadata remain in consolidation.",
+        "symbols": [
+          "WellAnalysisIdentityFields",
+          "AnalysisTableRecord",
+          "RuntimeAnalysisTableOutput",
+          "AnalysisTableSource",
+          "AnalysisSummaryWriter",
+          "AnalysisWellResolver",
+          "FilenameParserWellResolver",
+          "RuntimeCsvAnalysisTableSource",
+          "_exclude_patterns",
+          "analysis_file_path_is_included",
+          "extract_analysis_type",
+          "create_metaxpress_header",
+          "metaxpress_summary_csv",
+          "consolidated_plate_metadata",
+          "consolidated_analysis_summary_csv",
+          "analysis_well_resolver"
+        ],
+        "sha256": "03ecc7e456eee9fccdda03305156c0c08ecc047d53b956a0e05c8018f6598113"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/consolidate_analysis_results.py",
+        "role": "Runtime sources do not discover/read filesystem paths. Manual sources glob explicitly supplied directories and parse files. Empty groups skip; successful summaries are written through the selected writer; global merge/write requires more than one summary. Errors are retained in failed_dirs.",
+        "symbols": [
+          "auto_summarize_column",
+          "summarize_analysis_table",
+          "consolidate_analysis_table_records",
+          "order_consolidated_summary_columns",
+          "FileSystemAnalysisSummaryWriter",
+          "CsvAnalysisTableSource",
+          "discover_analysis_file_paths",
+          "write_consolidated_analysis_summary",
+          "consolidate_analysis_results",
+          "consolidate_analysis_table_source",
+          "consolidate_results_directories",
+          "consolidate_analysis_file_groups",
+          "consolidate_runtime_analysis_table_output_groups",
+          "consolidate_analysis_source_groups"
+        ],
+        "sha256": "e226156baba4c8285ecb9a19e61b653dbf17865557867905461c4215c2466e8b"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/consolidate_plate_summaries.py",
+        "role": "Global summaries are outer-merged in memory on Well; suffixed duplicate columns are discarded. The architecture page makes no numerical/scientific correctness claim.",
+        "symbols": [
+          "merge_analysis_summary_tables"
+        ],
+        "sha256": "0443488b1b27e0166b20478a226854f3f467960b9ffa2e05a881bdf7bac50ea3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/post_execute.py",
+        "role": "The registered family binds global configuration, projects saved/reused observations, combines values per hook, validates context keys and invokes bound hooks only for present observations.",
+        "symbols": [
+          "PostExecuteHook",
+          "_observations",
+          "_observations_by_name"
+        ],
+        "sha256": "8aa22065640071a14773edf04378d4fad4f833286d5506d0a28046980bf3d399"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/compilation_coordinator.py",
+        "role": "Per-axis compilation binds post-execute hooks from its resolved global config.",
+        "symbols": [
+          "AxisCompilationRequest.context_for"
+        ],
+        "sha256": "30b549ef8382931b14f35e7ea29ab0c8ad6322a5b04f1e96ec8e29048c19570a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Context creation binds hooks from the effective/resolved config and carries the shared FileManager.",
+        "symbols": [
+          "PipelineOrchestrator.create_context"
+        ],
+        "sha256": "413d0682248c7f3d90b6963c30be85ffc303563b85c60433960aaea9af5fe5c0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
+        "role": "Hook execution is guarded by execution_results.is_success after worker/dataset completion. Hook exceptions pass through metadata cleanup, set OrchestratorExecFailed and are re-raised; final cleanup still executes.",
+        "symbols": [
+          "execute_bundle_request"
+        ],
+        "sha256": "4e4846294090554ca8fab3fb183241ef16b7458d27e305403efea3f5859d45d5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "role": "MaterializedRuntimeArtifact receives batch.save().outputs_by_backend; its observation delegates saved output instances to PostExecuteHook rather than regenerating their content.",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "MaterializedRuntimeArtifact"
+        ],
+        "sha256": "8499d4d928020262a422e979fb2176f42b4e884f6664d5edd30b7cc66a17e735"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/outputs.py",
+        "role": "Base Output rejects undeclared text. Concrete text outputs return stored str or decode stored UTF-8 bytes without materializer invocation.",
+        "symbols": [
+          "Output.require_text_content",
+          "TextOutput",
+          "Utf8TextOutput"
+        ],
+        "sha256": "66d3ab863a9958f6e9fc0beef5745c0e3f50dc5f77c22a4c5f52b49b32149f5b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/contracts.py",
+        "role": "Explicit export policy consumes content and projects output parent/path/text tuples.",
+        "symbols": [
+          "MaterializationSpec.observed_runtime_export_contents"
+        ],
+        "sha256": "132143cfe1ccc7bea174acded3203dd0056e862528efb5e5a7ccd72aea195687"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/persistence.py",
+        "role": "Terminal persistence returns no export observations and does not consume the supplied content iterable.",
+        "symbols": [
+          "TerminalMaterializationSpec"
+        ],
+        "sha256": "9c1d26f77dfb5c7832146dd0efe10730b9c4eb307a2c3f0ab778b1a8ced318f1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
+        "role": "The hook requires the compiled output root; it does not select the input dataset field.",
+        "symbols": [
+          "ProcessingContext.require_output_dataset_root"
+        ],
+        "sha256": "8816e1a680676fdc7ce389b1d8686da123f2f485bcf2dd939db499e4bc20809a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner.py",
+        "role": "The planner writes the main-flow output dataset root into plan/context using non-per-step materialization; this is a binding claim, not proof every configured output path differs from the input path.",
+        "symbols": [
+          "PathPlanner._update_core_step_plan",
+          "PathPlanner.plan"
+        ],
+        "sha256": "b0a08c6ef97e31b660ccd158b21d34f0c71027c8616fe1e40ea8e9a6b92a8797"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Per-step save context uses materialized output_dir when present, otherwise the required plan output_dir.",
+        "symbols": [
+          "CompiledStepPlan.artifact_images_dir"
+        ],
+        "sha256": "40627d0999222099652dae6ba9c90de2e1aa21b15f6351e986b2a2e70871adc1"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/base.py",
+        "role": "The sink family owns contextual persistence arguments; the default declares none.",
+        "symbols": [
+          "DataSink.contextual_save_kwargs"
+        ],
+        "sha256": "a54a4b28373c03549278598d50038ae443e2f3e0e30847ee8f7dee21256f8f56"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/filemanager.py",
+        "role": "FileManager requires a DataSink for context projection and delegates directory creation/save to the exact selected backend; save failures propagate as storage failures.",
+        "symbols": [
+          "FileManager.contextual_save_kwargs",
+          "FileManager.save",
+          "FileManager.ensure_directory"
+        ],
+        "sha256": "193350a9ef7b59d5b3aae9b68968fffe58f1c037326cdc9506ba975637098db5"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/omero_local.py",
+        "role": "The concrete virtual sink requires and parses images_dir before exposing that backend-specific save argument.",
+        "symbols": [
+          "OMEROLocalBackend.contextual_save_kwargs"
+        ],
+        "sha256": "03b2014672635f0f1daec2c41e63f79f5df98b32e2affce904cd52469c809f29"
+      },
+      {
+        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
+        "role": "The desktop button uses the selected orchestrator dataset and metadata-declared result directories, scans those directories through consolidate_results_directories and reports returned successes/failures. The filesystem writer/global selected-plate path is distinct from the compiled hook.",
+        "symbols": [
+          "PlateViewerWindow._populate_header_actions",
+          "PlateViewerWindow._consolidate_results"
+        ],
+        "sha256": "791f4f098e432a109cf0e3de2b1cd45add4a2e772409ec137fd39abf4d211e5c"
       }
     ],
     "findings": [
-      "Referenced deleted consolidate_analysis_outputs entry point instead of the registered AnalysisConsolidationHook(PostExecuteHook) lifecycle.",
-      "Described stale runtime materialisation output-selection and ROI runtime-path projection filtering instead of AnalysisConsolidationHook.observe_saved_outputs filtering saved paths via analysis_file_path_is_included before reading Output.require_text_content().",
-      "Authority paths pointed to moved modules (openhcs/core/orchestrator/analysis_consolidation.py and openhcs/core/config.py)."
+      "Replaced stale and moved authorities with the actual post-execute, materialization, runtime/manual source, summary writer, persistence-context and desktop-action owners.",
+      "The landed shared projection selects saved and reused paths before text retrieval. The complete page now describes that order and separates compiled destinations from manual desktop discovery."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified against openhcs/domains/microscopy/analysis_consolidation.py, openhcs/domains/microscopy/config.py, openhcs/core/util/post_execute.py, and openhcs/core/materialization/core.py; rewrote the post-plate hook and output-observation paragraphs to match current code truth and updated moved authority paths."
+      "Complete current page matched to 20 authority files/62 read spans. Reused 61 identical retained bodies; read the changed projection class and exact landed delta. The old eager-text warning is replaced with selection-before-read behavior for both saved and reused outputs.",
+      "Current source-only comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-current-comparison-c4dde9adeaaf.json SHA256 37fe0dccc9cfe156b8ffcdfc619070cd4f7edba05b6cc667b0d2ec2c3aa320e3. Exact symbol invalidation pins use the unchanged scripts/validate_docs.py authority_digest_of helper.",
+      "No pipeline/scientific run, UI action, local/OMERO persistence operation, numerical validation or linked-page acceptance is inferred."
     ]
   },
   {
@@ -596,7 +774,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Owns generic lazy dataclass creation and resolution.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
@@ -622,7 +800,8 @@
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-comparison.json SHA256 b6a03e62d711da405089896e3e9f3261c70eb32cceca1c7ffbb6d07e8f18259f.",
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
-      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11.",
+      "Rebased ownership-only comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/nav-lazy-owner-comparison-c4dde9adeaaf.json SHA256 7520328501e4b4fd7269b4fd86feeefb8d7bcfc3089a3da683a54c278eafbab5. Complete page and changed declaration helper were read; source delta does not change the documented package ownership."
     ]
   },
   {
@@ -875,7 +1054,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Owns generic lazy configuration generation.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       },
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
@@ -906,7 +1085,8 @@
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-comparison.json SHA256 b6a03e62d711da405089896e3e9f3261c70eb32cceca1c7ffbb6d07e8f18259f.",
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
-      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11.",
+      "Rebased ownership-only comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/nav-lazy-owner-comparison-c4dde9adeaaf.json SHA256 7520328501e4b4fd7269b4fd86feeefb8d7bcfc3089a3da683a54c278eafbab5. Complete page and changed declaration helper were read; source delta does not change the documented package ownership."
     ]
   },
   {
@@ -1122,7 +1302,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Owns generated lazy dataclass creation, inheritance and resolution.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       }
     ],
     "findings": [
@@ -1135,7 +1315,8 @@
       "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
       "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
       "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
-      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11.",
+      "Rebased ownership-only comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/nav-lazy-owner-comparison-c4dde9adeaaf.json SHA256 7520328501e4b4fd7269b4fd86feeefb8d7bcfc3089a3da683a54c278eafbab5. Complete page and changed declaration helper were read; source delta does not change the documented package ownership."
     ]
   },
   {
