@@ -105,7 +105,7 @@
   },
   {
     "path": "docs/source/architecture/abstraction_lattices.rst",
-    "source_sha256": "e99e30aec3c326b9541e372544f13e3e5d3d99613945c0700eae56e6f5db8594",
+    "source_sha256": "66aa5d311861b5725f485a1830a6f845de8a8da2171392270ef4903d02c6dccd",
     "audience": [
       "OpenHCS maintainers",
       "extension authors",
@@ -116,49 +116,264 @@
     "authority": [
       {
         "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
-        "role": "Defines the shared enum, nominal-type, and most-derived context selection mixins discussed by the page.",
-        "sha256": "5c00cd4d80f9f0ceffbc2ab95ad8c6abd44a8a66a974959445ef93df08dd4f0d"
+        "role": "Defines enum-key, nearest-nominal-MRO and unique most-derived-context selection, including registration/key declarations.",
+        "symbols": [
+          "EnumKeyedStrategyMixin.for_enum_member",
+          "EnumKeyedStrategyMixin.strategy_type_for_enum_member",
+          "NominalTypeKeyedStrategyMixin.for_nominal_value",
+          "NominalTypeKeyedStrategyMixin.strategy_types_for_nominal_type",
+          "NominalTypeKeyedStrategyMixin.order_nominal_strategy_members",
+          "NominalTypeKeyedStrategyMixin.nominal_type_distance",
+          "MostDerivedContextStrategyMixin.for_context",
+          "MostDerivedContextStrategyMixin.owning_strategy_types",
+          "MostDerivedContextStrategyMixin.build_for_context",
+          "MostDerivedContextStrategyMixin.matches_context",
+          "RegisteredStrategyTypesMixin",
+          "EnumKeyedStrategyMixin",
+          "NominalTypeKeyedStrategyMixin",
+          "MostDerivedContextStrategyMeta",
+          "MostDerivedContextStrategyMixin"
+        ],
+        "sha256": "19bea954c97f3c9a2ccb716035a38d4338c237bb7671eb2703faa281d9070815"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/manual_objects.py",
+        "role": "Actual IdentifyObjectsManuallyModule leaf rejects headless import; inherited measurement/label output roles and setting bindings remain declared.",
+        "symbols": [
+          "IdentifyObjectsManuallyModule"
+        ],
+        "sha256": "a9cfe81a514619678d3c5e0a28f286549c26268276e694be198b7becb1c02cf0"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "role": "Defines CellProfiler module leaves as owners of module identity, lowering, headless-import validation, artifact semantics, and their declaration-derived function catalogue.",
-        "sha256": "d745572c522575b9fca5a089d1d1915a23b784e5bfe9f148a401e3e94517be98"
-      },
-      {
-        "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
-        "role": "Defines the nominal interactive-module family that rejects headless import.",
-        "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Projects declaration-owned callable metadata, including memory contracts and artifact relations, at the nominal boundary.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
-        "role": "Defines the DatasetSource registry and capability-mixin source-selection boundary.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "role": "Module registry lookup, source-contribution fold, no-op default import hook, callable/artifact derivation and ordinary processing configuration templates.",
+        "symbols": [
+          "CellProfilerModule.require_module",
+          "CellProfilerModule.validate_pipeline_import",
+          "CellProfilerModule.processing_config",
+          "CellProfilerModule.source_bindings_for_modules",
+          "CellProfilerModule.combine_callable_contracts",
+          "CellProfilerModule.invocation_callable_contract",
+          "CellProfilerModule.input_source_for_contract",
+          "CellProfilerModule.module_blocks_for_invocation",
+          "CellProfilerModule.finalize_artifact_contract_inputs",
+          "CellProfilerModule._input_group_scope_replacements",
+          "CellProfilerModule._replace_artifact_input_specs",
+          "CellProfilerModule.finalize_artifact_contract_outputs",
+          "CellProfilerModule.artifact_contract_outputs",
+          "CellProfilerModule.artifact_output_relations",
+          "CellProfilerModule.artifact_output_spec",
+          "CellProfilerModule.measurement_output_relations",
+          "CellProfilerModule.single_artifact_lineage_input",
+          "CellProfilerModule.measurement_output_artifact",
+          "CellProfilerModule.callable_contract",
+          "CellProfilerModule.finalize_module_blocks_for_invocation",
+          "CellProfilerModule._artifact_input_record_groups",
+          "CellProfilerModule.artifact_input_bindings_for_reconstruction",
+          "CellProfilerModule._artifact_input_record_groups_for_bindings",
+          "CellProfilerModule._combine_artifact_input_record_groups",
+          "CellProfilerModule.artifact_bindings_for",
+          "CellProfilerModule.declared_artifact_bindings",
+          "CellProfilerModule.active_artifact_bindings",
+          "CellProfilerModule.artifact_names_for_binding",
+          "CellProfilerModule.main_flow_output_specs",
+          "CellProfilerModule.advance_artifact_context",
+          "CellProfilerModule._artifact_context_for_group",
+          "CellProfilerModule._available_artifact_input_specs",
+          "CellProfilerModule._available_artifact_producers_for_input",
+          "CellProfilerModule._normalized_record_setting_names",
+          "CellProfilerModule.artifact_inputs_from_bindings",
+          "CellProfilerModule.artifact_inputs_for_binding",
+          "CellProfilerModule.artifact_input_occurrences_for_binding",
+          "CellProfilerModule.artifact_input_ref_occurrences_equivalent",
+          "CellProfilerModule.bind_artifact_input",
+          "CellProfilerModule.require_available_artifact_input",
+          "CellProfilerModule.artifact_contract_inputs"
+        ],
+        "sha256": "e8d6468277155490e229ab6459d75c0f41bea528806c7a82af65992de7e074fa"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
-        "role": "Defines SourceBindingsSource composing DatasetSource with SourceBindingsConfig declarations.",
-        "sha256": "511e0de1b7db1dbb98b0cd36f8c617247bf508c970b204ced2de502b5bccd528"
+        "role": "Composes declared-file, disk-only and source-binding projection roles, distinguishing physical-file layouts from persisted workspace metadata.",
+        "symbols": [
+          "SourceBindingsSource"
+        ],
+        "sha256": "081618ed2c78239cdef62baa23e91d69a6b5b40825596d328f435b57423ad7ba"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "role": "DatasetSource layout detection, declared selection role, supported backends and workspace-backend registration.",
+        "symbols": [
+          "DatasetSource.__init__",
+          "DatasetSource.source_type_for",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.available_backends",
+          "DatasetSource.get_primary_backend",
+          "DatasetSource._register_virtual_workspace_backend",
+          "DatasetSource.register_workspace_backends"
+        ],
+        "sha256": "aefb44f6d213878508074d906c13231d7ce031265bb61277d4f95f5ac3e7ed6e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Declares source filters/planes/metadata/grouping and freezes binding declarations into a compiled plan; declaration header included.",
+        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_plane_projection.py",
-        "role": "Defines the auto-registering RuntimePlaneAxis family owning plane-index resolution, axis cardinality, post-projection axis semantics, and provenance composition.",
-        "sha256": "dfcb7c90a249fc4c9fba2cd3e43406179bee7f363ba1f585622d2086b11429c7"
+        "role": "Plane-axis root contracts, runtime-slice/source-binding leaves, absent-axis rejection and generic index/cardinality projection caller.",
+        "symbols": [
+          "RuntimePlaneAxis.plane_index",
+          "RuntimePlaneAxis.axis_size",
+          "RuntimePlaneAxis.projected_axis",
+          "RuntimePlaneAxis.compose_provenance",
+          "RuntimeSlicePlaneAxis",
+          "SourceBindingPlaneAxis",
+          "NoPlaneAxis.projected_axis",
+          "NoPlaneAxis.compose_provenance",
+          "RuntimePlaneAxisValueProjection.from_projector"
+        ],
+        "sha256": "3470fa19bb94ce30c7de941cefb041ecb156d391fe4f5bfe7cc3086d5d3fcd83"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_declarations.py",
+        "role": "Capability identity/contracts/effects/exposure and transport-owned instruction strategy declarations.",
+        "symbols": [
+          "CapabilityTransport",
+          "AgentCapabilityDeclaration",
+          "LocalStdioCapabilityTransportSemantics.server_instructions",
+          "HostedHttpCapabilityTransportSemantics.server_instructions"
+        ],
+        "sha256": "71bad1d8c5ecfee2f848d532690d817a199d853225382fde11e5df3702738d1e"
       },
       {
         "path": "openhcs/agent/capabilities.py",
-        "role": "Defines capability identity, transport availability, effects, and surface metadata on registered declarations.",
-        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
+        "role": "Microscopy GenerateSyntheticPlateCapability declares its request/result, service call, effects and surface availability.",
+        "symbols": [
+          "GenerateSyntheticPlateCapability"
+        ],
+        "sha256": "9b5ea459e9f8c609a2af7432417a59069e613ba9b2fcbbde8ec3605aa093b50b"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
+        "role": "Queries module declarations, resolves exact target contracts, lowers adjacent runs with contract/context checks and creates public FunctionStep/PipelineConfig declarations.",
+        "symbols": [
+          "_parsed_target_units",
+          "_parsed_pipeline_declaration",
+          "_public_pipeline",
+          "import_cellprofiler_pipeline",
+          "_lower_module_batch"
+        ],
+        "sha256": "677311c290c8a3c47927a216fc4a7ca088cbc0da18886241fbd348c27be181bd"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_settings.py",
+        "role": "Inherited binding template delegates declared settings, module postprocessing and finalization.",
+        "symbols": [
+          "CellProfilerModuleSettings.bind_settings"
+        ],
+        "sha256": "c683a305cea8f52503a1c4c8f4740ac5e6e0e6f9e8f62efbc283810867a55ac1"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
+        "role": "Default module callable resolution delegates canonical lookup to the inherited declaration.",
+        "symbols": [
+          "CellProfilerModuleCallableABI.resolve_function"
+        ],
+        "sha256": "73067b968d44a19e02c65543386e0316f04d24e2ee470ac970e31e5b4d4d00b1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_image_values.py",
+        "role": "ImagePayloadMetadata.compose delegates source metadata and provenance composition to the selected nominal plane axis.",
+        "symbols": [
+          "ImagePayloadMetadata.compose"
+        ],
+        "sha256": "835a08bc2dc36ab1fcdfd8a1b68a39b75bbcb6ca458d837f73000e24e6b8645b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
+        "role": "ArtifactSpecRelation owns source/target admissibility, dependency references, optional semantic projections and plan-role applicability.",
+        "symbols": [
+          "ArtifactSpecRelation"
+        ],
+        "sha256": "43cc9f9dbecf8c77163944b70a2fd9a337b0952c0e835f2c251a7a5897b255de"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
+        "role": "SourceAssignmentBase declares alias, source selector/origin and assigned component identity with validation; declaration header included.",
+        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/server.py",
+        "role": "Generic builder obtains transport instructions and declaration-derived capability selection, bindings, tool metadata and schemas.",
+        "symbols": [
+          "build_server"
+        ],
+        "sha256": "5bb090e2d7a4439e186439e129bc58057df52baf1ca61f975b43585de410d846"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/compile_time_contracts.py",
+        "role": "CellProfiler invocation provider/factory contributes declaration-derived invocation contracts to ordinary compiler providers.",
+        "symbols": [
+          "CellProfilerInvocationContractProvider",
+          "CellProfilerInvocationContractProviderFactory"
+        ],
+        "sha256": "aa65b3aac28bf49678788a8687c33af113c65696d2b5860553551726cd90c5e9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "CallableContract validates and derives callable-owned artifact/memory contracts and parameter bindings.",
+        "symbols": [
+          "CallableContract.__post_init__",
+          "CallableContract.from_callable",
+          "CallableContract.artifact_specs",
+          "CallableContract.validate_artifact_input_parameter_bindings",
+          "CallableContract._allows_multiple_artifact_bindings"
+        ],
+        "sha256": "f5a4d3114fe554205cd65066fda59baf7833b9a90b342d20efcee9cf42ce4140"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Public FunctionStep construction and runtime processing consume resolved declarations and execution groups.",
+        "symbols": [
+          "FunctionStep.__init__",
+          "FunctionStep.process",
+          "FunctionStep.resolve_execution_groups"
+        ],
+        "sha256": "c964b3e52e5ad7cf581c98b2b98b11e51d4ba4f079dc8b0348578241e3386348"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Ordinary compiler resolves lazy declarations and initializes/compiles per-axis step plans through its declared stages.",
+        "symbols": [
+          "PipelineCompiler.initialize_step_plans_for_context",
+          "PipelineCompiler._ensure_initial_step_plans",
+          "PipelineCompiler.resolve_lazy_dataclasses",
+          "PipelineCompiler.compile_single_axis_context",
+          "PipelineCompiler._run_post_plan_compile_stages"
+        ],
+        "sha256": "ccf9784ba32c4336d1dc5e59cfb40269a28858cca5b92d6ed6c1cb183f3cf2a4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "CompiledStepPlan declaration/fields and for_step construction hold resolved execution consequences, not a second authoring source.",
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Replaced the unsupported no-overrides redundancy test with preservation of required identity, membership, data and supported-change answers; distinguished lifecycle-owned projections from independent mirrors.",
+      "Replaced the stale interactive-module-family authority with IdentifyObjectsManuallyModule.validate_pipeline_import; the shared module hook is a no-op.",
+      "Narrowed the packaging statement to traced MCP schemas/runtime bindings, removed the broader converter-history inventory and GrayToColor rationale, and corrected9434d847 to its actual selector changes."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified all ownership boundaries, symbols (CellProfilerModule, CallableContract, ArtifactSpecRelation, DatasetSource, SourceBindingsSource, RuntimePlaneAxis, AgentCapabilityDeclaration, metaclass-registry strategy mixins), :doc: links, and authority files including updated module_declarations.py (discovery_recursive=True); no edits required."
+      "Complete page source comparison against21files/110selected spans and3declaration/field headers; both local doc routes resolve. Private receipt /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/abstraction-lattice-comparison-59c746f74.json SHA256 add7c6eb8ef1acb00ae17102bf270292d43a121132ca222d699445d1fa6fedcc.",
+      "Current sources cover module lookup/validation/binding/public lowering, ordinary compiler/step/plan ownership, source-layout versus binding declarations, axis-owned projection/provenance and capability/transport-driven MCP schemas. Previously read bodies transfer only after exact retained-span equality.",
+      "Conceptual deletion criteria preserve all required answers across supported changes (semantic-completeness Theorem4.8; less-is-harder Theorem2.6). History references are resolved navigation, not current functional proof; only9434d847 strategy code delta is used as an implementation comparison.",
+      "Source/declaration comparison only: no imported runtime, image/scientific run, numerical-equivalence, packaging-content, whole-repository absence or release acceptance. Other linked pages retain their own unfinished scope."
     ]
   },
   {

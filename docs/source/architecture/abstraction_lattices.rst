@@ -24,10 +24,11 @@ Start with the semantic question an abstraction answers. Examples include:
 - Which runtime value projection applies to this nominal value type?
 - Which dataset source recognises and projects this source layout?
 
-A valid owner contains facts that cannot be obtained from another declaration.
-A mirror derives or copies its answer from an existing owner and then exposes
-the copy as authoritative. Deleting a mirror leaves the original question
-answerable; deleting the true owner does not.
+An owner declares requirements or owns a specific derived result and its
+lifecycle. A read-only projection can expose that result without creating a
+second authority. A mirror independently maintains an answer already owned
+elsewhere, leaving two places that must agree. Removing it is valid only when
+the original owner still preserves every required answer.
 
 ``AutoRegisterMeta`` and ``__registry__`` establish discovery mechanics, not
 ownership. A registered family is justified only when its leaves own distinct
@@ -41,8 +42,10 @@ Parallel lattice
   question already owned elsewhere. Both surfaces must be kept in sync.
 
 Unnecessary nominal abstraction
-  A registry family adds identity and discovery but no distinct behaviour. A
-  value object, mapping, or direct call would preserve every fact.
+  A family is unnecessary only when a replacement preserves every required
+  identity, membership, declared value, lookup choice, and behaviour across
+  supported changes. An empty body or absence of method overrides does not
+  establish that equivalence.
 
 Nominal mirror
   A typed declaration or registry copies fields from another nominal owner.
@@ -62,7 +65,7 @@ The following boundaries are defined by the current source declarations:
   Module leaves own module names, settings binding, callable resolution, source
   contribution, headless-import validation, execution scope, and
   module-specific artifact derivation. ``pipeline_import`` and compiler
-  providers query those leaves rather than a module-name policy table.
+  providers query those declarations through the shared module root.
 
 ``CallableContract`` and ``ArtifactSpecRelation``
   ArrayPipe owns these contracts, their generic relations, and
@@ -90,8 +93,8 @@ Strategy selection mixins
   declaration registry.
   ``CapabilityTransport`` members carry their transport-specific server
   instruction strategies, so the generic MCP builder does not restate the
-  closed transport set. Packaging artifacts are projections, not independent
-  tool catalogues.
+  closed transport set. MCP tool schemas and runtime bindings are projections
+  of the registry, not independent tool catalogues.
 
 Worked boundaries
 -----------------
@@ -99,11 +102,10 @@ Worked boundaries
 CellProfiler translation
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The historical converter accumulated a function catalogue, compatibility
-runtime, module-role tables, settings file trees, and generated-pipeline
-sidecars. Those surfaces answered questions now owned by
-``CellProfilerModule`` leaves, ``CallableContract``, public ``FunctionStep``
-declarations, and the ordinary compiler/runtime path.
+CellProfiler translation uses ``CellProfilerModule`` leaves,
+``CallableContract``, public ``FunctionStep`` declarations, and the ordinary
+compiler/runtime path. The importer resolves enabled module names through the
+shared root, then asks the selected declarations for module-specific semantics.
 
 The current boundary is:
 
@@ -143,11 +145,12 @@ behaviour selected through one shared contract. Current
 axis cardinality, post-projection axis semantics, and provenance composition
 for each runtime plane axis.
 
-A static scheme-to-value association with no polymorphic behaviour does not
-gain an owner merely by becoming an auto-registering class hierarchy. Historical
-GrayToColor resolver declarations were collapsed for this reason. The durable
-question is not how many leaves exist, but whether the family owns behaviour
-that generic consumers need to select polymorphically.
+A static scheme-to-value association can use an enum payload or mapping when
+that representation preserves every required distinction. A nominal family can
+instead own required identity, membership, or declared data even when its leaves
+have no methods. Registration alone proves neither necessity nor redundancy.
+The durable question is which required answers the declaration owns and how
+consumers obtain them, not how many leaves or overrides it has.
 
 Owner-side specialisation
 -------------------------
@@ -187,7 +190,8 @@ The Git history records why these boundaries exist:
   authority;
 - ``a5f9d99d`` and ``f9af176b`` moved contract derivation into ordinary
   compilation;
-- ``9434d847`` established the shared registry-selection strategies;
+- ``9434d847`` added most-derived context selection and refined nominal-type
+  precedence in the shared strategies;
 - ``4b3e0ce9`` collapsed microscope and materialisation helper registries.
 
 These commits are historical evidence, not current API documentation. Verify a
