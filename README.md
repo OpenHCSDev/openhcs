@@ -120,10 +120,11 @@ Give a supported MCP client a microscopy folder or plate and an analysis goal. I
 <td width="50%" valign="top">
 
 ### ⚡ Multiprocessing & GPU Acceleration
-Bounded worker lanes use `ProcessPoolExecutor` by default, with deterministic
-well assignment and sequential processing inside each lane. Compiled callable
-contracts select framework-local GPU devices independently; single-worker and
-debugging configurations can use inline or threaded execution.
+Bounded worker lanes support process-pool and fork-inherited subprocess
+execution, with deterministic well assignment and sequential processing inside
+each lane. Compiled callable contracts select framework-local GPU devices
+independently; single-worker and debugging configurations can use inline or
+threaded execution.
 
 </td>
 </tr>
@@ -165,7 +166,7 @@ Open `.cppipe` files in the desktop application or lower them from Python into o
 <td width="50%" valign="top">
 
 ### 🤖 MCP Agent Automation
-Use the local stdio MCP server with ChatGPT desktop, Codex, Claude Desktop, and other supported clients, or deploy the separately secured HTTP surface. The graphical installers register detected local clients automatically. Capability profiles, schemas, knowledge, UI attachment, authoring, execution, runtime inspection, viewer review, and governed custom-function registration are projected from typed authorities rather than duplicated tool lists.
+Use the local stdio MCP server with ChatGPT desktop, Codex, Claude Desktop, and other supported clients, or deploy the separately secured HTTP surface. The graphical installers offer registration for detected local clients and report its outcome separately from application installation. Capability profiles, schemas, knowledge, UI attachment, authoring, execution, runtime inspection, viewer review, and governed custom-function registration are projected from typed authorities rather than duplicated tool lists.
 
 </td>
 </tr>
@@ -203,7 +204,7 @@ graph TD
 | [**PolyStore**](https://github.com/OpenHCSDev/PolyStore) | Unified I/O & stream payloads | Generic storage and streaming payload primitives, backend lifecycle, virtual workspaces, atomic writes, format detection, and ROI extraction |
 | [**ZMQRuntime**](https://github.com/OpenHCSDev/ZMQRuntime) | Process & transport runtime | Generic request, status, progress, cancellation, process-lifecycle, and viewer-control transport protocols |
 | [**PyQT-reactive**](https://github.com/OpenHCSDev/PyQT-reactive) | UI form generation | React-style reactive forms from dataclasses with cross-window sync and flash animations |
-| [**formbridge**](https://github.com/OpenHCSDev/formbridge) | Toolkit-neutral forms and UI bridge | The form model, help and code documents, and the running-UI bridge contracts, client and server; imports no GUI toolkit, so headless MCP uses it without Qt |
+| [**formbridge**](https://github.com/OpenHCSDev/formbridge) | Toolkit-neutral forms and UI bridge | The toolkit-neutral form model, help and code documents, and running-UI bridge contracts, client and server; Qt support is an optional extra |
 | [**pycodify**](https://github.com/OpenHCSDev/pycodify) | Code ↔ object conversion | Python source as serialization format — type-preserving, diffable, editable, with collision handling |
 | [**python-introspect**](https://github.com/OpenHCSDev/python-introspect) | Signature analysis | Pure-Python function/dataclass introspection for automatic UI generation and contract analysis |
 | [**metaclass-registry**](https://github.com/OpenHCSDev/metaclass-registry) | Plugin discovery | Zero-boilerplate registry system powering microscope handler and storage backend auto-discovery |
@@ -222,7 +223,7 @@ graph TD
 |:-------|:--------|
 | ImageXpress | Native plate and metadata handling |
 | Opera Phenix | Native plate and metadata handling |
-| Bio-Formats | Arbitrary folders and supported microscopy containers |
+| Bio-Formats | Folders of supported images and microscopy containers |
 | OMERO | Remote image and metadata access |
 | OpenHCS format | Native generated and materialized plates |
 
@@ -241,10 +242,11 @@ Source handlers are auto-detected and extensible through `metaclass-registry`.
 | PyTorch, JAX, and TensorFlow functions | Declared CPU/GPU arrays |
 | User custom functions | Declared by their memory-type decorator |
 
-The connected execution server owns the available catalog, so remote GPU and
-custom-function availability is reflected without a manually maintained list.
-`ArrayBridge` provides compatible memory conversion, including zero-copy paths
-where supported.
+For local workflows, the configured execution server owns the available
+catalog, including its GPU and custom functions. The hosted HTTP surface uses
+its own in-process catalog. Neither requires a manually maintained function
+list. `ArrayBridge` provides compatible memory conversion, including zero-copy
+paths where supported.
 
 </td>
 </tr>
@@ -482,9 +484,9 @@ Generated documents import declarations from their owning packages. Loading them
 </details>
 
 <details>
-<summary><b>Cross-Window Live Updates</b> — class-level registry + Qt signals</summary>
+<summary><b>Cross-Window Live Updates</b> — ObjectState notifications + scoped refreshes</summary>
 
-A class-level registry tracks all active form managers. When a value changes in any config window, Qt signals propagate the change to every affected window with debounced, scope-isolated refreshes. Global → Pipeline → Step cascading with per-orchestrator isolation. Powered by `PyQT-reactive`. [Read more →](https://openhcs.readthedocs.io/en/latest/architecture/parameter_form_lifecycle.html)
+Root forms subscribe to their ObjectState's resolved-value and state-change notifications. Changed field paths are coalesced into widget and placeholder refreshes; forms release those subscriptions when disposed. ObjectState supplies Global → Pipeline → Step inheritance with per-orchestrator scope isolation, while `PyQT-reactive` updates the views. [Read more →](https://openhcs.readthedocs.io/en/latest/architecture/parameter_form_lifecycle.html)
 
 </details>
 
