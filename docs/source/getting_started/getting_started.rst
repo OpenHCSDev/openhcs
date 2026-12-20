@@ -94,7 +94,7 @@ does not open, run ``openhcs --log-level DEBUG`` from a terminal and use
 :doc:`../guide_for_biologists/troubleshooting_FAQ` to locate the log.
 
 Optional end-to-end analysis demo
---------------------------------
+---------------------------------
 
 The following command generates data and runs an analysis; it is not a passive
 startup or health check. It needs the MCP and viewer capabilities installed

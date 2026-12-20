@@ -2812,7 +2812,7 @@
   },
   {
     "path": "docs/source/getting_started/getting_started.rst",
-    "source_sha256": "1f81d2036cc5b4a5e076abaddcfa1b5970e10c721151cd2980fe4257e4610a08",
+    "source_sha256": "92ebec02f1bb9c79c4f9c57d59827df868937caf2b5b0efe026fa200fcf8772b",
     "audience": [
       "new desktop users",
       "Python installers"
@@ -7415,7 +7415,7 @@
       {
         "path": "docs/source/getting_started/getting_started.rst",
         "role": "The complete current target actually contains desktop installer, manual Python/optional-capability, launch verification, local verification and update sections. This pin tracks target content/location, not acceptance of those procedures.",
-        "sha256": "1f81d2036cc5b4a5e076abaddcfa1b5970e10c721151cd2980fe4257e4610a08"
+        "sha256": "92ebec02f1bb9c79c4f9c57d59827df868937caf2b5b0efe026fa200fcf8772b"
       }
     ],
     "findings": [
@@ -8929,7 +8929,7 @@
       {
         "path": "docs/source/getting_started/getting_started.rst",
         "role": "Actual linked navigation target: getting_started/getting_started.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "1f81d2036cc5b4a5e076abaddcfa1b5970e10c721151cd2980fe4257e4610a08"
+        "sha256": "92ebec02f1bb9c79c4f9c57d59827df868937caf2b5b0efe026fa200fcf8772b"
       },
       {
         "path": "docs/source/concepts/core_model.rst",
