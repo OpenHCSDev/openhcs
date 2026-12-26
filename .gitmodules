@@ -8,8 +8,8 @@
 	branch = main
 [submodule "external/arraybridge"]
 	path = external/arraybridge
-	url = https://github.com/OpenHCSDev/arraybridge.git
-	branch = benchmark-platform
+	url = https://github.com/OpenHCSDev/ArrayBridge.git
+	branch = main
 [submodule "external/metaclass-registry"]
 	path = external/metaclass-registry
 	url = https://github.com/OpenHCSDev/metaclass-registry.git
@@ -25,7 +25,7 @@
 [submodule "external/PolyStore"]
 	path = external/PolyStore
 	url = https://github.com/OpenHCSDev/PolyStore.git
-	branch = cellprofiler-raster-image-formats
+	branch = main
 [submodule "external/pyqt-reactive"]
 	path = external/pyqt-reactive
 	url = https://github.com/OpenHCSDev/PyQT-reactive.git
