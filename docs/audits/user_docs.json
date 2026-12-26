@@ -41,7 +41,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf",
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b",
         "role": "Complete bounded methods: constructor39 lines, initialize74, get_effective_config21, compile_pipelines19, run_in_process16 and execute_compiled_bundle34. Saved ObjectState resolution, compile delegation, logged progress creation and explicit lower-level arguments support the application-scoped sketch. Other worker/cleanup implementations are not newly claimed."
       },
       {
@@ -51,7 +51,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/progress/types.py",
-        "sha256": "fb8f831e7442b4f329ff085644d2153fbc15a831505d733a761ec87f9bae0d28",
+        "sha256": "b6cd98d0d57630dd59d88f66dee3e8b282252bac0efd1d829dc56fd73b3d897a",
         "role": "Reads the complete five-line LoggedProgressQueue implementation and the ProgressExecutionContext declaration/fields. These are ArrayPipe progress owners, not arraybridge.types. The API sketch delegates their construction to run_in_process instead of inventing raw queue/identity wiring."
       },
       {
@@ -61,7 +61,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66",
+        "sha256": "c99c80905cb388b115af11cfa3e4471abbcee9f5ad5ff03516ce2ac96e03eaca",
         "role": "Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -179,7 +179,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
@@ -429,7 +429,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read benchmark console/capability entrypoints and package-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and packaging clauses are unchanged. Earlier exactc4 wheel evidence remains historical, not new installed/scientific evidence.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -589,7 +589,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
@@ -906,7 +906,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines plane/full-stack execution through the invocation environment and nominal strategy, not the decorator name alone.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       }
     ],
     "findings": [
@@ -988,7 +988,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
@@ -1170,7 +1170,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, console/extension entrypoints and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and kernel/declaration/package-ownership clauses are unchanged. No new installed/scientific claim.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -1318,7 +1318,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
@@ -1738,7 +1738,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
@@ -2146,12 +2146,12 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, entrypoints, module ownership and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor is unchanged. No installed/release inference.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "openhcs/__init__.py",
         "role": "Actual OpenHCS/Microscopy activation before application use; comments are not substituted for execution order.",
-        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
+        "sha256": "c99c80905cb388b115af11cfa3e4471abbcee9f5ad5ff03516ce2ac96e03eaca"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2569,7 +2569,7 @@
           "BatchSubmitWaitEngine.run",
           "CallbackBatchSubmitWaitPolicy"
         ],
-        "sha256": "9ffea06b19e719fb0f9c202185d88e2cb2b9748904e8eea1845b957c5cbf1018"
+        "sha256": "3e7a8c43ce0580144baef0d409c87cb3c09a4c5f39ba651d8840907aecf9fe6c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
@@ -2822,7 +2822,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Retains the previously read Python range, extras116-200, GPU requirements232-251 and scripts300-320. The complete current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; manual-install/profile clauses and independent build floor are unchanged. The dev centrosome omission remains metadata, not an external-wheel/platform-runtime claim."
       },
       {
@@ -4388,7 +4388,7 @@
           "VolumetricToSliceContract"
         ],
         "role": "Defines the invocation environment and per-plane, full-stack, selected-mode and stack-reduction execution paths. ContractCall controls plane splitting and full-stack inputs; actual family bodies246-776 read.",
-        "sha256": "88967803824bb1927ba533f38b3aa79bc3a1633225ae6c7e06aa5ae8bdcc4010"
+        "sha256": "15b6c923da130644d2eae8309db0fc23addc16dd3e4500a9db529070488833ed"
       }
     ],
     "findings": [
@@ -4763,7 +4763,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66",
+        "sha256": "c99c80905cb388b115af11cfa3e4471abbcee9f5ad5ff03516ce2ac96e03eaca",
         "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -4912,7 +4912,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and optional-capability/installation clauses are unchanged. No wheel/platform-runtime claim is added."
       },
       {
@@ -4922,7 +4922,7 @@
           "BatchSubmitWaitEngine.run",
           "CallbackBatchSubmitWaitPolicy"
         ],
-        "sha256": "9ffea06b19e719fb0f9c202185d88e2cb2b9748904e8eea1845b957c5cbf1018"
+        "sha256": "3e7a8c43ce0580144baef0d409c87cb3c09a4c5f39ba651d8840907aecf9fe6c"
       }
     ],
     "findings": [
@@ -5181,7 +5181,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and tutorial install/profile clauses are unchanged. No generator, GUI, wheel/platform-runtime or scientific execution result is transferred."
       },
       {
@@ -5418,12 +5418,12 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/startup.py",
         "role": "Complete362-line module read: typed phase/status vocabulary, complete-entry JSONL writer/reader, process/cancellation/status observers and presentation. A retained complete event is evidence of the last reported phase, not a readiness or failure-free startup guarantee.",
-        "sha256": "5d7169974e24f075b79d4775ce9be264d0380e309cdc3d43e584a6e8e3d4515d"
+        "sha256": "f4abdaed08f98362669e28a8a4a9fee23a55f9ac0496848d86cabbc19736be4f"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Complete EndpointApplication834-853 and EndpointApplicationCompatibility857-877 read: nonempty declared identity/version and exact expected/observed equality, with typed mismatch. No source-directory integrity or whole wire module claim.",
-        "sha256": "6ccef9513a6d255cc9fda744ee13ea921d7e561bc6c04f642a2183d4fa3bf74a",
+        "sha256": "80e5d7acb42e08a7d453cb97ebc49a05f42fa19947345c3c78f169f9a4596564",
         "symbols": [
           "EndpointApplication",
           "EndpointApplicationCompatibility"
@@ -6123,12 +6123,12 @@
       {
         "path": "pyproject.toml",
         "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "external/PolyStore/pyproject.toml",
         "role": "Parsed actual bioformats dependency array supplying PyImageJ/imglyb/scyjava. Whole TOML pin conservatively binds this declaration, not every package setting.",
-        "sha256": "caf0d211dee3b21e65671d3d6b5f0177ead835daf8bdbaa67612ae947cc1e7e1"
+        "sha256": "f203983f17b2f2e405ca8fa6b1cb1be501a85347be7e1b0664d939eb06dfcabf"
       },
       {
         "path": "external/PolyStore/src/polystore/imagej_runtime.py",
@@ -6306,7 +6306,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/streaming/server.py",
         "role": "Complete161-line generic streaming server compared: transport base, image acknowledgments and heartbeat. ACK send failure is logged and returns false, so delivery is not promised.",
-        "sha256": "6a587842676bdd2f414d8df8f277e5e671a5f41a7b3c4615bf1ea2a5da182834"
+        "sha256": "fefb1d9278521ee1960b16f7bdeba1178ebcd437b7784e31e88a205bf3d4a796"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/streaming/process_manager.py",
@@ -6316,7 +6316,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/server.py",
         "role": "Complete selected constructor/start/stop/message-response methods compared: transport is bound separately from viewer UI; PING readiness is not a visible Fiji window. Other generic server methods are outside this scope.",
-        "sha256": "6fce6f83858818c6fb49f7675cff35f9ed5f40b8abd40739ccae83acfa82f3a8",
+        "sha256": "ebeb0c876557c1e6ecc1f4b2ec16ac72a6e1aedee8b2d433ed26f810e2d3de11",
         "symbols": [
           "ZMQServer.__init__",
           "ZMQServer.start",
@@ -6328,7 +6328,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_state.py",
         "role": "Complete selected manager/record/public wrapper compared: healthy cached reuse under acquisition lock, explicit launch-admission check and unchanged existing viewer on rejection.",
-        "sha256": "354c97b59c93333e0d5c4a165e5a8f341418a7908e1b2fd3502639e9fb176a18",
+        "sha256": "8f3b45783b5faadd6a6878744b2f7a420b28215967a112f72c783bda1e9c172c",
         "symbols": [
           "ViewerInstance",
           "ViewerStateManager.get_or_create_viewer",
@@ -6338,7 +6338,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Complete control-message/status enums compared: STATE/PAYLOADS/CLEAR_STATE/SETTLE identities and explicit success/error status, not a whole-protocol runtime qualification.",
-        "sha256": "e7a6c3a65086f9776474725741ba93af6db12c380be4351e5859189944b81a38",
+        "sha256": "29ab099fc3d512d53c07a8506d7143d4a1e2518bdb896815c1011340599076e3",
         "symbols": [
           "ViewerControlMessageType",
           "ViewerProtocolStatus"
@@ -6464,7 +6464,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
         "role": "Declares ArrayLibrary framework capabilities, device operations, OOM recognition, and ArrayLibrary.child_environment().",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a"
       },
       {
         "path": "external/PolyStore/src/polystore/constants.py",
@@ -6641,7 +6641,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -6862,7 +6862,7 @@
           "ZMQCompilationRequest"
         ],
         "role": "Compared complete request class: reuse validates saved compile-artifact identity; fresh compilation calls actual orchestrator.compile_pipelines and wraps its bundle in compiled invocation, rejecting empty compiled contexts. Source admission only, not endpoint/process/scientific acceptance.",
-        "sha256": "752d2f87f5a48867fdc410c62c4e4fc1a58b8e485beda9d1a63487d9215a311a"
+        "sha256": "88ae34421bb1dddbc92b6c0b8bdd0cc47a66b4f0cb763a04d6a9b1bba786368b"
       }
     ],
     "findings": [],
@@ -7066,7 +7066,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -7152,7 +7152,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Declares OpenHCS viewer messages, launch policy, settlement records, and server contract over ZMQRuntime.",
-        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
+        "sha256": "adf0c1839707bb0a22a51499a2c2f14e92e602e5244b542305c0be00b46fd5d5"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",
@@ -7270,7 +7270,7 @@
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Read ROI/pixel supported-extension fields427\u2013452, payload-to-array199\u2013204, exact type detection260\u2013275 and batch preparation303\u2013340. Conservative whole-module guard also catches changed supported-format/type declarations; unselected transport/shared-memory bodies are not scored as read. Empty payloads are not accepted as display elements.",
-        "sha256": "d39fa7eb13bdb7e571a25b9eed1fc295237f48b0d0a53f7bf45367cb5391fd97"
+        "sha256": "7992f9aeaf47c057ae356e5eed8235601ea173ff0cfa49ad2c3ba5746111fdf1"
       },
       {
         "path": "external/PolyStore/src/polystore/roi.py",
@@ -7332,7 +7332,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared license-files inclusion and first-party package discovery with provenance packet41c92f73. Conservative whole-file metadata guard; no optional-dependency installation or public distribution claim.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       }
     ],
     "findings": [],
@@ -7614,7 +7614,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Complete778-line contract owner compared, including filled middle reads recorded in checkpoint36: natural per-plane splitting, unsplit bypass, whole-stack execution and flexible controls. This does not establish algorithmic parity.",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963"
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/aligned_image_execution_modes.py",
@@ -8016,7 +8016,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Package import activates the OpenHCS Application before importing axis/domain registrations; selected Sphinx configuration imports this package for its version.",
-        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
+        "sha256": "c99c80905cb388b115af11cfa3e4471abbcee9f5ad5ff03516ce2ac96e03eaca"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -8081,7 +8081,7 @@
       {
         "path": "website/assets/gallery/release-media-record.json",
         "role": "Checked-in publication record supplies image paths and exact published bytes. The eighteen ui-* illustrations match those bytes; null source fields do not establish capture provenance or current live-state equivalence.",
-        "sha256": "8bf341e8a0fd5ca9cc93a9a28b7c481fb60ab64c070aced6c962a16988def86d"
+        "sha256": "d80ca8771c0cefa04265d7f893ba4a7160075437133eea386fc2a61693fde2b1"
       },
       {
         "path": "docs/source/guide_for_biologists/basic_interface.rst",
@@ -8270,7 +8270,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "PipelineOrchestrator.create_context passes bound hooks into the compiling context using the effective/resolved configuration.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
@@ -8280,7 +8280,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
         "role": "Actual bundle caller runs PostExecuteHook.run_all only after successful lane/dataset outcomes, before metadata finalization; this is the live success-path consumer rather than a hook docstring.",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
@@ -8366,7 +8366,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Applies canonical contract/runtime controls and reconstructs the registry-owned callable wrapper.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
@@ -8553,12 +8553,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "openhcs/__init__.py",
         "role": "Activates the OpenHCS process environment and projects dependency policy before application/domain activation; not a guarantee that custom Python cannot import GPU libraries.",
-        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
+        "sha256": "c99c80905cb388b115af11cfa3e4471abbcee9f5ad5ff03516ce2ac96e03eaca"
       },
       {
         "path": "openhcs/utils/environment.py",
@@ -8603,7 +8603,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Default supports_cpu_only admits only unbound/NumPy memory registries; declaration owners can specialize that capability.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
@@ -8653,7 +8653,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
         "role": "Explicit import helpers can still import a library; child_environment starts with the current environment and adds only unset library defaults.",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
@@ -8663,7 +8663,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
         "role": "Thread/inline work shares process state; process-pool startup preserves CPU mode and reprojects dependency import policy in the worker initializer.",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/fork_worker_lane_runners.py",
@@ -8759,7 +8759,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
         "role": "Projects the local MCP catalogue endpoint from the canonical UI configuration.",
-        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b"
+        "sha256": "80d65b114257f3ff75a6a7e7c93b03de7a1a70162287e750a9522409a94ead6d"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -8794,12 +8794,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Declares Pure2DContract, Pure3DContract, VolumetricToSliceContract, and FlexibleContract processing contracts.",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/manager.py",
@@ -8838,7 +8838,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
         "role": "Defines ArrayLibrary.scale_dtype and NumPy float-to-integer scaling versus integer-to-integer casting at the callable dtype boundary.",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a"
       },
       {
         "path": "openhcs/processing/backends/processors/numpy_processor.py",
@@ -9027,7 +9027,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "openhcs/cli.py",
@@ -9246,7 +9246,7 @@
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "ae756645c86131d81da9543429821b96ec49e3cf472285fbf5f1db3e48841366"
+        "sha256": "d44cad5c842c43a14a35c82acf9d6957c3cd6d97fcbb8aff83fe1c2efccd66d1"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -9340,7 +9340,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Owns shared viewer control/status wire identities and transport contracts, not the microscopy display-configuration declarations.",
-        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
+        "sha256": "adf0c1839707bb0a22a51499a2c2f14e92e602e5244b542305c0be00b46fd5d5"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",

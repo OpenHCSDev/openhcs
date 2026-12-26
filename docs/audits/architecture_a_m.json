@@ -497,7 +497,7 @@
         "symbols": [
           "execute_bundle_request"
         ],
-        "sha256": "4e4846294090554ca8fab3fb183241ef16b7458d27e305403efea3f5859d45d5"
+        "sha256": "e24c7db7a1dda4e9e4bcc8c546238fba1873b212d1dd59f31499dc0023f9cb50"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
@@ -949,7 +949,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
         "role": "Selected batch workflow owners: SubmittedBatchJob, BatchSubmitWaitPolicyABC, CallbackBatchSubmitWaitPolicy, BatchSubmitWaitEngine. Exact selected source scope, not whole-module/runtime acceptance.",
-        "sha256": "c447b2ccbc372a5336f5a3b32844b896dc5d58566cb3de31640ae3be2379edee"
+        "sha256": "862468eacabe0fac84c4b863381aa59b4ee5c490c3a9476c699c4aa6b7393377"
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/execution_client.py",
@@ -964,7 +964,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
         "role": "Selected batch workflow owners: EndpointClientSession, ClientEndpointConnection. Exact selected source scope, not whole-module/runtime acceptance.",
-        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
+        "sha256": "c29cb98508395d66c9baf081e0bd542fb2f452ece90b5a36cdfa692289c1e4f4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/execution/execution_state.py",
@@ -1406,7 +1406,7 @@
           "EndpointApplication",
           "EndpointApplicationCompatibility"
         ],
-        "sha256": "6ccef9513a6d255cc9fda744ee13ea921d7e561bc6c04f642a2183d4fa3bf74a"
+        "sha256": "80e5d7acb42e08a7d453cb97ebc49a05f42fa19947345c3c78f169f9a4596564"
       },
       {
         "path": "openhcs/agent/ui_bridge_application.py",
@@ -2063,7 +2063,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: PipelineOrchestrator, _pipeline_compilation_coordinator_open_axis_compiler, _pipeline_compilation_coordinator_compile_axis_value, _pipeline_compilation_coordinator_compile_sequential_axis_contexts. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
@@ -2266,12 +2266,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: worker_executor_factory_create, execute_bundle_request, validate_bundle_execution, _requires_worker_pool, ValidatedBundleExecution, _worker_executor_factory_process_pool_executor. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: pipeline_compilation_coordinator_compile_pipelines, PipelineOrchestrator. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
@@ -2336,17 +2336,17 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionServer. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+        "sha256": "29c8f7917c55d9725162263c82f67e1ceca27ae3b02c3d2f387ed0422693d478"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+        "sha256": "3bfccd914e08f1a77508b5a18ca2c536fca4f031fe684ff527b124b7279d516f"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionStatus. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
@@ -2795,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -2865,7 +2865,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected ownership/source scopes: _pipeline_compilation_coordinator_resolve_pipeline_once, pipeline_compilation_coordinator_compile_pipelines. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
@@ -2895,7 +2895,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Selected ownership/source scopes: VolumetricToSliceContract. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
@@ -3100,27 +3100,27 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
         "role": "Selected ownership/source scopes: ExecutionServer. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+        "sha256": "29c8f7917c55d9725162263c82f67e1ceca27ae3b02c3d2f387ed0422693d478"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
         "role": "Selected ownership/source scopes: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+        "sha256": "3bfccd914e08f1a77508b5a18ca2c536fca4f031fe684ff527b124b7279d516f"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected ownership/source scopes: ExecutionStatus. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
       },
       {
         "path": "external/arraybridge/src/arraybridge/array_geometry.py",
         "role": "Selected ownership/source scopes: ArrayGeometry. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "699e670c11dde5b0011948bed0795175d676df6fbbc99e671d027678ac760ac1"
+        "sha256": "aceecb8348f19781295ccd407f32c5946ed035edb6eaba94945c17b19c2613e8"
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
         "role": "Selected ownership/source scopes: ArrayLibrary, AcceleratorDevices. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a"
       },
       {
         "path": "external/PolyStore/src/polystore/config.py",
@@ -3160,7 +3160,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
         "role": "Selected ownership/source scopes: EndpointProcess, _EndpointProcessExitObservation, _ObservedEndpointProcess, MultiprocessingEndpointProcess, SubprocessEndpointProcess, EndpointProcessGroup, ZMQClient. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
+        "sha256": "c29cb98508395d66c9baf081e0bd542fb2f452ece90b5a36cdfa692289c1e4f4"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/process_launch.py",
@@ -3253,22 +3253,22 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
         "role": "Selected integration ownership/source scopes: ExecutionServer. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+        "sha256": "29c8f7917c55d9725162263c82f67e1ceca27ae3b02c3d2f387ed0422693d478"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
         "role": "Selected integration ownership/source scopes: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+        "sha256": "3bfccd914e08f1a77508b5a18ca2c536fca4f031fe684ff527b124b7279d516f"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected integration ownership/source scopes: ExecutionStatus, ExecuteRequest. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
         "role": "Selected integration ownership/source scopes: EndpointProcess, _EndpointProcessExitObservation, _ObservedEndpointProcess, MultiprocessingEndpointProcess, SubprocessEndpointProcess, EndpointProcessGroup, ZMQClient. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
+        "sha256": "c29cb98508395d66c9baf081e0bd542fb2f452ece90b5a36cdfa692289c1e4f4"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/process_launch.py",
@@ -3313,7 +3313,7 @@
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Selected integration ownership/source scopes: <generic streaming backend base declaration>. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "d39fa7eb13bdb7e571a25b9eed1fc295237f48b0d0a53f7bf45367cb5391fd97"
+        "sha256": "7992f9aeaf47c057ae356e5eed8235601ea173ff0cfa49ad2c3ba5746111fdf1"
       },
       {
         "path": "external/PolyStore/src/polystore/napari_stream.py",
@@ -3427,7 +3427,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Owns generic viewer control transport.",
-        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
+        "sha256": "adf0c1839707bb0a22a51499a2c2f14e92e602e5244b542305c0be00b46fd5d5"
       }
     ],
     "findings": [
@@ -3636,7 +3636,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
         "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: ArrayLibrary, AcceleratorDevices, CudaLibrary, NvidiaWheelLibraries. Exact source scope, not whole-module/GPU/runtime acceptance.",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/step_plan_components.py",
@@ -3896,7 +3896,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "The whole-stack reduction contract marks a collapsed group and consumes a declared leading plane axis while preserving source provenance. Nominal domain StackAxis role is not this reduction marker.",
-        "sha256": "b56bcee0de750e6aa5b5625d06dbe7cbb2ff64bd5416f40e708ac02db542a7fd",
+        "sha256": "65ce79b77da08b1f97c85b17ad4648e2f750475972752d80a678dd5f268b829c",
         "symbols": [
           "VolumetricToSliceContract"
         ]
@@ -4210,7 +4210,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
         "role": "Selected MCP ownership/source scopes: AgentContext. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b"
+        "sha256": "80d65b114257f3ff75a6a7e7c93b03de7a1a70162287e750a9522409a94ead6d"
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
@@ -4380,7 +4380,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -5044,7 +5044,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: PipelineOrchestrator. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
@@ -5111,12 +5111,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: worker_executor_factory_create, execute_bundle_request, validate_bundle_execution, _requires_worker_pool, ValidatedBundleExecution, _worker_executor_factory_process_pool_executor. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: pipeline_compilation_coordinator_compile_pipelines, PipelineOrchestrator. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
@@ -5181,17 +5181,17 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionServer. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+        "sha256": "29c8f7917c55d9725162263c82f67e1ceca27ae3b02c3d2f387ed0422693d478"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+        "sha256": "3bfccd914e08f1a77508b5a18ca2c536fca4f031fe684ff527b124b7279d516f"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionStatus. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
