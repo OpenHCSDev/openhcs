@@ -1,0 +1,107 @@
+name: Sync First-Party Main
+
+on:
+  schedule:
+    - cron: "17 8 * * *"
+  repository_dispatch:
+    types:
+      - first-party-main-updated
+  workflow_dispatch:
+    inputs:
+      publish_dirty_packages:
+        description: "Bump, tag, and await PyPI for submodules ahead of their v* tags"
+        required: false
+        default: false
+        type: boolean
+      packages:
+        description: "Optional comma-separated subset of first-party packages"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-first-party-main
+  cancel-in-progress: false
+
+jobs:
+  sync-origin-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install release metadata dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install packaging requests
+
+      - name: Inspect topological origin/main plan
+        env:
+          SELECTED_PACKAGES: ${{ inputs.packages }}
+        run: |
+          if [[ -n "$SELECTED_PACKAGES" ]]; then
+            python -m scripts.sync_first_party_main plan --packages "$SELECTED_PACKAGES"
+          else
+            python -m scripts.sync_first_party_main plan
+          fi
+
+      - name: Synchronize or publish topological first-party releases
+        env:
+          PUBLISH_DIRTY: ${{ inputs.publish_dirty_packages }}
+          SELECTED_PACKAGES: ${{ inputs.packages }}
+        run: |
+          git config --global user.name "openhcs-release-bot"
+          git config --global user.email "actions@github.com"
+          pkg_args=()
+          if [[ -n "$SELECTED_PACKAGES" ]]; then
+            pkg_args=(--packages "$SELECTED_PACKAGES")
+          fi
+          if [[ "$PUBLISH_DIRTY" == "true" ]]; then
+            python -m scripts.sync_first_party_main release --push "${pkg_args[@]}"
+          else
+            python -m scripts.sync_first_party_main sync "${pkg_args[@]}"
+          fi
+
+      - name: Open or update submodule sync pull request
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          PUBLISH_DIRTY: ${{ inputs.publish_dirty_packages }}
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "All first-party submodules already match origin/main."
+            exit 0
+          fi
+          branch_name="chore/auto-sync-first-party-main"
+          git checkout -B "$branch_name"
+          git add .gitmodules pyproject.toml external
+          if [[ "$PUBLISH_DIRTY" == "true" ]]; then
+            commit_title="chore: advance first-party submodules and release floors from origin/main"
+          else
+            commit_title="chore: sync first-party submodules with origin/main"
+          fi
+          git commit -m "$commit_title"
+          git push --force-with-lease origin "$branch_name"
+          existing_pr=$(gh pr list --head "$branch_name" --state open --json number --jq '.[0].number // empty')
+          if [[ -z "$existing_pr" ]]; then
+            gh pr create \
+              --base main \
+              --head "$branch_name" \
+              --title "$commit_title" \
+              --body "Automated topological synchronization of \`external/*\` against \`origin/main\` via \`scripts/sync_first_party_main.py\`."
+          fi

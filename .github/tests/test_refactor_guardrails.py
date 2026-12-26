@@ -11,7 +11,12 @@ import pytest
 import yaml
 
 from scripts import check_refactor_r1 as policy
-from scripts.check_no_typing_any import BANNED_CAST_SYMBOL, BANNED_SYMBOL, scan_repository, scan_source
+from scripts.check_no_typing_any import (
+    BANNED_CAST_SYMBOL,
+    BANNED_SYMBOL,
+    scan_repository,
+    scan_source,
+)
 from scripts.check_refactor_r1 import (
     R1EmptyReportScope,
     SourceRevision,
@@ -92,8 +97,7 @@ def test_r1_unmodeled_and_declared_attribute_checks_are_native_findings(
     head = commit(
         repository,
         "openhcs/typed.py",
-        SCHEMA
-        + """
+        SCHEMA + """
 def check(row: Record):
     return isinstance(row.alpha, str)
 """,
@@ -576,7 +580,7 @@ def test_actual_required_parity_shell_fails_closed(scope, relevant, parity, acce
 def test_workflow_reuses_canonical_parity_and_packaged_tools():
     jobs = workflow()["jobs"]
     parity = jobs["official30-headless-parity"]
-    assert parity["needs"] == "parity-scope"
+    assert parity["needs"] == ["parity-scope", "pypi-dependency-readiness"]
     assert any(
         "test_official30_compile_execute_and_match_native_references_over_zmq"
         in step.get("run", "")
@@ -658,11 +662,15 @@ def test_typing_any_is_banned_repo_wide():
 def test_typing_cast_is_banned_repo_wide():
     assert scan_repository(REPO) == ()
 
-    bad_cast_import = f"from typing import {BANNED_CAST_SYMBOL}\nx = {BANNED_CAST_SYMBOL}(int, 1)\n"
+    bad_cast_import = (
+        f"from typing import {BANNED_CAST_SYMBOL}\nx = {BANNED_CAST_SYMBOL}(int, 1)\n"
+    )
     assert len(scan_source(bad_cast_import, Path("openhcs/sample.py"))) == 1
 
     bad_cast_attr = f"import typing\nx = typing.{BANNED_CAST_SYMBOL}(int, 1)\n"
     assert len(scan_source(bad_cast_attr, Path("openhcs/sample.py"))) == 1
 
-    domain_cast_ok = "def f(mv, tf, x):\n    return mv.cast('B'), tf.cast(x, 'float32')\n"
+    domain_cast_ok = (
+        "def f(mv, tf, x):\n    return mv.cast('B'), tf.cast(x, 'float32')\n"
+    )
     assert scan_source(domain_cast_ok, Path("openhcs/sample.py")) == ()

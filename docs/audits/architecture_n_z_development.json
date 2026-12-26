@@ -214,7 +214,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819",
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35",
         "role": "Owns bundle execution cancellation and drain/teardown coordination around resource-owned termination."
       },
       {
@@ -234,7 +234,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf",
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b",
         "role": "Owns parent orchestrator teardown independently of interrupted child finalizers."
       },
       {
@@ -249,7 +249,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "Framework-local device scopes, installed-framework cleanup, and device discovery owned by ArrayBridge library declarations."
       },
       {
@@ -302,7 +302,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
-        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf",
+        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b",
         "role": "PipelineOrchestrator configuration ownership, resolution, compiler setup, and executor lifecycle."
       },
       {
@@ -543,12 +543,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6",
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
         "role": "Processing-contract execution, registry-owned catalogue admission and cache semantics, and external-signature authoring exclusions."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106",
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
         "role": "ProcessingContract family defining per-plane and per-stack callable execution contracts."
       },
       {
@@ -622,7 +622,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819",
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35",
         "role": "Parent execution ordering for axis lanes, terminal dataset/plate-scoped work, post-execute hooks, completed-dataset metadata finalization, and viewer settlement."
       },
       {
@@ -780,7 +780,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
-        "sha256": "c447b2ccbc372a5336f5a3b32844b896dc5d58566cb3de31640ae3be2379edee",
+        "sha256": "862468eacabe0fac84c4b863381aa59b4ee5c490c3a9476c699c4aa6b7393377",
         "role": "Fail-fast compile submission/wait sequencing and artifact-id map produced only after successful waits."
       },
       {
@@ -896,7 +896,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6",
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
         "role": "Registry-owned catalogue admission, cache semantics, and external-signature authoring exclusions."
       },
       {
@@ -906,7 +906,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106",
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
         "role": "Nominal ProcessingContract family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract)."
       },
       {
@@ -989,7 +989,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/progress/types.py",
-        "sha256": "fb8f831e7442b4f329ff085644d2153fbc15a831505d733a761ec87f9bae0d28",
+        "sha256": "b6cd98d0d57630dd59d88f66dee3e8b282252bac0efd1d829dc56fd73b3d897a",
         "role": "Nominal ProgressStream, ProgressPhase, ProgressStatus, and ProgressEvent declarations."
       },
       {
@@ -1009,7 +1009,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819",
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35",
         "role": "Parent-side terminal dataset/plate-scoped execution via execute_dataset_scoped_steps()."
       },
       {
@@ -1019,7 +1019,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/progress_stream.py",
-        "sha256": "f01e1b98768b288bb921b757f1e51359e7fb2eddb2dbda18f54e4b11bbc4ccea",
+        "sha256": "509673658db84d123740280fdf27f113667d289ed3d21396cdc7623c15c3ef64",
         "role": "Owns the immutable latest event and monotonic sequence observation retained per execution."
       },
       {
@@ -1070,7 +1070,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106",
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
         "role": "Nominal ProcessingContract classes (Pure2DContract, Pure3DContract, etc.)."
       },
       {
@@ -1247,7 +1247,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/array_geometry.py",
-        "sha256": "699e670c11dde5b0011948bed0795175d676df6fbbc99e671d027678ac760ac1",
+        "sha256": "aceecb8348f19781295ccd407f32c5946ed035edb6eaba94945c17b19c2613e8",
         "role": "Owns framework-neutral shape inspection without moving device-resident array data."
       },
       {
@@ -1704,7 +1704,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
@@ -1778,7 +1778,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819",
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35",
         "role": "Orders compiled execution, viewer settlement, execution-result evidence and final resource cleanup."
       },
       {
@@ -1798,12 +1798,12 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/client.py",
-        "sha256": "dec1edbc173d93d20d07564e4487a58e0c714588b6e2d01a4b75b5b03d59b57c",
+        "sha256": "3580e70c43b6d69e9957855c04b7135de2e29ae6f9d2682d7e27c0cf54b1ac98",
         "role": "Generic execution client submit, wait, progress, and connection lifecycle."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
-        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9",
+        "sha256": "c29cb98508395d66c9baf081e0bd542fb2f452ece90b5a36cdfa692289c1e4f4",
         "role": "Provides exact viewer-process ownership, terminal observation, automatic child reaping, and the generic group used for execution-owned viewers."
       },
       {
@@ -1968,7 +1968,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -1993,7 +1993,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "Owns ArrayLibrary declaration-derived child-process environments for optional array frameworks."
       },
       {
@@ -2036,7 +2036,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
@@ -2296,7 +2296,7 @@
     "authority": [
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/client.py",
-        "sha256": "dec1edbc173d93d20d07564e4487a58e0c714588b6e2d01a4b75b5b03d59b57c",
+        "sha256": "3580e70c43b6d69e9957855c04b7135de2e29ae6f9d2682d7e27c0cf54b1ac98",
         "role": "Generic execution client submit, wait, progress, and connection lifecycle."
       },
       {
@@ -2316,12 +2316,12 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
-        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925",
+        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76",
         "role": "Declares endpoint application identity, generic exact compatibility, and member-owned execution lifecycle semantics."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
-        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3",
+        "sha256": "3bfccd914e08f1a77508b5a18ca2c536fca4f031fe684ff527b124b7279d516f",
         "role": "RLock-protected transitions retain terminal status and distinguish applied active cancellation from queued or already-terminal cancellation."
       },
       {
@@ -2331,12 +2331,12 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
-        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9",
+        "sha256": "c29cb98508395d66c9baf081e0bd542fb2f452ece90b5a36cdfa692289c1e4f4",
         "role": "Retains the exact readiness handshake as the authoritative connected-endpoint observation while preserving the established client readiness extension point."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/transport_modes.py",
-        "sha256": "cb3e1f440ff3736b4e241af08cfa3988f25aa5ebe4903a125fdeed36c25a1240",
+        "sha256": "577c0c7963c39aa8124cbe13493e071c7dfb1d5108dda780b0c8fde80a3d3fd0",
         "role": "Owns transport-specific endpoint operations, including IPC deadlines and data/control pair availability."
       },
       {
@@ -2361,7 +2361,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/timeouts.py",
-        "sha256": "192f0e5ad6905cf60a197ba1a207c30eb3c9a98e6a45425ae20a7711f4b46c92",
+        "sha256": "a21d1d1f356c2bad95df743b90b97abce94b06b64eb53e2c7a9493b40f4cda31",
         "role": "Declares the reusable monotonic operation deadline consumed by connection and control boundaries."
       },
       {
@@ -2376,7 +2376,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
-        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b",
+        "sha256": "80d65b114257f3ff75a6a7e7c93b03de7a1a70162287e750a9522409a94ead6d",
         "role": "AgentPathDatasetAccess enforces agent read/write roots and remains passed to the session constructor after class selection moves to AgentContext.session_type. Scope: path admission and unchanged constructor injection, not general service or startup qualification."
       },
       {
@@ -2396,7 +2396,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6",
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
         "role": "Processing-contract execution, registry-owned catalogue admission and cache semantics, and external-signature authoring exclusions."
       },
       {
@@ -2436,22 +2436,22 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/server.py",
-        "sha256": "94bf149e2cb57ecfcd4196cec7aa1830091693bc1396fcc069c5b8c074ae8f54",
+        "sha256": "c38325b3cfce440652cff49ae876989e0e8177bfb69a7b962d881e354e2a311a",
         "role": "Makes one TransportEndpoint the server-owned data/control topology and delegates URLs and cleanup to it."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/progress_stream.py",
-        "sha256": "f01e1b98768b288bb921b757f1e51359e7fb2eddb2dbda18f54e4b11bbc4ccea",
+        "sha256": "509673658db84d123740280fdf27f113667d289ed3d21396cdc7623c15c3ef64",
         "role": "Owns the immutable latest event and monotonic sequence wire observation retained per execution."
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "Owns ArrayLibrary.child_environment() consumed by catalogue preparation and server startup."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
-        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a",
+        "sha256": "29c8f7917c55d9725162263c82f67e1ceca27ae3b02c3d2f387ed0422693d478",
         "role": "Validates targeted cancellation, interrupts only the cancelled active owner and returns generic cancellation OK/error responses."
       },
       {
@@ -2461,7 +2461,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/runtime_testing_registry.py",
-        "sha256": "c9829c259b708849366c03518590fbaa0becd6681033d107e257f54303a09c55",
+        "sha256": "b01ee6273d5f2af611da887234b20dbc4592f5cc22f4f64f84fbbac515c5b4a1",
         "role": "Owns behavioral callable probing during catalogue preparation, not a universal admission warm-up."
       },
       {
@@ -2541,7 +2541,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
-        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9",
+        "sha256": "c29cb98508395d66c9baf081e0bd542fb2f452ece90b5a36cdfa692289c1e4f4",
         "role": "EndpointClientSession carries a client and observed application-compatibility admission proof."
       },
       {
@@ -2698,7 +2698,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106",
+        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
         "role": "Nominal ProcessingContract family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract)."
       },
       {
@@ -2738,7 +2738,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "ArrayLibrary family owning framework execution-device scopes and capabilities."
       },
       {
@@ -2833,7 +2833,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
-        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819",
+        "sha256": "c8386f4c2d255e8720a34444779ea2728adb9e89e7f5deda7191ebe051b2ab35",
         "role": "Parent-owned terminal dataset phase after successful worker outcomes, including dataset-only execution."
       },
       {
@@ -3002,7 +3002,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "ArrayLibrary declarations, accelerator device discovery, and device-scope ownership."
       },
       {
@@ -3094,7 +3094,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3124,7 +3124,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "ArrayLibrary family owning framework capabilities, device discovery, and child-process import environments."
       },
       {
@@ -3212,12 +3212,12 @@
     "authority": [
       {
         "path": ".gitmodules",
-        "sha256": "b6bad85a8a2aceaa363b66e3b0788cd78fcae44ea5b3c3035a52dd52514c72f7",
+        "sha256": "d36062cabc41776d8608516a46f2c871645605072983d408222eb861cf2e09b5",
         "role": "Recorded first-party submodule topology used to verify checkout and worktree setup."
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3265,7 +3265,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3480,7 +3480,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/progress_stream.py",
-        "sha256": "f01e1b98768b288bb921b757f1e51359e7fb2eddb2dbda18f54e4b11bbc4ccea",
+        "sha256": "509673658db84d123740280fdf27f113667d289ed3d21396cdc7623c15c3ef64",
         "role": "Owns the immutable event and monotonic sequence wire observation described for asynchronous jobs."
       },
       {
@@ -3648,7 +3648,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "ed90bbe74f3013162c63c8c904e7ba59fc95df7b2e1ad260cf2b821fbdbb8f66"
+        "sha256": "c99c80905cb388b115af11cfa3e4471abbcee9f5ad5ff03516ce2ac96e03eaca"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -3956,7 +3956,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -4096,12 +4096,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/runtime_testing_registry.py",
-        "sha256": "c9829c259b708849366c03518590fbaa0becd6681033d107e257f54303a09c55",
+        "sha256": "b01ee6273d5f2af611da887234b20dbc4592f5cc22f4f64f84fbbac515c5b4a1",
         "role": "Discovered-library adapter metadata, inherited non-authorable controls and exclusion propagation."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6",
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
         "role": "Merges runtime-owned parameter exclusions onto callable adapters."
       },
       {
@@ -4126,7 +4126,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56",
+        "sha256": "5285bed6ed82516012f24688711eb238da44755b66852c9ba54d96424cba4e5a",
         "role": "Framework device discovery/scope selection and restoration; inherited pyclesperanto allocator cleanup is a no-op."
       }
     ],
@@ -4153,12 +4153,12 @@
     "authority": [
       {
         "path": ".gitmodules",
-        "sha256": "b6bad85a8a2aceaa363b66e3b0788cd78fcae44ea5b3c3035a52dd52514c72f7",
+        "sha256": "d36062cabc41776d8608516a46f2c871645605072983d408222eb861cf2e09b5",
         "role": "Recorded first-party submodule topology used to verify checkout and worktree setup."
       },
       {
         "path": "pyproject.toml",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b",
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {

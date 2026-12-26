@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77.0", "wheel", "arraypipe>=0.50.9"]
+requires = ["setuptools>=77.0", "wheel", "arraypipe>=0.50.15"]
 build-backend = "setuptools.build_meta"
 
 [tool.black]
@@ -102,15 +102,15 @@ dependencies = [
     "psutil>=5.9.0",
 
     # External dependencies (PyPI versions for production builds)
-    "zmqruntime>=0.6.8",
+    "zmqruntime>=0.6.9",
     "pycodify>=0.2.1",
     "objectstate>=5.0.6",
     "python-introspect>=0.4.8",
-    "metaclass-registry>=0.5.2",
-    "arraybridge>=0.5.2",
-    "polystore>=0.6.15",
+    "metaclass-registry>=0.5.4",
+    "arraybridge>=0.5.3",
+    "polystore>=0.6.17",
     "formbridge>=0.2.5",
-    "arraypipe[mcp,qt]>=0.50.14",
+    "arraypipe[mcp,qt]>=0.50.15",
     "pyqt-reactive>=0.10.7",
 ]
 

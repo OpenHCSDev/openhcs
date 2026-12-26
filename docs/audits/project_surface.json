@@ -13,12 +13,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range, first-party dependencies, optional installation surfaces, console commands and project links. Current project/dependency/extra/script blocks were compared, including runtime SDK floor 0.50.13; independent build floor is unchanged.",
-        "sha256": "9a77e18f5a19fc846b0a545ac48b53a670d324863c1a082d33f19da59188662b"
+        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
       },
       {
         "path": ".gitmodules",
         "role": "Declares the extracted first-party package checkouts composed by the repository; package roles are compared separately rather than inferred from this roster.",
-        "sha256": "b6bad85a8a2aceaa363b66e3b0788cd78fcae44ea5b3c3035a52dd52514c72f7"
+        "sha256": "d36062cabc41776d8608516a46f2c871645605072983d408222eb861cf2e09b5"
       },
       {
         "path": "openhcs_desktop_contract/installation.py",
@@ -63,7 +63,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Selected callable registry discovery, contract and cache declarations behind the function catalog. Endpoint and hosted catalog projections have separate scoped authorities; this is not every registry implementation or callable execution.",
-        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_streaming_service.py",
@@ -268,7 +268,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
         "role": "The local context uses the configured endpoint catalog; HostedAgentContext supplies an in-process catalog. Session construction is owned by the context.",
-        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b"
+        "sha256": "80d65b114257f3ff75a6a7e7c93b03de7a1a70162287e750a9522409a94ead6d"
       },
       {
         "path": "openhcs/mcp/binder.py",
@@ -373,7 +373,7 @@
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Complete generic payload preparation/build and immediate streaming save/send/REQ-REP ownership acknowledgement; sender cleanup after receiver copy; not display-completion ACK",
-        "sha256": "d39fa7eb13bdb7e571a25b9eed1fc295237f48b0d0a53f7bf45367cb5391fd97"
+        "sha256": "7992f9aeaf47c057ae356e5eed8235601ea173ff0cfa49ad2c3ba5746111fdf1"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/receivers/napari/napari_batch_processor.py",
