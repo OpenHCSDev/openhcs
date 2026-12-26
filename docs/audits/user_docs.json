@@ -6911,7 +6911,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Actual workflow triggers, event/ref concurrency, job prerequisites, matrix selectors, source/public installation, baseline script, native UI/update probes, artifact retention, failure diagnostics and wheel/viewer invocations compared. Complete native-installer job source-read evidence was transferred from exact matching peer tool outputs; no CI success is inferred.",
-        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4"
+        "sha256": "052ea10a5d2073b4f98a1e6447f91fac1797fee705e37fabfc70fa3bad914729"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
@@ -7016,7 +7016,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Retained whole current source comparison with four actual successful read calls matched byte-for-byte: configured endpoint allocation, paint/catalogue/log boundary, live desktop MCP operation, new-window identity, PNG metadata/bytes/hash and owned cleanup. The new-window check does not prove an editor class.",
-        "sha256": "56202087f80272acef40f6d66a221b56fbdf684a646e97a334ef7ffc99dcc106"
+        "sha256": "771e67996783a3aee5adea43fd85b418dbd141815a2f5cff3a9150258f709f3e"
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
@@ -8703,7 +8703,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_function_runtime.py",
-        "role": "Read lifetime declarations199–245, locked metadata/lifecycle387–428, persisted reload479–550 and publication632–759. Registry metadata snapshots serialize with publication; no atomicity claim for arbitrary unowned module readers.",
+        "role": "Read lifetime declarations199\u2013245, locked metadata/lifecycle387\u2013428, persisted reload479\u2013550 and publication632\u2013759. Registry metadata snapshots serialize with publication; no atomicity claim for arbitrary unowned module readers.",
         "sha256": "5e4166d39aeb37e55adbe433d96a6e23b93d96544fc23d514375162d6d76f13d"
       },
       {
@@ -9225,7 +9225,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
-        "role": "Read stdio transport1–127, builder239–306 and parser/main351–405: default desktop surface, explicit surface selection and client-owned protocol session. Socket and bootstrap-error implementations are outside these read bounds.",
+        "role": "Read stdio transport1\u2013127, builder239\u2013306 and parser/main351\u2013405: default desktop surface, explicit surface selection and client-owned protocol session. Socket and bootstrap-error implementations are outside these read bounds.",
         "sha256": "a158025fc0a8d335854022d40bb7be9d048dea75f69abfb974a8288cff7c7339"
       },
       {
@@ -9300,12 +9300,12 @@
       },
       {
         "path": "packaging/installers/macos/OpenHCSInstaller.swift",
-        "role": "Read checkbox declaration100–105 and default239: exact agent/skills option text and checked initial state. Remaining native installer UI is not certified by this scope.",
+        "role": "Read checkbox declaration100\u2013105 and default239: exact agent/skills option text and checked initial state. Remaining native installer UI is not certified by this scope.",
         "sha256": "b79ae9d0be4932cd47ed8b139ba2fb2c6205d685775469bc525422bc6245850c"
       },
       {
         "path": "packaging/installers/windows/Install-OpenHCS.ps1",
-        "role": "Read registration650–879 and exact checkbox1321–1326: native registration results and checked agent/skills option. No fresh installation or external-client acceptance.",
+        "role": "Read registration650\u2013879 and exact checkbox1321\u20131326: native registration results and checked agent/skills option. No fresh installation or external-client acceptance.",
         "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
       },
       {
@@ -9369,7 +9369,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
-        "role": "Read StreamingDefaults502–555 and StreamingConfig561 onward: enablement, persistence, transport, filtering and hidden per-viewer config inheritance. Unrelated partition helpers are not approved by this scope.",
+        "role": "Read StreamingDefaults502\u2013555 and StreamingConfig561 onward: enablement, persistence, transport, filtering and hidden per-viewer config inheritance. Unrelated partition helpers are not approved by this scope.",
         "sha256": "a873225c2e7f6d47a8dfc42c68c57dc0c96d863a217e7b5b253c44b7f99adaf8"
       },
       {
@@ -9379,17 +9379,17 @@
       },
       {
         "path": "openhcs/runtime/napari/napari_display_pipeline.py",
-        "role": "Read overlay70–337 and update/settlement800–1145: compatible visible-route label ownership, distinct setup priority and incremental declared native work. Not all module helpers reviewed.",
+        "role": "Read overlay70\u2013337 and update/settlement800\u20131145: compatible visible-route label ownership, distinct setup priority and incremental declared native work. Not all module helpers reviewed.",
         "sha256": "18cfba9567a01bc0f8ef32a89b402e766c5e8f7569372ee1b14723896990362c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_navigation_controls.py",
-        "role": "Read navigation1–175 and isolation203–260 request declarations; coherent route/axis request shape, not native rendering acceptance.",
+        "role": "Read navigation1\u2013175 and isolation203\u2013260 request declarations; coherent route/axis request shape, not native rendering acceptance.",
         "sha256": "bfa8b2a2bfeb5963b55357fee358390cda6aeff94881096e2733c4c036d1d8c8"
       },
       {
         "path": "openhcs/runtime/napari/napari_intensity_control_actions.py",
-        "role": "Complete isolation action277–353 read: validate the requested route/axis plan before visibility/selection mutation. This does not promise rollback after arbitrary native errors.",
+        "role": "Complete isolation action277\u2013353 read: validate the requested route/axis plan before visibility/selection mutation. This does not promise rollback after arbitrary native errors.",
         "sha256": "58e0813857004235ba5c72721173c5576e235fd0a8a9595858b81a84d9a032a2"
       },
       {

@@ -3688,7 +3688,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4"
+        "sha256": "052ea10a5d2073b4f98a1e6447f91fac1797fee705e37fabfc70fa3bad914729"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
@@ -3749,7 +3749,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "56202087f80272acef40f6d66a221b56fbdf684a646e97a334ef7ffc99dcc106"
+        "sha256": "771e67996783a3aee5adea43fd85b418dbd141815a2f5cff3a9150258f709f3e"
       },
       {
         "path": ".github/dependabot.yml",
@@ -3922,7 +3922,7 @@
       },
       {
         "path": ".github/workflows/integration-tests.yml",
-        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4",
+        "sha256": "052ea10a5d2073b4f98a1e6447f91fac1797fee705e37fabfc70fa3bad914729",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure."
       },
       {

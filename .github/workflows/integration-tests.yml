@@ -369,7 +369,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/openhcs-desktop-candidate-evidence"
           python -I "$GITHUB_WORKSPACE/scripts/smoke_installed_gui.py" \
             --forbid-import-root "$GITHUB_WORKSPACE" \
-            --timeout-seconds 600 \
             --evidence-directory "$RUNNER_TEMP/openhcs-desktop-candidate-evidence" | \
             tee "$RUNNER_TEMP/openhcs-desktop-candidate-evidence/smoke.json"
 
