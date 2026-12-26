@@ -40,6 +40,7 @@ from scripts.validate_local_release_floors import (
     CandidateRequirementCompatibility,
     ReleaseCandidate,
     discover_local_projects,
+    read_project,
     read_release_candidate,
     validate,
 )
@@ -55,6 +56,11 @@ DUNDER_VERSION_PATTERN = re.compile(
     r'^(?P<prefix>__version__\s*(?::\s*str\s*)?=\s*)(?P<quote>["\'])[^"\']+(?P=quote)',
     re.MULTILINE,
 )
+REQUIRES_PYTHON_PATTERN = re.compile(
+    r'^\s*requires-python\s*=\s*["\']([^"\']+)["\']',
+    re.MULTILINE,
+)
+QUOTED_LITERAL_PATTERN = re.compile(r'(?P<quote>["\'])(?P<value>[^"\\\n]+)(?P=quote)')
 
 SubmoduleSyncError = RuntimeError
 
@@ -120,9 +126,8 @@ def _published_inputs_changed_since_tag(
 
 
 def _read_requires_python(pyproject_path: Path) -> SpecifierSet:
-    parsed = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
-    raw_spec = str(parsed.get("project", {}).get("requires-python", "")).strip()
-    return SpecifierSet(raw_spec)
+    match = REQUIRES_PYTHON_PATTERN.search(pyproject_path.read_text(encoding="utf-8"))
+    return SpecifierSet(match.group(1).strip()) if match else SpecifierSet("")
 
 
 def validate_requires_python_compatibility(
@@ -166,24 +171,19 @@ def validate_requires_python_compatibility(
         _check_consumer(candidate.name, spec, candidate.dependencies)
 
     root_pyproject = repo_root / "pyproject.toml"
-    root_project = tomllib.loads(root_pyproject.read_text(encoding="utf-8")).get(
-        "project", {}
-    )
-    root_name = str(root_project.get("name", "openhcs"))
-    root_deps = tuple(
-        Requirement(str(entry)) for entry in root_project.get("dependencies", ())
-    )
+    root_meta = read_project(root_pyproject)
     _check_consumer(
-        root_name,
+        root_meta.name,
         _read_requires_python(root_pyproject),
-        root_deps,
+        root_meta.dependencies,
     )
     return tuple(errors)
 
 
 def _refresh_tracked_uv_lock_if_present(repo_path: Path) -> None:
     lock_path = repo_path / "uv.lock"
-    if not lock_path.is_file():
+    exists = lock_path.is_file()
+    if not exists:
         return
     tracked = subprocess.run(
         ("git", "-C", str(repo_path), "ls-files", "--error-unmatch", "uv.lock"),
@@ -238,20 +238,23 @@ def rewrite_requirement_floor(
     elif compatibility.accepts_candidate:
         return declared_requirement
 
+    zero_probe = Version("0.0.0dev0")
+    infinity_probe = Version("999999.0.0")
     kept_clauses: list[str] = []
     for specifier in requirement.specifier:
-        if specifier.operator in {">=", "==", "===", "~="}:
+        clause_set = SpecifierSet(str(specifier))
+        admits_below = clause_set.contains(zero_probe, prereleases=True)
+        if not admits_below:
             continue
-        if specifier.operator in {"<", "<="}:
-            if not SpecifierSet(str(specifier)).contains(
-                target_version, prereleases=True
-            ):
-                boundary = compatibility.breaking_release_boundary
-                kept_clauses.append(f"<{boundary}")
-            else:
-                kept_clauses.append(str(specifier))
+        admits_above = clause_set.contains(infinity_probe, prereleases=True)
+        if admits_above:
+            kept_clauses.append(str(specifier))
             continue
-        kept_clauses.append(str(specifier))
+        if clause_set.contains(target_version, prereleases=True):
+            kept_clauses.append(str(specifier))
+        else:
+            boundary = compatibility.breaking_release_boundary
+            kept_clauses.append(f"<{boundary}")
 
     all_clauses = [f">={target_version}", *sorted(kept_clauses)]
     extras = f"[{','.join(sorted(requirement.extras))}]" if requirement.extras else ""
@@ -269,6 +272,26 @@ def _replace_quoted_literal(
     raise RuntimeError(f"Could not locate quoted requirement {old_value!r} in {path}")
 
 
+def _iter_declared_requirement_literals(
+    text: str,
+    own_name: NormalizedName,
+    target_versions: Mapping[NormalizedName, Version],
+) -> tuple[str, ...]:
+    literals: list[str] = []
+    for match in QUOTED_LITERAL_PATTERN.finditer(text):
+        candidate_literal = match.group("value")
+        try:
+            parsed_req = Requirement(candidate_literal)
+        except ValueError:
+            continue
+        req_name = canonicalize_name(parsed_req.name)
+        if req_name == own_name or req_name not in target_versions:
+            continue
+        if parsed_req.specifier or parsed_req.extras:
+            literals.append(candidate_literal)
+    return tuple(dict.fromkeys(literals))
+
+
 def raise_first_party_floors(
     pyproject_path: Path,
     target_versions: Mapping[NormalizedName, Version],
@@ -278,16 +301,10 @@ def raise_first_party_floors(
     """Update PEP 621 and build-system first-party dependency floors in place."""
 
     text = pyproject_path.read_text(encoding="utf-8")
-    parsed_toml = tomllib.loads(text)
+    own_name = read_project(pyproject_path).canonical_name
     updated_text = text
 
-    project_deps = tuple(
-        str(item) for item in parsed_toml.get("project", {}).get("dependencies", ())
-    )
-    build_reqs = tuple(
-        str(item) for item in parsed_toml.get("build-system", {}).get("requires", ())
-    )
-    for entry in (*project_deps, *build_reqs):
+    for entry in _iter_declared_requirement_literals(text, own_name, target_versions):
         rewritten = rewrite_requirement_floor(
             entry,
             target_versions,
@@ -325,13 +342,12 @@ def write_package_version(
     """Write a package's authoritative PEP 621 or Hatch version and keep __init__.__version__ synced."""
 
     original_text = pyproject_path.read_text(encoding="utf-8")
-    parsed = tomllib.loads(original_text)
-    project_table = parsed["project"]
+    project_meta = read_project(pyproject_path)
     touched: list[Path] = []
     project_root = pyproject_path.parent
 
-    if "version" in project_table:
-        old_version = str(project_table["version"])
+    if project_meta.version:
+        old_version = str(project_meta.version)
         if old_version != str(new_version):
             version_pattern = re.compile(
                 rf'^(?P<prefix>\s*version\s*=\s*)(?P<quote>["\']){re.escape(old_version)}(?P=quote)',
@@ -349,23 +365,9 @@ def write_package_version(
             tomllib.loads(rewritten)
             pyproject_path.write_text(rewritten, encoding="utf-8")
             touched.append(pyproject_path)
-    elif "version" in project_table.get("dynamic", ()):
-        hatch_path = str(parsed["tool"]["hatch"]["version"]["path"])
-        version_file = project_root / hatch_path
-        if not _sync_dunder_version_file(version_file, new_version):
-            raise RuntimeError(
-                f"Could not update __version__ to {new_version} in {version_file}"
-            )
-        touched.append(version_file)
-    else:
-        raise RuntimeError(
-            f"Package declares neither static nor Hatch version: {pyproject_path}"
-        )
 
     for init_file in sorted((project_root / "src").glob("*/__init__.py")):
-        if init_file not in touched and _sync_dunder_version_file(
-            init_file, new_version
-        ):
+        if _sync_dunder_version_file(init_file, new_version):
             touched.append(init_file)
 
     verified = read_release_candidate(pyproject_path)
@@ -539,11 +541,12 @@ class _TagPublishingDisposition(SubmoduleReleaseDisposition):
                 timeout_seconds=options.timeout_seconds,
                 poll_interval_seconds=options.poll_interval_seconds,
             )
-            if not probe.available:
-                raise RuntimeError(
-                    f"PyPI publication did not complete for {step.name}=={step.planned_version}: "
-                    f"{probe.detail}"
-                )
+            if probe.available:
+                return release_sha
+            raise RuntimeError(
+                f"PyPI publication did not complete for {step.name}=={step.planned_version}: "
+                f"{probe.detail}"
+            )
         return release_sha
 
 
@@ -662,10 +665,11 @@ def _select_disposition(
             dependencies=(),
             path=candidate.path,
         )
-        if not CandidateRequirementCompatibility(
+        if CandidateRequirementCompatibility(
             requirement, dep_candidate
         ).accepts_candidate:
-            return PatchBumpDisposition(changed_paths=("pyproject.toml",))
+            continue
+        return PatchBumpDisposition(changed_paths=("pyproject.toml",))
 
     return AlreadyReleasedDisposition()
 
@@ -838,7 +842,7 @@ def _parse_selected_packages(raw_packages: str) -> frozenset[NormalizedName]:
 def _run_plan_command(args: argparse.Namespace) -> tuple[SubmoduleSyncStep, ...]:
     return plan_origin_main_sync(
         REPO_ROOT,
-        fetch=not args.no_fetch,
+        fetch=args.fetch,
         selected_names=_parse_selected_packages(args.packages),
     )
 
@@ -846,7 +850,7 @@ def _run_plan_command(args: argparse.Namespace) -> tuple[SubmoduleSyncStep, ...]
 def _run_sync_command(args: argparse.Namespace) -> tuple[SubmoduleSyncStep, ...]:
     return sync_submodules_to_origin_main(
         REPO_ROOT,
-        fetch=not args.no_fetch,
+        fetch=args.fetch,
         selected_names=_parse_selected_packages(args.packages),
     )
 
@@ -854,7 +858,7 @@ def _run_sync_command(args: argparse.Namespace) -> tuple[SubmoduleSyncStep, ...]
 def _run_release_command(args: argparse.Namespace) -> tuple[SubmoduleSyncStep, ...]:
     return execute_topological_releases(
         REPO_ROOT,
-        fetch=not args.no_fetch,
+        fetch=args.fetch,
         push=args.push,
         timeout_seconds=args.timeout_seconds,
         poll_interval_seconds=args.poll_interval_seconds,
@@ -892,7 +896,9 @@ def _build_parser() -> argparse.ArgumentParser:
         sub.set_defaults(handler=handler)
         sub.add_argument(
             "--no-fetch",
-            action="store_true",
+            dest="fetch",
+            action="store_false",
+            default=True,
             help="Use existing local origin/main refs and tags without network fetch.",
         )
         sub.add_argument(
