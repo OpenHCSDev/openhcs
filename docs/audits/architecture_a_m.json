@@ -769,7 +769,7 @@
       {
         "path": "external/PolyStore/src/polystore/napari_stream.py",
         "role": "Selected declaration/consumer spans: NapariStreamingBackend.",
-        "sha256": "54e480443dc2691d8d564c13cbe9ced064967f69cc7aa9f032f18b5ab2a4c7da"
+        "sha256": "b1b05d06b23dfcdbe07c2a7bb1dc7c57549c6b5156357d9ccd2c58eaa502c028"
       },
       {
         "path": "openhcs/runtime/napari/napari_layer_display_handlers.py",
@@ -3085,7 +3085,7 @@
       {
         "path": "external/PolyStore/src/polystore/napari_stream.py",
         "role": "Selected ownership/source scopes: NapariStreamingBackend. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "54e480443dc2691d8d564c13cbe9ced064967f69cc7aa9f032f18b5ab2a4c7da"
+        "sha256": "b1b05d06b23dfcdbe07c2a7bb1dc7c57549c6b5156357d9ccd2c58eaa502c028"
       },
       {
         "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
@@ -3308,17 +3308,17 @@
       {
         "path": "external/PolyStore/src/polystore/streaming/__init__.py",
         "role": "Selected integration ownership/source scopes: <complete lightweight streaming export module>. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "7bd4e63fef46ec0addfc29097d0ff774086679ba84bf8d8767e3ae560b743e13"
+        "sha256": "4cd390f5f9882defe434aa0f64ec36716e081a00607645f511a4e446b5d25d0f"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Selected integration ownership/source scopes: <generic streaming backend base declaration>. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "7992f9aeaf47c057ae356e5eed8235601ea173ff0cfa49ad2c3ba5746111fdf1"
+        "sha256": "718d9147051386896fdfa93b5692c203c41445a39c61a823f9aa3021938223dc"
       },
       {
         "path": "external/PolyStore/src/polystore/napari_stream.py",
         "role": "Selected integration ownership/source scopes: NapariStreamingBackend. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "54e480443dc2691d8d564c13cbe9ced064967f69cc7aa9f032f18b5ab2a4c7da"
+        "sha256": "b1b05d06b23dfcdbe07c2a7bb1dc7c57549c6b5156357d9ccd2c58eaa502c028"
       },
       {
         "path": "openhcs/runtime/napari/napari_stream_visualizer.py",
@@ -3422,12 +3422,12 @@
       {
         "path": "external/PolyStore/src/polystore/fiji_stream.py",
         "role": "Owns generic Fiji streaming storage.",
-        "sha256": "ed91c38acb491967d061dcc767386f1ad3e529e3896374735c3a5faac18abf6b"
+        "sha256": "07934c4b5f7541ef9eadc0e1d8b4e5825f26e6a8d35273f18e3ec56f4cf3be86"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Owns generic viewer control transport.",
-        "sha256": "adf0c1839707bb0a22a51499a2c2f14e92e602e5244b542305c0be00b46fd5d5"
+        "sha256": "658343526de5a175ebc02cbca08c0f6b56b076a3173c83d78e093573ac3b17dc"
       }
     ],
     "findings": [

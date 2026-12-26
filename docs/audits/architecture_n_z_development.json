@@ -1798,7 +1798,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/client.py",
-        "sha256": "3580e70c43b6d69e9957855c04b7135de2e29ae6f9d2682d7e27c0cf54b1ac98",
+        "sha256": "db72fb36193fea19acacf61dcf52f63f1b6666ec2cbd255d9976aff2aaceaf56",
         "role": "Generic execution client submit, wait, progress, and connection lifecycle."
       },
       {
@@ -2296,7 +2296,7 @@
     "authority": [
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/client.py",
-        "sha256": "3580e70c43b6d69e9957855c04b7135de2e29ae6f9d2682d7e27c0cf54b1ac98",
+        "sha256": "db72fb36193fea19acacf61dcf52f63f1b6666ec2cbd255d9976aff2aaceaf56",
         "role": "Generic execution client submit, wait, progress, and connection lifecycle."
       },
       {
@@ -2361,7 +2361,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/timeouts.py",
-        "sha256": "a21d1d1f356c2bad95df743b90b97abce94b06b64eb53e2c7a9493b40f4cda31",
+        "sha256": "1a5a2c153dfc5930b695a1219d6dd077d0f308f6e1f1f9306c64e747a014f161",
         "role": "Declares the reusable monotonic operation deadline consumed by connection and control boundaries."
       },
       {
@@ -2431,7 +2431,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/transport.py",
-        "sha256": "e486a4215d4b977553030e897589bccac637dfe4e9abb28cfb7594139b2196c2",
+        "sha256": "4d1de4ccc9f386432da814693038843bc0001c508e2b26d48b55ee73ebb463c8",
         "role": "Owns typed transport endpoints, configured data/control pairs, exact occupancy, proof-gated stale cleanup, and forced local release."
       },
       {
@@ -3475,7 +3475,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/transport.py",
-        "sha256": "e486a4215d4b977553030e897589bccac637dfe4e9abb28cfb7594139b2196c2",
+        "sha256": "4d1de4ccc9f386432da814693038843bc0001c508e2b26d48b55ee73ebb463c8",
         "role": "Rejects response envelopes from an incompatible desktop application or bridge protocol."
       },
       {
