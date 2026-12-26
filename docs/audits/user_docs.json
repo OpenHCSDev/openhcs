@@ -6128,7 +6128,7 @@
       {
         "path": "external/PolyStore/pyproject.toml",
         "role": "Parsed actual bioformats dependency array supplying PyImageJ/imglyb/scyjava. Whole TOML pin conservatively binds this declaration, not every package setting.",
-        "sha256": "f203983f17b2f2e405ca8fa6b1cb1be501a85347be7e1b0664d939eb06dfcabf"
+        "sha256": "1114e0ffb5fe719ece018004fef2671ad7cb58cdd70e6d709d26a259ab53d995"
       },
       {
         "path": "external/PolyStore/src/polystore/imagej_runtime.py",
@@ -7152,7 +7152,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Declares OpenHCS viewer messages, launch policy, settlement records, and server contract over ZMQRuntime.",
-        "sha256": "adf0c1839707bb0a22a51499a2c2f14e92e602e5244b542305c0be00b46fd5d5"
+        "sha256": "658343526de5a175ebc02cbca08c0f6b56b076a3173c83d78e093573ac3b17dc"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",
@@ -7265,12 +7265,12 @@
           "NapariStreamingBackend"
         ],
         "role": "Complete backend class/module read: vector payloads use native ROI-to-Napari conversion, other data uses shared memory. Does not claim a launched or rendered viewer.",
-        "sha256": "e46a133c0b2ad4b925b916ee3ec2de75c2f80a08cc5c78da9ee40705112ba480"
+        "sha256": "db23fd798e87b432ed0b1c76331cc635103bac4e5adcc8a84cd1c77370416423"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Read ROI/pixel supported-extension fields427\u2013452, payload-to-array199\u2013204, exact type detection260\u2013275 and batch preparation303\u2013340. Conservative whole-module guard also catches changed supported-format/type declarations; unselected transport/shared-memory bodies are not scored as read. Empty payloads are not accepted as display elements.",
-        "sha256": "7992f9aeaf47c057ae356e5eed8235601ea173ff0cfa49ad2c3ba5746111fdf1"
+        "sha256": "718d9147051386896fdfa93b5692c203c41445a39c61a823f9aa3021938223dc"
       },
       {
         "path": "external/PolyStore/src/polystore/roi.py",
@@ -7291,7 +7291,7 @@
           "StreamingDataType"
         ],
         "role": "Complete enum read: SHAPES selects the Napari vector-payload branch; POINTS has its own layer type.",
-        "sha256": "63ff3793794f95b128046d6bb640d0e83078d0feb09a9b75bba1d463cadd7045"
+        "sha256": "67d5bc532ebde0de57a464891be5920f84147b02d42f5a8e9eb8b1f0c5b66c36"
       },
       {
         "path": "external/PolyStore/src/polystore/roi_converters.py",
@@ -9340,7 +9340,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Owns shared viewer control/status wire identities and transport contracts, not the microscopy display-configuration declarations.",
-        "sha256": "adf0c1839707bb0a22a51499a2c2f14e92e602e5244b542305c0be00b46fd5d5"
+        "sha256": "658343526de5a175ebc02cbca08c0f6b56b076a3173c83d78e093573ac3b17dc"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",

@@ -368,12 +368,12 @@
       {
         "path": "external/PolyStore/src/polystore/streaming/__init__.py",
         "role": "Lazy export binding to actual streaming backend",
-        "sha256": "7bd4e63fef46ec0addfc29097d0ff774086679ba84bf8d8767e3ae560b743e13"
+        "sha256": "4cd390f5f9882defe434aa0f64ec36716e081a00607645f511a4e446b5d25d0f"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Complete generic payload preparation/build and immediate streaming save/send/REQ-REP ownership acknowledgement; sender cleanup after receiver copy; not display-completion ACK",
-        "sha256": "7992f9aeaf47c057ae356e5eed8235601ea173ff0cfa49ad2c3ba5746111fdf1"
+        "sha256": "718d9147051386896fdfa93b5692c203c41445a39c61a823f9aa3021938223dc"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/receivers/napari/napari_batch_processor.py",
