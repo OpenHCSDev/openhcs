@@ -77,3 +77,32 @@ def test_runtime_parameter_decorator_rejects_structural_impostor() -> None:
 
     with pytest.raises(TypeError, match="RuntimeParameterDeclarationABC subclasses"):
         runtime_bound_parameters(StructuralRuntimeParameter)
+
+
+
+def test_cross_repo_streaming_nominal_contracts() -> None:
+    from polystore.base import DataSink
+    from polystore.fiji_stream import FijiStreamingBackend
+    from polystore.napari_stream import NapariStreamingBackend
+    from polystore.streaming import StreamingBackend
+    from zmqruntime.timeouts import OperationDeadline, SocketTimeoutOwner
+    from zmqruntime.viewer_protocol import ViewerAckPolicy
+
+    assert issubclass(OperationDeadline, SocketTimeoutOwner)
+    assert issubclass(ViewerAckPolicy, SocketTimeoutOwner)
+    assert ViewerAckPolicy.apply_socket_options is SocketTimeoutOwner.apply_socket_options
+    assert OperationDeadline.apply_socket_options is SocketTimeoutOwner.apply_socket_options
+
+    assert issubclass(StreamingBackend, DataSink)
+    assert not FijiStreamingBackend.__dict__.get("_prepare_batch_item")
+    assert not NapariStreamingBackend.__dict__.get("_prepare_batch_item")
+    assert tuple(inspect.signature(StreamingBackend.save_batch).parameters)[:3] == (
+        "self",
+        "data_list",
+        "identifiers",
+    )
+    assert tuple(inspect.signature(StreamingBackend.save).parameters)[:3] == (
+        "self",
+        "data",
+        "identifier",
+    )

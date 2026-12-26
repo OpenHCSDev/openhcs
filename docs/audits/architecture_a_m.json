@@ -2795,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
+        "sha256": "1b05ec2315b14be5f26ce75896e7dbc0b2957338cceb54b4d019413e41c653cf"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -4380,7 +4380,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "8ac0e22ceb5a8f078c9c2fdddbcde7b9311aa43786aa8cc36a2aad7e5ef47b66"
+        "sha256": "1b05ec2315b14be5f26ce75896e7dbc0b2957338cceb54b4d019413e41c653cf"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",

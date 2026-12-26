@@ -102,13 +102,13 @@ dependencies = [
     "psutil>=5.9.0",
 
     # External dependencies (PyPI versions for production builds)
-    "zmqruntime>=0.6.9",
+    "zmqruntime>=0.6.10",
     "pycodify>=0.2.1",
     "objectstate>=5.0.6",
     "python-introspect>=0.4.8",
     "metaclass-registry>=0.5.4",
     "arraybridge>=0.5.3",
-    "polystore>=0.6.17",
+    "polystore>=0.6.18",
     "formbridge>=0.2.5",
     "arraypipe[mcp,qt]>=0.50.15",
     "pyqt-reactive>=0.10.7",
