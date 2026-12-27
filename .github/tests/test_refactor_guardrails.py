@@ -591,13 +591,16 @@ def test_workflow_reuses_canonical_parity_and_packaged_tools():
         Loader=yaml.BaseLoader,
     )
     assert "pull_request" in guards["on"]
-    assert set(guards["jobs"]) == {"structural-ratchet", "nra-r1"}
-    ratchet = guards["jobs"]["structural-ratchet"]["steps"][-1]["run"]
-    assert (
-        "uvx --python 3.14 --from git+https://github.com/OpenHCSDev/agent-comms@"
-        in ratchet
+    assert set(guards["jobs"]) == {"guardrails"}
+    guard_job = guards["jobs"]["guardrails"]
+    assert re.fullmatch(
+        r"OpenHCSDev/release-ops/\.github/workflows/guardrails\.yml@[0-9a-f]{40}",
+        guard_job["uses"],
     )
-    assert "agent-comms-ratchet --root" in ratchet
+    expected_sha = guard_job["uses"].rsplit("@", 1)[1]
+    assert guard_job["with"]["release_ops_ref"] == expected_sha
+    assert guard_job["with"]["ratchet_roots"] == "openhcs scripts benchmark"
+    assert guard_job["with"]["submodules"] == "recursive"
 
 
 def _workflows() -> dict[str, dict]:
@@ -623,10 +626,8 @@ def test_pull_requests_start_only_the_cheap_workflows():
 
 
 def test_r1_scan_deadline_reports_before_the_job_timeout():
-    job = _workflows()["refactor-guardrails.yml"]["jobs"]["nra-r1"]
-    budget = re.search(r"--budget-seconds (\d+)", job["steps"][-1]["run"])
-    assert budget is not None
-    assert int(budget.group(1)) / 60 + 10 <= int(job["timeout-minutes"])
+    job = _workflows()["refactor-guardrails.yml"]["jobs"]["guardrails"]
+    assert int(job["with"]["r1_budget_seconds"]) == 600
 
 
 def test_typing_any_is_banned_repo_wide():
@@ -650,13 +651,11 @@ def test_typing_any_is_banned_repo_wide():
         for job in workflows["pr-checks.yml"]["jobs"].values()
         for step in job["steps"]
     )
-    rg_steps = "\n".join(
-        step.get("run", "")
-        for job in workflows["refactor-guardrails.yml"]["jobs"].values()
-        for step in job["steps"]
-    )
+    guard_uses = workflows["refactor-guardrails.yml"]["jobs"]["guardrails"]["uses"]
     assert "scripts/check_no_typing_any.py" in pr_steps
-    assert "scripts/check_no_typing_any.py" in rg_steps
+    assert guard_uses.startswith(
+        "OpenHCSDev/release-ops/.github/workflows/guardrails.yml@"
+    )
 
 
 def test_typing_cast_is_banned_repo_wide():

@@ -40,10 +40,10 @@ jobs:
       actions: read
       contents: read
     outputs:
-      release_sha: ${{ steps.release.outputs.release_sha }}
-      release_tag: ${{ steps.release.outputs.release_tag }}
-      release_version: ${{ steps.release.outputs.release_version }}
-      dependency_pins: ${{ steps.pins.outputs.dependency_pins }}
+      release_sha: ${{ steps.verify.outputs.release_sha }}
+      release_tag: ${{ steps.verify.outputs.release_tag }}
+      release_version: ${{ steps.verify.outputs.release_version }}
+      dependency_pins: ${{ steps.verify.outputs.dependency_pins }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,69 +51,23 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.release_version) || github.ref }}
           submodules: recursive
 
-      - name: Resolve the immutable release tag
-        id: release
-        shell: bash
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            release_tag="v${{ inputs.release_version }}"
-          else
-            release_tag="$GITHUB_REF_NAME"
-          fi
-          if [[ $(git cat-file -t "refs/tags/$release_tag") != tag ]]; then
-            printf 'Release ref %s is not an annotated tag.\n' "$release_tag" >&2
-            exit 1
-          fi
-          release_sha=$(git rev-list -n 1 "refs/tags/$release_tag")
-          if [[ $(git rev-parse HEAD) != "$release_sha" ]]; then
-            printf 'Checked-out commit does not match %s.\n' "$release_tag" >&2
-            exit 1
-          fi
-          release_version=${release_tag#v}
-          echo "release_sha=$release_sha" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
-          echo "release_version=$release_version" >> "$GITHUB_OUTPUT"
-
       - name: Set up Python 3.12
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
 
-      - name: Verify exact-commit release evidence
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python -m pip install packaging requests
-          python scripts/sync_mcp_release_metadata.py \
-            --check \
-            --expected-version "${{ steps.release.outputs.release_version }}"
-          # The owner can release without exact-commit CI evidence by putting the line
-          # "Release-Gate: owner-override" in the annotated tag's message.
-          if git tag -l --format='%(contents)' "${{ steps.release.outputs.release_tag }}" \
-              | grep -qx 'Release-Gate: owner-override'; then
-            echo "::warning::Owner override: releasing without exact-commit integration and docs evidence."
-          else
-            python -m scripts.release_readiness \
-              --repository "$GITHUB_REPOSITORY" \
-              --commit "${{ steps.release.outputs.release_sha }}" \
-              --wait-seconds 2700
-          fi
+      - name: Verify immutable release tag, CI evidence, and first-party dependency pins
+        id: verify
+        uses: OpenHCSDev/release-ops/actions/verify-release-commit@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac
+        with:
+          release_version: ${{ inputs.release_version }}
+          required_workflows: '["integration-tests.yml", "docs.yml"]'
+          wait_seconds: "2700"
+          github_token: ${{ github.token }}
 
-      # Resolved once here so the sdist, every wheel and every installer pin the
-      # same first-party versions (scripts/pin_release_dependencies.py).
-      # A release commit from before the automation carries its own pins.
-      - name: Pin first-party dependencies for this release
-        id: pins
-        if: ${{ hashFiles('scripts/pin_release_dependencies.py') != '' }}
-        shell: bash
+      - name: Verify generated MCP release metadata matches release version
         run: |
-          pins=$(python -m scripts.pin_release_dependencies resolve)
-          printf '%s\n' "$pins"
-          {
-            echo "dependency_pins<<PINS"
-            printf '%s\n' "$pins"
-            echo "PINS"
-          } >> "$GITHUB_OUTPUT"
+          python scripts/sync_mcp_release_metadata.py             --check             --expected-version "${{ steps.verify.outputs.release_version }}"
 
   build-windows-installer:
     needs: verify-release-commit
@@ -244,12 +198,8 @@ jobs:
         run: |
           STAGE="$RUNNER_TEMP/OpenHCS-macOS-Installer"
           mkdir -p "$STAGE"
-          python -m scripts.render_installer_contract \
-            --version "${OPENHCS_RELEASE_VERSION#v}" \
-            --output "$STAGE/installer_contract.json"
-          packaging/installers/macos/build-installer.sh \
-            "$STAGE/installer_contract.json" \
-            "$STAGE/OpenHCS Installer.app"
+          python -m scripts.render_installer_contract             --version "${OPENHCS_RELEASE_VERSION#v}"             --output "$STAGE/installer_contract.json"
+          packaging/installers/macos/build-installer.sh             "$STAGE/installer_contract.json"             "$STAGE/OpenHCS Installer.app"
 
       - name: Sign and verify macOS installer application
         if: steps.installer-trust.outputs.mode == 'signed'
@@ -259,24 +209,15 @@ jobs:
           OPENHCS_MACOS_DEVELOPER_IDENTITY: ${{ secrets.OPENHCS_MACOS_DEVELOPER_IDENTITY }}
         run: |
           STAGE="$RUNNER_TEMP/OpenHCS-macOS-Installer"
-          packaging/installers/macos/Sign-Installer.sh \
-            sign-app \
-            "$STAGE/OpenHCS Installer.app"
+          packaging/installers/macos/Sign-Installer.sh             sign-app             "$STAGE/OpenHCS Installer.app"
 
       - name: Build release-pinned macOS installer disk image
         run: |
           STAGE="$RUNNER_TEMP/OpenHCS-macOS-Installer"
           if [[ "${{ steps.installer-trust.outputs.mode }}" == "signed" ]]; then
-            codesign \
-              --verify \
-              --deep \
-              --strict \
-              --verbose=2 \
-              "$STAGE/OpenHCS Installer.app"
+            codesign               --verify               --deep               --strict               --verbose=2               "$STAGE/OpenHCS Installer.app"
           fi
-          packaging/installers/macos/build-dmg.sh \
-            "$STAGE/OpenHCS Installer.app" \
-            "$GITHUB_WORKSPACE/OpenHCS-macOS-Installer.dmg"
+          packaging/installers/macos/build-dmg.sh             "$STAGE/OpenHCS Installer.app"             "$GITHUB_WORKSPACE/OpenHCS-macOS-Installer.dmg"
 
       - name: Sign, notarize, and verify macOS installer disk image
         if: steps.installer-trust.outputs.mode == 'signed'
@@ -288,9 +229,7 @@ jobs:
           OPENHCS_MACOS_NOTARY_KEY_ID: ${{ secrets.OPENHCS_MACOS_NOTARY_KEY_ID }}
           OPENHCS_MACOS_NOTARY_ISSUER_ID: ${{ secrets.OPENHCS_MACOS_NOTARY_ISSUER_ID }}
         run: |
-          packaging/installers/macos/Sign-Installer.sh \
-            sign-dmg-and-notarize \
-            "$GITHUB_WORKSPACE/OpenHCS-macOS-Installer.dmg"
+          packaging/installers/macos/Sign-Installer.sh             sign-dmg-and-notarize             "$GITHUB_WORKSPACE/OpenHCS-macOS-Installer.dmg"
 
       - name: Disclose unsigned macOS installer
         if: steps.installer-trust.outputs.mode == 'unsigned'
@@ -343,9 +282,9 @@ jobs:
         env:
           DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
         run: |
-          python -m pip install packaging
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
           printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
-          python -m scripts.pin_release_dependencies apply "$RUNNER_TEMP/dependency_pins.json"
+          release-ops pin-deps apply "$RUNNER_TEMP/dependency_pins.json"
           git diff pyproject.toml
 
       - name: Build and smoke-test stable-ABI wheels
@@ -400,11 +339,13 @@ jobs:
         env:
           OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT: ${{ vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT }}
         run: |
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+          if ($LASTEXITCODE -ne 0) { throw "Installing release-ops failed." }
           $wheels = @(Get-ChildItem -Path wheelhouse -Filter *.whl | ForEach-Object { $_.FullName })
           if ($wheels.Count -eq 0) {
             throw "No Windows wheels were downloaded for signing."
           }
-          python -m scripts.sign_windows_wheel --signer-script packaging/installers/windows/Sign-Installer.ps1 @wheels
+          release-ops sign-windows-wheel --signer-script packaging/installers/windows/Sign-Installer.ps1 @wheels
           if ($LASTEXITCODE -ne 0) {
             throw "Windows wheel native binary signing failed."
           }
@@ -460,16 +401,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgl1
           sudo apt-get install -y libegl1 || sudo apt-get install -y libegl1-mesa
-      
-      - name: Install build dependencies
+
+      - name: Install build dependencies and release-ops
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
+          pip install "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
 
       - name: Validate release version and generated MCP metadata
         run: |
           python scripts/sync_mcp_release_metadata.py --check --expected-version "${OPENHCS_RELEASE_VERSION#v}"
-          python -m scripts.validate_local_release_floors
+          release-ops check-floors
           MCP_REGISTRY_SCHEMA=$(python -c 'import json; print(json.load(open("server.json"))["$schema"])')
           check-jsonschema --no-cache --schemafile "$MCP_REGISTRY_SCHEMA" server.json
 
@@ -479,14 +421,12 @@ jobs:
         env:
           DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
         run: |
-          python -m pip install packaging
           printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
-          python -m scripts.pin_release_dependencies apply "$RUNNER_TEMP/dependency_pins.json"
+          release-ops pin-deps apply "$RUNNER_TEMP/dependency_pins.json"
           git diff pyproject.toml
 
       - name: Build source distribution
-        run: |
-          python -m build --sdist
+        run: python -m build --sdist
 
       - name: Download native wheels
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -496,10 +436,7 @@ jobs:
           merge-multiple: true
 
       - name: Validate native wheels
-        run: |
-          for wheel in dist/*.whl; do
-            python -m scripts.validate_wheel_deployment "$wheel"
-          done
+        run: release-ops validate-wheel dist/*.whl
 
       - name: Smoke-test installed desktop wheel outside checkout
         env:
@@ -516,10 +453,8 @@ jobs:
           pip install "${WHEEL}[${DESKTOP_EXTRAS}]"
           python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --check --capability-requirements --expected-version "${OPENHCS_RELEASE_VERSION#v}"
           python "$GITHUB_WORKSPACE/scripts/smoke_installed_mcp.py" --forbid-import-root "$GITHUB_WORKSPACE"
-          python "$GITHUB_WORKSPACE/scripts/smoke_installed_gui.py" \
-            --forbid-import-root "$GITHUB_WORKSPACE" \
-            --evidence-directory "$RUNNER_TEMP/openhcs-release-gui-evidence"
-      
+          python "$GITHUB_WORKSPACE/scripts/smoke_installed_gui.py"             --forbid-import-root "$GITHUB_WORKSPACE"             --evidence-directory "$RUNNER_TEMP/openhcs-release-gui-evidence"
+
       - name: Publish to PyPI
         env:
           TWINE_USERNAME: __token__
@@ -575,16 +510,10 @@ jobs:
           OPENHCS_RELEASE_VERSION: ${{ needs.verify-release-commit.outputs.release_version }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install packaging twine
-          PYPI_PROJECT=$(python -c 'from scripts.sync_mcp_release_metadata import read_package_name; print(read_package_name())')
-          python scripts/wait_for_pypi_release.py \
-            "$PYPI_PROJECT" "$OPENHCS_RELEASE_VERSION" \
-            --timeout-seconds 900 \
-            --poll-interval-seconds 5 \
-            --release-directory dist
-          for wheel in dist/*.whl; do
-            python -m scripts.validate_wheel_deployment "$wheel"
-          done
+          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+          PYPI_PROJECT=$(release-ops version show --field name)
+          release-ops wait-pypi             "$PYPI_PROJECT" "$OPENHCS_RELEASE_VERSION"             --timeout-seconds 900             --poll-interval-seconds 5             --release-directory dist
+          release-ops validate-wheel dist/*.whl
           python -m twine check dist/*
 
       - name: Download desktop installers
@@ -620,10 +549,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      OPENHCS_RELEASE_VERSION: ${{ needs.verify-release-commit.outputs.release_version }}
-      MCP_PUBLISHER_VERSION: v1.7.9
-      MCP_PUBLISHER_LINUX_AMD64_SHA256: ab128162b0616090b47cf245afe0a23f3ef08936fdce19074f5ba0a4469281ac
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -634,43 +559,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate release tag and generated MCP metadata
-        run: |
-          python -m pip install packaging
-          python scripts/sync_mcp_release_metadata.py --check --expected-version "${OPENHCS_RELEASE_VERSION#v}"
-
-      - name: Wait for the published PyPI release
-        run: |
-          MCP_PYPI_PROJECT=$(python -c 'from scripts.sync_mcp_release_metadata import read_package_name; print(read_package_name())')
-          python scripts/wait_for_pypi_release.py \
-            "$MCP_PYPI_PROJECT" "${OPENHCS_RELEASE_VERSION#v}" \
-            --timeout-seconds 900 \
-            --poll-interval-seconds 5 \
-            --wheel-url-output "$RUNNER_TEMP/openhcs-release-wheel-url"
-
-      - name: Validate published desktop capability requirements
-        run: |
-          MCP_PYPI_PROJECT=$(python -c 'from scripts.sync_mcp_release_metadata import read_package_name; print(read_package_name())')
-          DESKTOP_EXTRAS=$(python scripts/sync_mcp_release_metadata.py --print-desktop-extras)
-          MCP_WHEEL_URL=$(< "$RUNNER_TEMP/openhcs-release-wheel-url")
-          python -m pip install "${MCP_PYPI_PROJECT}[${DESKTOP_EXTRAS}] @ ${MCP_WHEEL_URL}"
-          python scripts/sync_mcp_release_metadata.py --check --capability-requirements --expected-version "${OPENHCS_RELEASE_VERSION#v}"
-
-      - name: Validate official MCP Registry metadata
-        run: |
-          MCP_PUBLISHER_ARCHIVE="$RUNNER_TEMP/mcp-publisher_linux_amd64.tar.gz"
-          curl --fail --location --retry 3 --retry-all-errors \
-            --connect-timeout 30 --output "$MCP_PUBLISHER_ARCHIVE" \
-            "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
-          echo "$MCP_PUBLISHER_LINUX_AMD64_SHA256  $MCP_PUBLISHER_ARCHIVE" | sha256sum --check
-          tar --extract --gzip --file "$MCP_PUBLISHER_ARCHIVE" \
-            --directory "$RUNNER_TEMP" mcp-publisher
-          "$RUNNER_TEMP/mcp-publisher" validate
-
-      - name: Publish to the official MCP Registry
-        run: |
-          "$RUNNER_TEMP/mcp-publisher" login github-oidc
-          "$RUNNER_TEMP/mcp-publisher" publish
+      - name: Validate and publish server.json to the official MCP Registry
+        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac
+        with:
+          release_version: ${{ needs.verify-release-commit.outputs.release_version }}
+          pre_publish_check_command: |
+            python scripts/sync_mcp_release_metadata.py --check --expected-version "${RELEASE_OPS_VERSION#v}"
+          post_pypi_check_command: |
+            DESKTOP_EXTRAS=$(python scripts/sync_mcp_release_metadata.py --print-desktop-extras)
+            python -m pip install "${RELEASE_OPS_PROJECT}[${DESKTOP_EXTRAS}] @ ${RELEASE_OPS_WHEEL_URL}"
+            python scripts/sync_mcp_release_metadata.py --check --capability-requirements --expected-version "${RELEASE_OPS_VERSION#v}"
 
   publish-microsoft-store:
     needs: [verify-release-commit, build-and-publish, publish-release-recovery]
