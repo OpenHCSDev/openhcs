@@ -49,8 +49,8 @@ jobs:
     uses: OpenHCSDev/release-ops/.github/workflows/publish-msix-store.yml@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac
     with:
       release_ops_ref: "c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
-      package_version: ${{ inputs.openhcs_version }}
-      publish_to_store: ${{ inputs.publish_to_store }}
+      package_version: ${{ inputs.openhcs_version || '' }}
+      publish_to_store: ${{ inputs.publish_to_store == true }}
       caller_event_name: ${{ github.event_name }}
       submodules: "recursive"
       store_identity_path: "packaging/msix/store-identity.json"
