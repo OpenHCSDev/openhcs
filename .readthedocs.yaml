@@ -1,37 +1,24 @@
 # Read the Docs configuration file for OpenHCS
 # See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
 
-# Required
 version: 2
 
-# Set the OS, Python version and other tools you might need
 build:
-  os: ubuntu-22.04
+  os: ubuntu-24.04
+  apt_packages:
+    - build-essential
+    - libgl1
+    - libegl1
   tools:
     python: "3.12"
-    # You can also specify other tools here like nodejs, rust, golang, etc.
   jobs:
     post_checkout:
       - git submodule sync --recursive
       - git submodule update --init --recursive
+    post_install:
+      - '"$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m pip install --upgrade pip build packaging'
+      - '"$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m scripts.install_ci_candidate --dependency-source submodules --wheel-directory /tmp/openhcs-rtd-wheels --extras docs --local-project-extra docs'
 
-# Build documentation in the "docs/" directory with Sphinx
 sphinx:
   configuration: docs/source/conf.py
   fail_on_warning: false
-
-# Optionally build your docs in additional formats such as PDF and ePub
-formats:
-  - pdf
-  - epub
-
-# Optional but recommended, declare the Python requirements required
-# to build your documentation
-# See https://docs.readthedocs.io/en/stable/guides/reproducible-builds.html
-python:
-  install:
-    - method: pip
-      path: .
-      extra_requirements:
-        - docs
-        - dev

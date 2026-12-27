@@ -407,7 +407,7 @@
       {
         "path": "docs/source/conf.py",
         "role": "Registers the active Sphinx extensions and documentation build configuration that expose the appendix navigation.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       }
     ],
     "findings": [],
@@ -4634,7 +4634,7 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Complete publication configuration selects Sphinx at docs/source/conf.py and the package's docs/dev extras. This page is only a checked pointer to the existing getting_started/getting_started.rst source, not a duplicate installer procedure or an assessment of that target's behavior. No Sphinx link-resolution result is inferred.",
-        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
+        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
       }
     ],
     "findings": [
@@ -6384,12 +6384,12 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
-        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
+        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
       },
       {
         "path": "docs/source/conf.py",
         "role": "Complete Sphinx configuration selects extensions and excludes archive/** and **/archive/**. These index and linked topic sources are active; cross-reference/build acceptance remains Sphinx's separate responsibility.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       },
       {
         "path": "docs/source/guides/pipeline_compilation_workflow.rst",
@@ -7401,12 +7401,12 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual documentation publication declaration selects docs/source/conf.py and initializes the source submodules/docs dependencies; this is evidence of the documentation route only, not installer behavior.",
-        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
+        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
       },
       {
         "path": "docs/source/conf.py",
         "role": "Selected Sphinx configuration supplies the active source/archive boundary; the pointer and target are not archived source.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       },
       {
         "path": "docs/source/index.rst",
@@ -7444,7 +7444,7 @@
       {
         "path": "docs/source/conf.py",
         "role": "Registers the generated-reference Sphinx extension; this is a generated declaration reference, not an independent field catalogue.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       },
       {
         "path": "docs/source/_ext/openhcs_config_reference.py",
@@ -7923,12 +7923,12 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
-        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
+        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
       },
       {
         "path": "docs/source/conf.py",
         "role": "Complete Sphinx configuration selects extensions and excludes archive/** and **/archive/**. These index and linked topic sources are active; cross-reference/build acceptance remains Sphinx's separate responsibility.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       },
       {
         "path": "docs/source/reference/configuration.rst",
@@ -8101,7 +8101,7 @@
       {
         "path": "docs/source/conf.py",
         "role": "Actual selected Sphinx configuration registers openhcs_gallery and selects the active source/archive boundary; no build/cross-reference run is inferred.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       },
       {
         "path": "website/assets/gallery/ui-knowledge-base.webp",
@@ -8932,12 +8932,12 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
-        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
+        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
       },
       {
         "path": "docs/source/conf.py",
         "role": "Complete Sphinx configuration selects extensions and excludes archive/** and **/archive/**. These index and linked topic sources are active; cross-reference/build acceptance remains Sphinx's separate responsibility.",
-        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
+        "sha256": "41715ee944507a4d0be7905bfd470f589b101a86cf3640c59c376a7a7a69ee1e"
       },
       {
         "path": "docs/source/getting_started/getting_started.rst",
