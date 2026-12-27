@@ -3683,7 +3683,7 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, MCP Registry, and reusable Microsoft Store MSIX publication workflow.",
-        "sha256": "23ec2c7f6593d6bfbaf5a35cbc10bd5d5ba6065a30721f004de28b12c1d3ef0b"
+        "sha256": "e133bbca97455fc771ed981f2fe916445ac973cb3ca4d5a8ef778998dd31e2d5"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
@@ -3841,7 +3841,7 @@
       {
         "path": ".github/workflows/msix.yml",
         "role": "Single reusable and standalone workflow owner for self-contained MSIX construction, Smart App Control CodeIntegrity + Bio-Formats Java signature verification, artifact retention, and fail-closed Microsoft Partner Center submission.",
-        "sha256": "1c688273850c4c45f7c7f381b72c00f9a3d7882b2c3a737aeec55749820061a7"
+        "sha256": "1830673ae83b2cd446a54cb24c43d0bb74a0d13668a9b7f3f872ad39fab80b49"
       },
       {
         "path": "packaging/msix/store-identity.json",

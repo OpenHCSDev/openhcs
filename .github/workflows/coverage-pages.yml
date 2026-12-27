@@ -17,9 +17,9 @@ concurrency:
 
 jobs:
   combine:
-    uses: OpenHCSDev/release-ops/.github/workflows/coverage-pages.yml@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac
+    uses: OpenHCSDev/release-ops/.github/workflows/coverage-pages.yml@344e8c67fddb3553e465f52e7c98586b7153bd37
     with:
-      release_ops_ref: "c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+      release_ops_ref: "344e8c67fddb3553e465f52e7c98586b7153bd37"
       source_workflow_file: "integration-tests.yml"
       artifact_prefix: "coverage-"
       project_title: "OpenHCS"

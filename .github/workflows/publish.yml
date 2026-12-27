@@ -58,7 +58,7 @@ jobs:
 
       - name: Verify immutable release tag, CI evidence, and first-party dependency pins
         id: verify
-        uses: OpenHCSDev/release-ops/actions/verify-release-commit@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac
+        uses: OpenHCSDev/release-ops/actions/verify-release-commit@344e8c67fddb3553e465f52e7c98586b7153bd37
         with:
           release_version: ${{ inputs.release_version }}
           required_workflows: '["integration-tests.yml", "docs.yml"]'
@@ -282,7 +282,7 @@ jobs:
         env:
           DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
         run: |
-          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
           printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
           release-ops pin-deps apply "$RUNNER_TEMP/dependency_pins.json"
           git diff pyproject.toml
@@ -339,7 +339,7 @@ jobs:
         env:
           OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT: ${{ vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT }}
         run: |
-          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
           if ($LASTEXITCODE -ne 0) { throw "Installing release-ops failed." }
           $wheels = @(Get-ChildItem -Path wheelhouse -Filter *.whl | ForEach-Object { $_.FullName })
           if ($wheels.Count -eq 0) {
@@ -406,7 +406,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
-          pip install "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+          pip install "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
 
       - name: Validate release version and generated MCP metadata
         run: |
@@ -510,7 +510,7 @@ jobs:
           OPENHCS_RELEASE_VERSION: ${{ needs.verify-release-commit.outputs.release_version }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac"
+          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
           PYPI_PROJECT=$(release-ops version show --field name)
           release-ops wait-pypi             "$PYPI_PROJECT" "$OPENHCS_RELEASE_VERSION"             --timeout-seconds 900             --poll-interval-seconds 5             --release-directory dist
           release-ops validate-wheel dist/*.whl
@@ -560,7 +560,7 @@ jobs:
           python-version: "3.12"
 
       - name: Validate and publish server.json to the official MCP Registry
-        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@c2ba46b60a8d7ab3e5f5ede33cbd8229c8ff85ac
+        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@344e8c67fddb3553e465f52e7c98586b7153bd37
         with:
           release_version: ${{ needs.verify-release-commit.outputs.release_version }}
           pre_publish_check_command: |
