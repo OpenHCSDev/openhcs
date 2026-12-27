@@ -55,7 +55,7 @@ if ($LASTEXITCODE -ne 0) { throw "Installing $($contract.package_requirement) in
 if ($LASTEXITCODE -ne 0) { throw "The packaged environment has broken requirements." }
 # Fail the build, not the user's first launch, when the GUI cannot import.
 $env:QT_QPA_PLATFORM = "offscreen"
-& $pythonExe -I -c "import openhcs.pyqt_gui.main, openhcs.mcp.server; import openhcs; print('openhcs', openhcs.__version__)"
+& $pythonExe -I -c "import sys; from importlib.metadata import entry_points; import openhcs, openhcs.pyqt_gui.main; [ep.load() for group, name in (('console_scripts', sys.argv[1]), ('gui_scripts', sys.argv[2]), ('console_scripts', 'openhcs-mcp')) for ep in entry_points(group=group, name=name)]; print('openhcs', openhcs.__version__)" $contract.entry_point $contract.gui_entry_point
 if ($LASTEXITCODE -ne 0) { throw "The packaged OpenHCS does not import." }
 Remove-Item Env:\QT_QPA_PLATFORM
 # Launch the module behind the contract's GUI entry point directly with the signed

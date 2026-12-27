@@ -228,18 +228,24 @@ jobs:
           log = open(r'$progress', 'w', buffering=1)
           started = time.perf_counter()
           try:
-              for name in ('numpy', 'scipy', 'pandas', 'skimage', 'PySide6.QtWidgets', 'openhcs', 'openhcs.pyqt_gui.main', 'openhcs.mcp.server'):
+              for name in ('numpy', 'scipy', 'pandas', 'skimage', 'PySide6.QtWidgets', 'openhcs', 'openhcs.pyqt_gui.main', 'openhcs.mcp.entrypoints'):
                   importlib.import_module(name)
                   log.write(f'{time.perf_counter() - started:7.1f}s imported {name}\n')
+              from importlib.metadata import entry_points
+              for group, ep_name in (('console_scripts', 'openhcs'), ('gui_scripts', 'openhcs-gui'), ('console_scripts', 'openhcs-mcp')):
+                  (ep,) = entry_points(group=group, name=ep_name)
+                  ep.load()
+                  log.write(f'{time.perf_counter() - started:7.1f}s loaded entrypoint {group}:{ep_name}\n')
               import openhcs
               report = 'imports ok ' + openhcs.__version__ + ' ' + sys.executable
               # First Bio-Formats read: downloads the Java runtime into the user's cache and
               # runs it, as reading a CZI does. Bio-Formats' synthetic .fake format needs no data.
               import tempfile, pathlib
-              from polystore.bioformats_java import load_bioformats_plane
+              from polystore.bioformats_java import BioFormatsJavaContext
               fake = pathlib.Path(tempfile.mkdtemp()) / 'plane&sizeX=64&sizeY=48.fake'
               fake.touch()
-              plane = load_bioformats_plane(source_path=fake, series_index=0, plane_index=0)
+              with BioFormatsJavaContext.instance().open_reader(fake) as reader:
+                  plane = reader.read_plane(series_index=0, plane_index=0)
               log.write(f'{time.perf_counter() - started:7.1f}s read a Bio-Formats plane\n')
               report += '\nbioformats ok ' + str(plane.shape) + ' ' + str(plane.dtype)
           except BaseException:
