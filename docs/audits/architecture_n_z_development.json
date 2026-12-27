@@ -3638,7 +3638,7 @@
   },
   {
     "path": "docs/source/development/mcp_release.rst",
-    "source_sha256": "12a99a02797391fccbf522a6ef89044e0017e066536ef01f4c48dcd86b1daf6d",
+    "source_sha256": "f73cc06d070cdab6b81fe9f709ea8da81eeea2590e2a2f487e78db506509ae4e",
     "audience": [
       "OpenHCS release maintainers"
     ],
@@ -3682,8 +3682,8 @@
       },
       {
         "path": ".github/workflows/publish.yml",
-        "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, and MCP Registry workflow consuming the central release requirements.",
-        "sha256": "255e2df86e5aabae9ffbb22921a967d683b1e96f109965b8bc14868e296f90c4"
+        "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, MCP Registry, and reusable Microsoft Store MSIX publication workflow.",
+        "sha256": "796bd0cbcd7db8915aa18aaccbd325bba6f00c6ff2727635de2289a1f50ec781"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
@@ -3837,6 +3837,16 @@
           "StdioClientSession"
         ],
         "sha256": "9e06b60f59c684a9e63750f76239a4be8b41a8e9497de6440ea1a9ea5c53bb11"
+      },
+      {
+        "path": ".github/workflows/msix.yml",
+        "role": "Single reusable and standalone workflow owner for self-contained MSIX construction, Smart App Control CodeIntegrity + Bio-Formats Java signature verification, artifact retention, and fail-closed Microsoft Partner Center submission.",
+        "sha256": "e57608f8ef7db7c45c12beac445c69cd77d14ef849ac0c2773ad0fc3b870286c"
+      },
+      {
+        "path": "packaging/msix/store-identity.json",
+        "role": "Single authoritative Microsoft Store package identity, publisher, and Partner Center Store ID declaration.",
+        "sha256": "809cfd854c74e1e00d25f3042f31fba8f104f395a9d3f398ae47a5c7bdd8fccd"
       }
     ],
     "findings": [

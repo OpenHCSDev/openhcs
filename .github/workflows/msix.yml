@@ -13,44 +13,147 @@ on:
   workflow_dispatch:
     inputs:
       openhcs_version:
-        description: "openhcs version on PyPI to package (default: the release the packaging was last proved on)"
+        description: "openhcs version on PyPI to package; blank selects the latest stable release"
         required: false
         type: string
+      publish_to_store:
+        description: "Submit the verified MSIX package to Microsoft Partner Center"
+        required: false
+        default: false
+        type: boolean
+  workflow_call:
+    inputs:
+      openhcs_version:
+        description: "openhcs version on PyPI to package; blank selects the latest stable release"
+        required: false
+        type: string
+      publish_to_store:
+        description: "Submit the verified MSIX package to Microsoft Partner Center"
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      MSSTORE_TENANT_ID:
+        required: false
+      MSSTORE_SELLER_ID:
+        required: false
+      MSSTORE_CLIENT_ID:
+        required: false
+      MSSTORE_CLIENT_SECRET:
+        required: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ inputs.openhcs_version || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   msix:
     runs-on: windows-latest
-    timeout-minutes: 90
-    env:
-      OPENHCS_VERSION: ${{ inputs.openhcs_version || '0.8.10' }}
+    timeout-minutes: 120
     steps:
+      - name: Resolve Microsoft Store publication mode
+        id: store-mode
+        shell: pwsh
+        env:
+          PUBLISH_REQUESTED: ${{ inputs.publish_to_store }}
+          EVENT_NAME: ${{ github.event_name }}
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          if ($env:PUBLISH_REQUESTED -ne "true") {
+            "mode=package-only" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            return
+          }
+          $requiredSecrets = @(
+            "MSSTORE_TENANT_ID",
+            "MSSTORE_SELLER_ID",
+            "MSSTORE_CLIENT_ID",
+            "MSSTORE_CLIENT_SECRET"
+          )
+          $missingSecrets = @(
+            foreach ($secretName in $requiredSecrets) {
+              $secretValue = [Environment]::GetEnvironmentVariable($secretName)
+              if ([string]::IsNullOrWhiteSpace($secretValue)) {
+                $secretName
+              }
+            }
+          )
+          if ($missingSecrets.Count -eq 0) {
+            "mode=publish" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            return
+          }
+          if ($missingSecrets.Count -lt $requiredSecrets.Count) {
+            throw "Incomplete Microsoft Store Partner Center configuration; missing secrets: $($missingSecrets -join ', ')."
+          }
+          if ($env:EVENT_NAME -eq "workflow_dispatch") {
+            throw "Microsoft Store submission requested via workflow_dispatch, but Partner Center secrets are not configured ($($missingSecrets -join ', '))."
+          }
+          "mode=unconfigured" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
       - name: Enable Windows long paths
         shell: pwsh
         run: git config --global core.longpaths true
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The release's own installer contract comes from the release's own source.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: v${{ env.OPENHCS_VERSION }}
-          path: release-source
-          submodules: recursive
-
       - name: Set up Python 3.12
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
 
+      - name: Resolve and await the published PyPI release
+        id: release
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.openhcs_version }}
+        run: |
+          python -m pip install annotated-types packaging
+          if ($LASTEXITCODE -ne 0) { throw "Installing packaging dependencies failed." }
+          $resolved = (@'
+          import json
+          import os
+          from urllib.request import urlopen
+          from packaging.version import Version
+          from scripts.sync_mcp_release_metadata import read_package_name
+
+          project = read_package_name()
+          requested = os.environ.get("REQUESTED_VERSION", "").strip().removeprefix("v")
+          if requested:
+              version = str(Version(requested))
+          else:
+              with urlopen(f"https://pypi.org/pypi/{project}/json", timeout=30) as response:
+                  payload = json.load(response)
+              version = str(Version(payload["info"]["version"]))
+          print(f"{project} {version}")
+          '@ | python -).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $resolved) { throw "Could not resolve target OpenHCS PyPI release." }
+          $project, $version = $resolved -split ' ', 2
+          python scripts/wait_for_pypi_release.py `
+            $project $version `
+            --timeout-seconds 900 `
+            --poll-interval-seconds 5
+          if ($LASTEXITCODE -ne 0) { throw "Published release $project==$version is not available on PyPI." }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      # The release's own installer contract comes from the release's own source.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: release-source
+          submodules: recursive
+
       - name: Render the release's installer contract
         shell: pwsh
         working-directory: release-source
+        env:
+          OPENHCS_VERSION: ${{ steps.release.outputs.version }}
         run: |
-          python -m pip install annotated-types packaging
           python -m scripts.render_installer_contract `
             --version $env:OPENHCS_VERSION `
             --output (Join-Path $env:RUNNER_TEMP "installer_contract.json")
@@ -222,3 +325,55 @@ jobs:
           path: |
             ${{ runner.temp }}/OpenHCS-Store-Upload.msix
             ${{ runner.temp }}/msix-codeintegrity.json
+
+      - name: Set up Microsoft Store Developer CLI
+        if: steps.store-mode.outputs.mode == 'publish'
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: v0.4.5
+
+      - name: Submit verified MSIX package to Microsoft Partner Center
+        if: steps.store-mode.outputs.mode == 'publish'
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          $msixPath = Join-Path $env:RUNNER_TEMP "OpenHCS-Store-Upload.msix"
+          if (-not (Test-Path -LiteralPath $msixPath -PathType Leaf)) {
+            throw "Verified Store upload package is missing: $msixPath"
+          }
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
+          if (-not $identity.store_id) {
+            throw "packaging/msix/store-identity.json is missing store_id."
+          }
+          & msstore reconfigure `
+            --tenantId $env:MSSTORE_TENANT_ID `
+            --sellerId $env:MSSTORE_SELLER_ID `
+            --clientId $env:MSSTORE_CLIENT_ID `
+            --clientSecret $env:MSSTORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) {
+            throw "msstore reconfigure failed."
+          }
+          & msstore publish $msixPath `
+            --appId $identity.store_id `
+            --replacePackages `
+            --uploadTimeout 1800
+          if ($LASTEXITCODE -ne 0) {
+            throw "Microsoft Partner Center submission failed for Store ID $($identity.store_id)."
+          }
+
+      - name: Disclose unconfigured Microsoft Store submission
+        if: steps.store-mode.outputs.mode == 'unconfigured'
+        shell: pwsh
+        env:
+          OPENHCS_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          Write-Warning "Skipping Microsoft Partner Center submission for OpenHCS $($env:OPENHCS_VERSION) because MSSTORE_* secrets are not configured; OpenHCS-Store-Upload.msix is retained in the openhcs-msix workflow artifact."
+          @'
+          ### Microsoft Store submission
+
+          Not submitted: no Microsoft Partner Center credentials (`MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`) are configured. The verified `OpenHCS-Store-Upload.msix` package is attached to the `openhcs-msix` workflow artifact.
+          '@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

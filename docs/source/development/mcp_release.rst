@@ -303,11 +303,19 @@ those Python artifacts plus the directly runnable
 ``OpenHCS-Windows-Installer.exe`` and the single-file
 ``OpenHCS-macOS-Installer.dmg``. The dependent MCP Registry job waits until the
 exact PyPI version is downloadable, validates the generated registry metadata,
-and publishes it through GitHub OIDC.
+and publishes it through GitHub OIDC. In parallel, the dependent Microsoft
+Store job invokes ``.github/workflows/msix.yml`` to package that published PyPI
+release into one self-contained ``OpenHCS-Store-Upload.msix`` using the tag's
+rendered installer contract and ``packaging/msix/store-identity.json``, prove
+Smart App Control CodeIntegrity and signed Bio-Formats Java runtime loading
+inside a test-signed installation, upload the ``openhcs-msix`` workflow
+artifact, and submit the unsigned ``OpenHCS-Store-Upload.msix`` to Microsoft
+Partner Center when Partner Center credentials are configured.
 
 Monitor the tag workflow at the Actions URL printed by ``scripts/release.py``.
-The release is complete only when the installer-build, PyPI/GitHub Release, and
-MCP Registry jobs have all succeeded; a pushed tag by itself is not completion.
+The release is complete only when the installer-build, PyPI/GitHub Release,
+MCP Registry, and Microsoft Store MSIX jobs have all succeeded; a pushed tag by
+itself is not completion.
 
 Recovery publication
 --------------------
@@ -351,6 +359,23 @@ installers, attaches the complete asset set to the existing tag, and continues
 to MCP Registry publication. The Python files on PyPI and GitHub are therefore
 byte-identical, while every native artifact comes from the commit resolved by
 the release tag.
+
+If PyPI, GitHub Release, and MCP Registry publication have already succeeded
+and only Microsoft Store Partner Center submission needs to be backfilled or
+retried for that tag:
+
+.. code-block:: bash
+
+   gh workflow run publish.yml \
+     --field release_version="$RELEASE_VERSION" \
+     --field publish_python_package=false \
+     --field publish_desktop_installers=false \
+     --field publish_microsoft_store=true
+
+This path verifies the annotated tag and exact-commit release evidence, skips
+PyPI, GitHub Release, and MCP Registry re-upload, builds and CodeIntegrity-tests
+``OpenHCS-Store-Upload.msix`` from the published PyPI release, and commits the
+submission in Partner Center.
 
 Native installer signing
 ------------------------
@@ -494,11 +519,46 @@ Publisher setup should follow the current primary platform guidance:
   <https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution>`_.
 * `Apple Gatekeeper assessment with ``spctl``
   <https://developer.apple.com/library/archive/technotes/tn2206/_index.html>`_.
+* `Microsoft Store Developer CLI GitHub Actions setup
+  <https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/github-actions>`_.
+* `Microsoft Store Developer CLI command reference
+  <https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/commands>`_.
 
 Do not test the production path with self-signed credentials: that would prove
 only file mutation, not the user-facing Windows or macOS trust chain. After
 preparing the real Windows signing host and Apple secrets, validate them with a
 release candidate tag only after the normal integration matrix is green.
+
+Microsoft Store Partner Center submission
+-----------------------------------------
+
+The Microsoft Store signs submitted MSIX packages directly, so Partner Center
+submission does not depend on the self-hosted Authenticode certificate runner.
+``packaging/msix/store-identity.json`` owns the reserved Store identity
+(``OpenHCSDev.OpenHCS``, Store ID ``9P22G7KXMZCN``), and
+``.github/workflows/msix.yml`` is the single workflow owner for MSIX
+construction, Smart App Control CodeIntegrity verification, and Partner Center
+upload. Configure four repository secrets from the Microsoft Entra application
+linked to Partner Center under Account settings -> User management -> Microsoft
+Entra applications:
+
+.. code-block:: text
+
+   MSSTORE_TENANT_ID
+   MSSTORE_SELLER_ID
+   MSSTORE_CLIENT_ID
+   MSSTORE_CLIENT_SECRET
+
+While all four secrets are absent, automatic tag releases still build and
+CodeIntegrity-verify ``OpenHCS-Store-Upload.msix``, retain it in the
+``openhcs-msix`` workflow artifact, and disclose unconfigured Partner Center
+submission in the workflow summary without blocking PyPI, GitHub Release, or
+MCP Registry publication. Partial secret configuration (one to three secrets
+set) or an explicit ``workflow_dispatch`` request to submit to the Store fails
+closed immediately before package construction. Once all four secrets are
+configured, ``msstore publish`` uploads ``OpenHCS-Store-Upload.msix`` with
+``--replacePackages`` and commits the submission to Partner Center
+certification without polling multi-hour Store review in CI.
 
 External steps
 --------------
