@@ -20,6 +20,11 @@ on:
         required: true
         default: false
         type: boolean
+      publish_microsoft_store:
+        description: "Build, verify, and submit the Windows MSIX package to Microsoft Partner Center"
+        required: false
+        default: false
+        type: boolean
 
 # One release per version at a time. A running upload is never cancelled: a
 # second run for the same version waits.
@@ -608,7 +613,8 @@ jobs:
       needs.publish-release-recovery.result == 'success' ||
       (github.event_name == 'workflow_dispatch' &&
       !inputs.publish_python_package &&
-      !inputs.publish_desktop_installers)) &&
+      !inputs.publish_desktop_installers &&
+      !inputs.publish_microsoft_store)) &&
       needs.verify-release-commit.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -665,3 +671,26 @@ jobs:
         run: |
           "$RUNNER_TEMP/mcp-publisher" login github-oidc
           "$RUNNER_TEMP/mcp-publisher" publish
+
+  publish-microsoft-store:
+    needs: [verify-release-commit, build-and-publish, publish-release-recovery]
+    if: >-
+      always() &&
+      needs.verify-release-commit.result == 'success' &&
+      ((github.event_name == 'push' &&
+      needs.build-and-publish.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' &&
+      inputs.publish_microsoft_store &&
+      (!inputs.publish_python_package || needs.build-and-publish.result == 'success') &&
+      (!(inputs.publish_desktop_installers && !inputs.publish_python_package) || needs.publish-release-recovery.result == 'success')))
+    permissions:
+      contents: read
+    uses: ./.github/workflows/msix.yml
+    with:
+      openhcs_version: ${{ needs.verify-release-commit.outputs.release_version }}
+      publish_to_store: true
+    secrets:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
