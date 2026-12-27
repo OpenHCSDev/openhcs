@@ -6921,7 +6921,7 @@
       {
         "path": ".github/workflows/refactor-guardrails.yml",
         "role": "Complete PR/manual workflow and structural-ratchet/NRA job definitions compared to the targeted-check description.",
-        "sha256": "116067a603807d89b122b92611e794e56f76b26d19657f8a2244928328dfac47"
+        "sha256": "e82c2debc3033a0feac2e3216f48d0bb4a370fa43029afcbef8e762b764efd1c"
       },
       {
         "path": ".github/workflows/docs.yml",
@@ -6936,7 +6936,7 @@
       {
         "path": ".github/workflows/coverage-pages.yml",
         "role": "Complete successful-run selection, exact-SHA manual selection, coverage artifact/data failure paths, combination and artifact-only output compared. Coverage describes only instrumented suites, not installer/viewer behavior.",
-        "sha256": "99692ab59a4ef5e7f6d6788a4ce92c81a8b4d820e967c867af1e7faa18ae8021"
+        "sha256": "fb8afcc67c4ca1394f9561bab1896b94ef1152f709b2c757f81efbf45f24b50b"
       },
       {
         "path": ".github/workflows/published-release-canary.yml",
@@ -6946,7 +6946,7 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Retained complete current workflow comparison and actual read-call outputs establish ordinary exact-commit release gating; explicit owner override is not presented as the ordinary path.",
-        "sha256": "796bd0cbcd7db8915aa18aaccbd325bba6f00c6ff2727635de2289a1f50ec781"
+        "sha256": "e133bbca97455fc771ed981f2fe916445ac973cb3ca4d5a8ef778998dd31e2d5"
       },
       {
         "path": "scripts/release_readiness.py",
