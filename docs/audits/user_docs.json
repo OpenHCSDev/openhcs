@@ -61,7 +61,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "a72c02ed5329bcf4d7c0e002ac77dae29d816e1592b63f6caf59ab8c22a5416d",
+        "sha256": "c783c4a0e1b8ad26b14074813fbd7f780739b6a37dae8bcda6a1eb37dae7f3d9",
         "role": "Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -2151,7 +2151,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Actual OpenHCS/Microscopy activation before application use; comments are not substituted for execution order.",
-        "sha256": "a72c02ed5329bcf4d7c0e002ac77dae29d816e1592b63f6caf59ab8c22a5416d"
+        "sha256": "c783c4a0e1b8ad26b14074813fbd7f780739b6a37dae8bcda6a1eb37dae7f3d9"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -4763,7 +4763,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "a72c02ed5329bcf4d7c0e002ac77dae29d816e1592b63f6caf59ab8c22a5416d",
+        "sha256": "c783c4a0e1b8ad26b14074813fbd7f780739b6a37dae8bcda6a1eb37dae7f3d9",
         "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -8016,7 +8016,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Package import activates the OpenHCS Application before importing axis/domain registrations; selected Sphinx configuration imports this package for its version.",
-        "sha256": "a72c02ed5329bcf4d7c0e002ac77dae29d816e1592b63f6caf59ab8c22a5416d"
+        "sha256": "c783c4a0e1b8ad26b14074813fbd7f780739b6a37dae8bcda6a1eb37dae7f3d9"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -8558,7 +8558,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Activates the OpenHCS process environment and projects dependency policy before application/domain activation; not a guarantee that custom Python cannot import GPU libraries.",
-        "sha256": "a72c02ed5329bcf4d7c0e002ac77dae29d816e1592b63f6caf59ab8c22a5416d"
+        "sha256": "c783c4a0e1b8ad26b14074813fbd7f780739b6a37dae8bcda6a1eb37dae7f3d9"
       },
       {
         "path": "openhcs/utils/environment.py",
@@ -9246,7 +9246,7 @@
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "af0bad14d301223a4cb143c1bff09391fc1a7d68e197a36cf0d096e3be48fcaf"
+        "sha256": "b6287b2d2df4c2dadb6d0d0065a7c5fa516783c76f9252a7adc60e4e419bf800"
       },
       {
         "path": "scripts/gallery_catalog.py",
