@@ -52,13 +52,13 @@ jobs:
           submodules: recursive
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Verify immutable release tag, CI evidence, and first-party dependency pins
         id: verify
-        uses: OpenHCSDev/release-ops/actions/verify-release-commit@344e8c67fddb3553e465f52e7c98586b7153bd37
+        uses: OpenHCSDev/release-ops/actions/verify-release-commit@a6a335c1c71053844a4ade37d395b3c42066309f
         with:
           release_version: ${{ inputs.release_version }}
           required_workflows: '["integration-tests.yml", "docs.yml"]'
@@ -87,12 +87,12 @@ jobs:
           submodules: recursive
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Set up installer compiler
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "8.0.x"
 
@@ -172,7 +172,7 @@ jobs:
           submodules: recursive
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -272,7 +272,7 @@ jobs:
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up build Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -282,7 +282,7 @@ jobs:
         env:
           DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
         run: |
-          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@a6a335c1c71053844a4ade37d395b3c42066309f"
           printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
           release-ops pin-deps apply "$RUNNER_TEMP/dependency_pins.json"
           git diff pyproject.toml
@@ -322,7 +322,7 @@ jobs:
           ref: ${{ needs.verify-release-commit.outputs.release_sha }}
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -339,7 +339,7 @@ jobs:
         env:
           OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT: ${{ vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT }}
         run: |
-          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@a6a335c1c71053844a4ade37d395b3c42066309f"
           if ($LASTEXITCODE -ne 0) { throw "Installing release-ops failed." }
           $wheels = @(Get-ChildItem -Path wheelhouse -Filter *.whl | ForEach-Object { $_.FullName })
           if ($wheels.Count -eq 0) {
@@ -392,7 +392,7 @@ jobs:
         run: git submodule foreach --recursive git fetch --tags --force
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -406,7 +406,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
-          pip install "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
+          pip install "git+https://github.com/OpenHCSDev/release-ops@a6a335c1c71053844a4ade37d395b3c42066309f"
 
       - name: Validate release version and generated MCP metadata
         run: |
@@ -472,7 +472,7 @@ jobs:
           merge-multiple: true
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ needs.verify-release-commit.outputs.release_tag }}
           files: |
@@ -501,7 +501,7 @@ jobs:
           submodules: recursive
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -510,7 +510,7 @@ jobs:
           OPENHCS_RELEASE_VERSION: ${{ needs.verify-release-commit.outputs.release_version }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@344e8c67fddb3553e465f52e7c98586b7153bd37"
+          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@a6a335c1c71053844a4ade37d395b3c42066309f"
           PYPI_PROJECT=$(release-ops version show --field name)
           release-ops wait-pypi             "$PYPI_PROJECT" "$OPENHCS_RELEASE_VERSION"             --timeout-seconds 900             --poll-interval-seconds 5             --release-directory dist
           release-ops validate-wheel dist/*.whl
@@ -524,7 +524,7 @@ jobs:
           merge-multiple: true
 
       - name: Create or update complete release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ needs.verify-release-commit.outputs.release_tag }}
           files: |
@@ -555,12 +555,12 @@ jobs:
           ref: ${{ needs.verify-release-commit.outputs.release_sha }}
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Validate and publish server.json to the official MCP Registry
-        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@344e8c67fddb3553e465f52e7c98586b7153bd37
+        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@a6a335c1c71053844a4ade37d395b3c42066309f
         with:
           release_version: ${{ needs.verify-release-commit.outputs.release_version }}
           pre_publish_check_command: |
