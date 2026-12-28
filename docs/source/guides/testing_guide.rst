@@ -100,13 +100,11 @@ Diagnose the newest exact-commit run; a cancelled predecessor does not prove
 either success or a product defect.
 
 The source, GUI, OMERO, parity, viewer, wheel-candidate, and native-installer
-jobs build from the recursively recorded first-party submodule snapshots, but
-they also depend on ``pypi-dependency-readiness``. That shared prerequisite runs
-``release-ops check-floors --wait-for-pypi`` and must succeed before
-those jobs start. Building source wheels inside a job does not bypass its
-publication-readiness prerequisite. Check that prerequisite before interpreting
-missing source or native-installer results; source-built and
-publication-independent are different properties.
+jobs build from the recursively recorded first-party submodule snapshots and
+run without waiting on ``pypi-dependency-readiness``. That prerequisite runs
+``release-ops check-floors --wait-for-pypi`` and gates only
+``pypi-installation-test``, keeping source-built feedback independent of PyPI
+publication while the full workflow conclusion still gates release tags.
 
 The foundational invariants/parity job and maintained Qt GUI job
 (``tests/pyqt_gui``) emit fail-closed coverage artifacts. The dependent Combined
@@ -161,10 +159,8 @@ submodules. Each job retains the JSON result and native Qt screenshots as a
 14-day ``desktop-candidate-gui-*`` artifact. The artifact also retains the
 isolated OpenHCS log directory, including the verified execution-server log and
 failed endpoint startup journal when readiness is not reached. These candidate
-jobs also depend on ``pypi-dependency-readiness``; they are not a
-publication-independent lane. Their
-completed artifacts describe the exact source graph tested, not a run that was
-skipped because the shared prerequisite failed.
+jobs run independently of ``pypi-dependency-readiness``, and their completed
+artifacts describe the exact source graph tested before PyPI publication.
 
 The daily Published Release Canary installs the latest stable desktop package
 from PyPI on Linux, Windows, and macOS and repeats that live GUI/MCP probe. It is
@@ -203,7 +199,7 @@ it finds no qualifying baseline in that window, it fails instead of selecting
 an unchecked boundary. A failed Python change remains in scope on later runs
 until that job succeeds. The baseline follows this job's result rather than the
 overall workflow result, so a later installer or platform failure does not erase
-its successful boundary. The ``code-quality`` job itself still waits for
+its successful boundary. The ``code-quality`` job runs without waiting on
 ``pypi-dependency-readiness``.
 
 The standard execution matrix uses ``--it-visualizers none``. A separate Xvfb

@@ -581,7 +581,18 @@ def test_actual_required_parity_shell_fails_closed(scope, relevant, parity, acce
 def test_workflow_reuses_canonical_parity_and_packaged_tools():
     jobs = workflow()["jobs"]
     parity = jobs["official30-headless-parity"]
-    assert parity["needs"] == ["parity-scope", "pypi-dependency-readiness"]
+    assert parity["needs"] == ["parity-scope"]
+    pypi_dependents = sorted(
+        name
+        for name, job in jobs.items()
+        if "pypi-dependency-readiness"
+        in (
+            [job["needs"]]
+            if isinstance(job.get("needs"), str)
+            else job.get("needs", [])
+        )
+    )
+    assert pypi_dependents == ["pypi-installation-test"]
     assert any(
         "test_official30_compile_execute_and_match_native_references_over_zmq"
         in step.get("run", "")

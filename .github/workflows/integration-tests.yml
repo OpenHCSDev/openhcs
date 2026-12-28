@@ -18,26 +18,24 @@
 #   - Python 3.14 on Linux against a built wheel and published runtime extras
 #   - Excludes the optional Centrosome parity oracle, which has no cp314 wheel
 #
-# Group 1: Python boundary tests (6 jobs)
-#   - Python 3.11 and 3.13 integration boundaries on Linux + Windows + macOS
-#   - 2 Python versions × 3 OSes = 6 jobs
+# Group 1: Python boundary tests (4 jobs)
+#   - Python 3.11 and 3.13 integration boundaries on Linux + Windows
+#   - 2 Python versions × 2 OSes = 4 jobs
 #   - Python 3.14 is covered by the dedicated core candidate above
 #
-# Group 2: Backend/microscope coverage (12 jobs)
-#   - Python 3.12 on Linux + Windows + macOS
+# Group 2: Backend/microscope coverage (10 jobs)
+#   - Python 3.12 full 2×2 on Linux + Windows and orthogonal pairwise on macOS
 #   - All backends: disk, zarr
 #   - All microscopes: ImageXpress, OperaPhenix
-#   - 3 OSes × 2 backends × 2 microscopes = 12 jobs
 #
 # Group 3: OMERO tests (2 jobs)
 #   - Python 3.11 and 3.12 on Linux only
 #   - Uses pre-built zeroc-ice wheels (no Python 3.13+ support yet)
 #
-# Group 4: PyPI installation tests (6 jobs)
-#   - Python 3.11 and 3.12 on Linux + Windows + macOS
+# Group 4: PyPI installation tests (5 jobs)
+#   - Python 3.11 and 3.12 on Linux + Windows, Python 3.12 on macOS
 #   - One metadata-derived dependency-publication gate prevents registry races
 #   - Validates PyPI-style installation across all platforms
-#   - 2 Python versions × 3 OSes = 6 jobs
 #
 # Group 5: Native desktop installer tests
 #   - Real isolated Windows install plus shortcut/entry-point verification
@@ -151,7 +149,6 @@ jobs:
 
   # Repo-wide structural invariants and numerical parity checks (tests/unit/ is banned).
   invariants-and-parity:
-    needs: pypi-dependency-readiness
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -166,9 +163,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install native Qt and software OpenGL test runtime
         run: |
@@ -199,7 +201,7 @@ jobs:
 
       - name: Build and install the candidate wheels
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -223,7 +225,6 @@ jobs:
           retention-days: 1
 
   python-314-core-tests:
-    needs: pypi-dependency-readiness
     name: python-314-core-tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -235,9 +236,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python 3.14
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install headless Qt runtime
         run: |
@@ -246,7 +252,7 @@ jobs:
 
       - name: Build and install the Python 3.14 candidate wheels
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -268,7 +274,6 @@ jobs:
   # candidate. PyPI-facing jobs continue to prove the published dependency
   # boundary independently.
   gui-tests:
-    needs: pypi-dependency-readiness
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -279,9 +284,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install headless Qt runtime
         run: |
@@ -290,7 +300,7 @@ jobs:
 
       - name: Build and install the GUI-test candidate wheels
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -319,7 +329,6 @@ jobs:
   # Complete the desktop candidate matrix outside the Linux wheel lane without
   # waiting for recorded first-party dependency versions to reach PyPI.
   desktop-candidate-canary:
-    needs: pypi-dependency-readiness
     name: desktop-candidate-live-mcp (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -340,14 +349,19 @@ jobs:
           submodules: recursive
 
       - name: Setup Python 3.12
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Build and install the desktop candidate wheels
         shell: bash
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           desktop_extras=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
@@ -388,7 +402,6 @@ jobs:
   # runs Python 3.12 across desktop, installer, backend, PyPI, and Official30 lanes.
   # The dedicated Python 3.14 job validates the core package without Centrosome.
   python-boundary-tests:
-    needs: pypi-dependency-readiness
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     strategy:
@@ -410,9 +423,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python ${{ matrix.python-version }}
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
@@ -427,7 +445,7 @@ jobs:
       - name: Build and install the boundary-test candidate wheels
         shell: bash
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -533,7 +551,6 @@ jobs:
   # Test full 2x2 backend/microscope combinations on Linux and Windows, and
   # orthogonal pairwise combinations (disk+ImageXpress, zarr+OperaPhenix) on macOS.
   backend-microscope-tests:
-    needs: pypi-dependency-readiness
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -562,9 +579,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python 3.12
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
@@ -579,7 +601,7 @@ jobs:
       - name: Build and install the backend-test candidate wheels
         shell: bash
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -670,7 +692,6 @@ jobs:
   # Python 3.13+ not supported yet - zeroc-ice pre-built wheels only available up to Python 3.12
   # See: https://github.com/glencoesoftware/zeroc-ice-py-linux-x86_64/releases/tag/20240202
   omero-tests-linux:
-    needs: pypi-dependency-readiness
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -689,9 +710,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python ${{ matrix.python-version }}
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install system dependencies (Linux)
         run: |
@@ -704,10 +730,9 @@ jobs:
 
       - name: Build and install the OMERO-test candidate wheels
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           # Install pre-built zeroc-ice wheel from Glencoe Software (OMERO maintainers)
           # Building from source fails on Python 3.11+ due to setuptools compatibility issues
-          pip install ${{ matrix.ice-wheel }}
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "${{ matrix.ice-wheel }}" "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -765,7 +790,6 @@ jobs:
 
   # Code quality checks (linting, formatting, type checking)
   code-quality:
-    needs: pypi-dependency-readiness
     runs-on: ubuntu-latest
 
     steps:
@@ -775,14 +799,18 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r scripts/requirements-quality.txt "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" -r scripts/requirements-quality.txt "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
 
       - name: Run correctness-only Ruff gate
         run: |
@@ -843,7 +871,6 @@ jobs:
 
   # Execute native bootstrap installers before tag-only release packaging.
   desktop-installer-source-test:
-    needs: pypi-dependency-readiness
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -897,9 +924,14 @@ jobs:
           }
 
       - name: Set up Python 3.12
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Set up Windows installer compiler
         if: matrix.platform == 'windows'
@@ -916,7 +948,7 @@ jobs:
 
       - name: Install installer build dependencies
         run: |
-          python -m pip install annotated-types build packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" annotated-types build packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
 
       - name: Build native installer candidate wheelhouse
         id: source_candidate
@@ -1792,14 +1824,19 @@ jobs:
         run: git submodule foreach --recursive git fetch --tags --force
 
       - name: Setup Python 3.12
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Wait for installer-visible dependency releases
         id: dependency_projection
         run: |
-          python -m pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           wheel_requirements_path="$RUNNER_TEMP/openhcs-published-wheels.json"
           python -m release_ops.cli check-floors \
             --wait-for-pypi \
@@ -1836,9 +1873,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python ${{ matrix.python-version }}
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install PyQt runtime libraries (Linux)
         if: runner.os == 'Linux'
@@ -1849,7 +1891,7 @@ jobs:
 
       - name: Build wheel
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python scripts/sync_mcp_release_metadata.py --check
           python -m build
 
@@ -1864,7 +1906,7 @@ jobs:
             source test_headless/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          python -m pip install --upgrade pip packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
@@ -1900,7 +1942,7 @@ jobs:
             source test_gui/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          python -m pip install --upgrade pip packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
@@ -1921,7 +1963,7 @@ jobs:
             source test_dev/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          python -m pip install --upgrade pip packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
@@ -2010,7 +2052,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    needs: [parity-scope, pypi-dependency-readiness]
+    needs: [parity-scope]
     if: needs.parity-scope.outputs.relevant == 'true'
     timeout-minutes: 90
     env:
@@ -2033,9 +2075,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python ${{ matrix.python-version }}
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install headless runtime libraries
         if: runner.os == 'Linux'
@@ -2047,7 +2094,7 @@ jobs:
 
       - name: Build and install the Official30 candidate wheels
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -2144,7 +2191,6 @@ jobs:
   # manifest-owned Official30 case. Java 26 is intentional: the process owner
   # must select its compatible managed runtime instead of accepting this JVM.
   official30-real-viewer-smoke:
-    needs: pypi-dependency-readiness
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -2160,9 +2206,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python 3.12
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Expose incompatible system Java 26
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -2220,7 +2271,7 @@ jobs:
 
       - name: Build and install the real-viewer candidate wheels
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -2389,7 +2440,6 @@ jobs:
 
   # Run integration tests against wheel installation
   wheel-integration-test:
-    needs: pypi-dependency-readiness
     runs-on: ubuntu-latest
     env:
       OPENHCS_CPU_ONLY: true
@@ -2404,9 +2454,14 @@ jobs:
           submodules: recursive
 
       - name: Setup Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install system dependencies (Linux)
         run: |
@@ -2420,7 +2475,7 @@ jobs:
         run: |
           python -m venv test_wheel
           source test_wheel/bin/activate
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           desktop_extras=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \

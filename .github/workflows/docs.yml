@@ -59,10 +59,14 @@ jobs:
           "$executable" -shellcheck= -pyflakes=
 
       - name: Set up Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install PyQt runtime libraries
         run: |
@@ -72,7 +76,7 @@ jobs:
 
       - name: Install documentation environment
         run: |
-          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
