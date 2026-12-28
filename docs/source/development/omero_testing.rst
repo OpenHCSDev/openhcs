@@ -60,11 +60,11 @@ test side effect. On CI failure, preserve the OMERO component diagnostics and
 the table service log so an independently starting ``Tables-0`` process can be
 distinguished from a generic container failure.
 
-The CI OMERO lane builds the recursively recorded first-party submodule wheels,
-but the current workflow makes it depend on ``pypi-dependency-readiness``.
-It exercises those source snapshots only after that prerequisite succeeds;
-an unpublished dependency can prevent the lane from running. The separate
-PyPI installation lane proves the published dependency set.
+The CI OMERO lane builds the recursively recorded first-party submodule wheels
+without waiting on ``pypi-dependency-readiness``, so unpublished dependency
+snapshots do not prevent source-wheel OMERO tests from running. The separate
+``pypi-installation-test`` lane depends on ``pypi-dependency-readiness`` and
+proves the published dependency set.
 
 Deployment tests for packaging, credentials, and server lifecycle belong in
 OpenHCS; generic storage behavior belongs in PolyStore. Panel behavior belongs

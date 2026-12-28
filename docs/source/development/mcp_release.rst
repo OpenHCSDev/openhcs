@@ -170,10 +170,8 @@ The cross-platform and cross-Python matrix separates current-source evidence
 from publication evidence. Source-candidate jobs recursively check out the
 recorded submodules, build every metadata-discovered first-party wheel, verify
 that their declared version ranges can coexist, and test those installed
-wheels outside the checkout. The current workflow nevertheless makes these
-source-candidate jobs depend on ``pypi-dependency-readiness``. A failure of that
-prerequisite can therefore suppress candidate feedback even though the jobs
-build their own source wheels. ``python-314-core-tests`` runs the Python
+wheels outside the checkout without waiting on ``pypi-dependency-readiness``.
+``python-314-core-tests`` runs the Python
 3.14 core and MCP suite from installed candidate wheels without the unavailable
 CellProfiler parity oracle. Separately, ``wheel-integration-test`` runs the
 installed GUI/MCP probe before its installed integration suite. That Linux job
@@ -232,11 +230,10 @@ The independent dependency-readiness job fetches the recorded submodule release
 tags, validates exact OpenHCS dependency floors and breaking-series ceilings,
 rejects published-input drift from those tags, waits until the exact wheels are
 visible through PyPI's installer-facing index, and projects hash-pinned wheel
-URLs into the public-package jobs. In the current workflow it also gates the
-source-candidate and native-installer matrices, as well as the GUI, OMERO,
-parity, and viewer jobs that declare it in ``needs``. An unpublished dependency
-can therefore prevent those jobs from running; a local candidate wheelhouse
-does not remove that workflow dependency.
+URLs into ``pypi-installation-test``. Source-candidate, native-installer, GUI,
+OMERO, parity, viewer, and ``code-quality`` jobs omit it from ``needs`` so
+candidate feedback runs independently of PyPI publication while the full
+``integration-tests.yml`` conclusion continues to gate release tags.
 
 The maintained Qt GUI workflow suite consequently runs against the exact recorded
 pyqt-reactive source snapshot. Published-dependency and installed-wheel jobs
