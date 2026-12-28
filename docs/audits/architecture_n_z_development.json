@@ -3648,7 +3648,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "a72c02ed5329bcf4d7c0e002ac77dae29d816e1592b63f6caf59ab8c22a5416d"
+        "sha256": "c783c4a0e1b8ad26b14074813fbd7f780739b6a37dae8bcda6a1eb37dae7f3d9"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
