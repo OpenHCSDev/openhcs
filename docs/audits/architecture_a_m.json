@@ -11,7 +11,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
         "role": "AbstractManagerWidget owns generic manager lifecycle, selection and code-document hooks; the page directs readers to pyqt-reactive.",
-        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
+        "sha256": "b1c2f11eb96d0ad8377776b2c87ec9da73f302505121d7d33fd6355caa046737"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
@@ -1334,13 +1334,13 @@
           "FunctionPatternCodeDocumentService.update_function_object_states",
           "FunctionPatternCodeDocumentService.resolve_pattern_values",
           "FunctionPatternCodeDocumentService.apply_kwargs_to_state",
-          "FunctionPatternCodeDocumentService._editable_callable_surface",
+          "FunctionPatternCodeDocumentService._editable_state_surface",
           "FunctionPatternCodeDocumentService.synchronize_existing_function_state",
           "FunctionPatternCodeDocumentService._state_roundtrips_entry",
           "FunctionPatternCodeDocumentService.create_function_state",
           "FunctionPatternCodeDocumentService.replace_function_state"
         ],
-        "sha256": "c47ad175c3e2f2f7a039e6a42543fc83a0263b28e6c4c1325d868b2281ec00a7"
+        "sha256": "e0f70b22bc9af8d021127d4bb6d97f825a0feb4c995abae8517cfe1ea7775a75"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/pycodify_formatters.py",
@@ -2470,7 +2470,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
         "role": "Owns manager preview refresh integration with shared widget lifecycle.",
-        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
+        "sha256": "b1c2f11eb96d0ad8377776b2c87ec9da73f302505121d7d33fd6355caa046737"
       }
     ],
     "findings": [
@@ -2534,7 +2534,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
         "role": "Owns generic live window discovery, reuse, parentage and cleanup.",
-        "sha256": "1bf5fd045b8b4107353020ea18a31cdb14db2418761fd82eec2f66f619855819"
+        "sha256": "cfcaadb79f7be6397b0490a35b2eef9e81b114669cc63e0b9e381677bb7ffb26"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/scope_window_factory.py",
@@ -2795,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "1b05ec2315b14be5f26ce75896e7dbc0b2957338cceb54b4d019413e41c653cf"
+        "sha256": "9ae8e382f34736fc309ff400916355fd2978f3f672cef7360e7b4c5ab5ada09f"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -2820,7 +2820,7 @@
       {
         "path": "external/ObjectState/src/objectstate/object_state.py",
         "role": "Selected ownership/source scopes: ObjectState. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "995acb5abb2cc153fef4cd475b07873e8235c2eb25e193e7f831b5bf9a2dc7ad"
+        "sha256": "d3ed482761974f19b4ba5e176ddcb64949e0d7bb96cd1808ca4485adbce72c23"
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
@@ -2960,7 +2960,7 @@
       {
         "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
         "role": "Selected ownership/source scopes: FunctionPatternCodeDocumentService. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "d15c765bf29aec04c446f5e695d7c65e7ae6097b431b9d0c28de9cabadad533b"
+        "sha256": "7f4583ae0ff22812f86d6f67142d0b0c26c5dae6c90819345eb60c1fd968075b"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -3000,12 +3000,12 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
         "role": "Selected ownership/source scopes: AbstractManagerWidgetCodeDocumentDriver, AbstractManagerWidget. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
+        "sha256": "b1c2f11eb96d0ad8377776b2c87ec9da73f302505121d7d33fd6355caa046737"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
         "role": "Selected ownership/source scopes: WindowManager. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "1bf5fd045b8b4107353020ea18a31cdb14db2418761fd82eec2f66f619855819"
+        "sha256": "cfcaadb79f7be6397b0490a35b2eef9e81b114669cc63e0b9e381677bb7ffb26"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/registry.py",
@@ -3025,12 +3025,12 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/windows/tabbed_editor_window.py",
         "role": "Selected ownership/source scopes: TabbedEditorWindow. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "170e9383280d5a0b245beabffe3687462552bb0cb337aaafb00c2259e637d348"
+        "sha256": "323f471354f4b857e117bffee69b2fa1c7990bcd43334b5003ffd696474201a4"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/base_form_dialog.py",
         "role": "Selected ownership/source scopes: BaseManagedWindow. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "61d5abff37a82322eea13a77d804825c3f878776eccc32b4176eb92df0641b66"
+        "sha256": "587ed7012d2a76abfc7479d52fa8b0e1fa423218c77631af45ea51447efe01d4"
       },
       {
         "path": "external/ObjectState/src/objectstate/codegen.py",
@@ -3454,7 +3454,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/animation/flash_mixin.py",
         "role": "Owns Qt flash propagation and paint/lifetime coordination.",
-        "sha256": "f96647bbdd87716915ee2c96df75d012d2586058b96b3d0bbbd5e7a03914cd75"
+        "sha256": "7d2895578f33b29e0ca3bc143e8950d7a9c4a479fa063207899774173782ad29"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/animation/flash_config.py",
@@ -4380,7 +4380,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "1b05ec2315b14be5f26ce75896e7dbc0b2957338cceb54b4d019413e41c653cf"
+        "sha256": "9ae8e382f34736fc309ff400916355fd2978f3f672cef7360e7b4c5ab5ada09f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -4570,7 +4570,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
         "role": "Selected MCP ownership/source scopes: WindowManager. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "1bf5fd045b8b4107353020ea18a31cdb14db2418761fd82eec2f66f619855819"
+        "sha256": "cfcaadb79f7be6397b0490a35b2eef9e81b114669cc63e0b9e381677bb7ffb26"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/scope_window_factory.py",
@@ -4675,7 +4675,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
         "role": "Selected MCP ownership/source scopes: AbstractManagerWidget. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
+        "sha256": "b1c2f11eb96d0ad8377776b2c87ec9da73f302505121d7d33fd6355caa046737"
       }
     ],
     "findings": [
@@ -4842,7 +4842,7 @@
       },
       {
         "path": "benchmark/adapters/cellprofiler.py",
-        "role": "Only fixed-reference NumPy environment declarations at72\u201373, joined to fixture admission156\u2013173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
+        "role": "Only fixed-reference NumPy environment declarations at72–73, joined to fixture admission156–173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "7a32a31f29dec11608e5714da9d7a161080f2322eb29ef73f0f56b73ef3c3ead"
       },
       {

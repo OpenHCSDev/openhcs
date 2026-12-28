@@ -46,9 +46,9 @@ concurrency:
 
 jobs:
   msix:
-    uses: OpenHCSDev/release-ops/.github/workflows/publish-msix-store.yml@344e8c67fddb3553e465f52e7c98586b7153bd37
+    uses: OpenHCSDev/release-ops/.github/workflows/publish-msix-store.yml@a6a335c1c71053844a4ade37d395b3c42066309f
     with:
-      release_ops_ref: "344e8c67fddb3553e465f52e7c98586b7153bd37"
+      release_ops_ref: "a6a335c1c71053844a4ade37d395b3c42066309f"
       package_version: ${{ inputs.openhcs_version || '' }}
       publish_to_store: ${{ inputs.publish_to_store == true }}
       caller_event_name: ${{ github.event_name }}
