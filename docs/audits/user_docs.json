@@ -4634,7 +4634,7 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Complete publication configuration selects Sphinx at docs/source/conf.py and the package's docs/dev extras. This page is only a checked pointer to the existing getting_started/getting_started.rst source, not a duplicate installer procedure or an assessment of that target's behavior. No Sphinx link-resolution result is inferred.",
-        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
+        "sha256": "0f68757a249426953d22947a440efdb0e078308522d0dad58af125ba438a3764"
       }
     ],
     "findings": [
@@ -6384,7 +6384,7 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
-        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
+        "sha256": "0f68757a249426953d22947a440efdb0e078308522d0dad58af125ba438a3764"
       },
       {
         "path": "docs/source/conf.py",
@@ -6875,7 +6875,7 @@
   },
   {
     "path": "docs/source/guides/testing_guide.rst",
-    "source_sha256": "ed3359fa12e09152f067592f7b41c89e7f4b280e993a423d70fce48329be1fb5",
+    "source_sha256": "c2b189b8f04be862a717bd309f2064daaf4da03cafb06eaeb080de446ce14335",
     "audience": [
       "contributors",
       "integration-test operators"
@@ -6911,32 +6911,32 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Actual workflow triggers, event/ref concurrency, job prerequisites, matrix selectors, source/public installation, baseline script, native UI/update probes, artifact retention, failure diagnostics and wheel/viewer invocations compared. Complete native-installer job source-read evidence was transferred from exact matching peer tool outputs; no CI success is inferred.",
-        "sha256": "ac33b21af7084d4438064f02c5c2a060b934adc8e0dfa9454f1f8b7035a39f7c"
+        "sha256": "0ae179e9a878bc57009409141f1b5cec865092c16ac974911c658706dfd55c7b"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
         "role": "Complete two-job PR workflow compared; its smoke list prevents interpreting the Integration Tests single-lane observation scope as a claim across every workflow.",
-        "sha256": "371c88011ec6beac6b782e8fec0e5bc1911dbd63d1600d09509488e888f4153e"
+        "sha256": "74f0c1289b7d91df061514aa774870786fa4bab581b208a4dc0a359a194a8b92"
       },
       {
         "path": ".github/workflows/refactor-guardrails.yml",
         "role": "Complete PR/manual workflow and structural-ratchet/NRA job definitions compared to the targeted-check description.",
-        "sha256": "ce79523fc7fa7a1a7370e53c5d698e6683daa97c0ae43d08bd2e158994f09bba"
+        "sha256": "ec8d7aaa79b8d4336bb7e51f31c6c17d215ee3e4821ada30fe9090ed1aaf92e3"
       },
       {
         "path": ".github/workflows/docs.yml",
         "role": "Complete Documentation workflow compared: independent scheduling, concurrency, verified actionlint binary and invocation, source validators and separate Sphinx builds. No build or link-resolution result is claimed.",
-        "sha256": "d6e659ba13f5d5dee43db20ba1835751c458be4ee4402ec5f098bece55a708e9"
+        "sha256": "66b1e54f06019ce156231dd9406c89d6e5c44f75d0d4c9e3232dfd550249dd36"
       },
       {
         "path": ".github/workflows/website-pages.yml",
         "role": "Complete source-project discovery, gallery/build commands, uploaded Pages artifact and dependent artifact-only deployment compared; this job has no publication-readiness prerequisite.",
-        "sha256": "c1592bc765d2d957dbbb0ec2d6a818ac632c66169be3b0208677cc94d0212f98"
+        "sha256": "0f26d9c7cacaf20fe2babc04613bee5a20c3efcd40adf9ca844556a6a47af330"
       },
       {
         "path": ".github/workflows/coverage-pages.yml",
         "role": "Complete successful-run selection, exact-SHA manual selection, coverage artifact/data failure paths, combination and artifact-only output compared. Coverage describes only instrumented suites, not installer/viewer behavior.",
-        "sha256": "83889eadf0c27adfe1e320f7eed71b077ee333de4eb1653971d6e94137ee2897"
+        "sha256": "beb9bbe1f806e4e2176ab4b06e569b8d1ceccc31a3ff4916c86b5f4cb72be04f"
       },
       {
         "path": ".github/workflows/published-release-canary.yml",
@@ -6946,27 +6946,7 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Retained complete current workflow comparison and actual read-call outputs establish ordinary exact-commit release gating; explicit owner override is not presented as the ordinary path.",
-        "sha256": "f4a33a24e0e613d7e936b9d4b439afd3fd0e94f7ad4842f7895ce2f56455f0ee"
-      },
-      {
-        "path": "scripts/release_readiness.py",
-        "role": "Retained whole-file comparison plus directly inspected gate/prove/CLI bodies establish exact-commit successful Integration and Documentation requirements. No release/network command was executed.",
-        "sha256": "633451b8bec30600167eeb5baffca0bb531749c169f52a09798a2328264476cd"
-      },
-      {
-        "path": "scripts/validate_local_release_floors.py",
-        "role": "Complete metadata discovery, local-source/floor validation, shared publication deadline and CLI exit paths compared to the readiness command and Website discovery consumer.",
-        "sha256": "f43581672d24fc5af7772c09f2299dec955845de34548c26b8785d47edef0ac8"
-      },
-      {
-        "path": "scripts/install_ci_candidate.py",
-        "role": "Complete metadata-discovered local-wheel build/install and explicit public-wheel branches compared; source construction inside a dependent job does not remove its workflow prerequisite.",
-        "sha256": "840eb6612bb41758979104cab1165d7e2297011fc6ea907ab67b9112f349b3e2"
-      },
-      {
-        "path": "scripts/resolve_successful_job_baseline.py",
-        "role": "Complete bounded workflow/job query and successful named ancestor selection compared; the baseline follows the individual job result, while that job still has a publication-readiness prerequisite.",
-        "sha256": "3dff0fb556489d67453c3c0dc028cc92ce42f0ae94c1e87e39e2572fdd9a13a2"
+        "sha256": "6a0fde8d40ec6956ad71ffc3df0512a4482ba40b680a4cd790808aa17117e9c1"
       },
       {
         "path": "tests/invariants/test_ci_action_pinning.py",
@@ -7401,7 +7381,7 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual documentation publication declaration selects docs/source/conf.py and initializes the source submodules/docs dependencies; this is evidence of the documentation route only, not installer behavior.",
-        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
+        "sha256": "0f68757a249426953d22947a440efdb0e078308522d0dad58af125ba438a3764"
       },
       {
         "path": "docs/source/conf.py",
@@ -7923,7 +7903,7 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
-        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
+        "sha256": "0f68757a249426953d22947a440efdb0e078308522d0dad58af125ba438a3764"
       },
       {
         "path": "docs/source/conf.py",
@@ -8932,7 +8912,7 @@
       {
         "path": ".readthedocs.yaml",
         "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
-        "sha256": "a5f97aee357809b4f1a0c298548b6c1d7b4673fd6897bb77f31cb737812cf3fd"
+        "sha256": "0f68757a249426953d22947a440efdb0e078308522d0dad58af125ba438a3764"
       },
       {
         "path": "docs/source/conf.py",

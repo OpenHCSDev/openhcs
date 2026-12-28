@@ -205,16 +205,17 @@ Documentation runs for that commit. The existing owner-override annotation in
 an annotated tag instead skips that readiness invocation and emits a workflow
 warning; it is not evidence that either workflow passed. Version/tag validation
 and later dependency, build and publication checks still run. The ordinary
-``scripts.release`` entry point does not create this override.
+``release-ops cut`` entry point does not create this override.
 
 Every installer, package, recovery, and Registry job checks out the resolved
 commit rather than the workflow-dispatch branch. The publish job repeats the installed-wheel smoke before upload and rejects a tag
 whose version differs from the package authority or generated release metadata.
 
-Pull requests do not run the Integration Tests matrix or the Documentation
-workflow. They run ``pr-checks.yml`` (a unit subset and the smoke paths on
-Linux) and ``refactor-guardrails.yml``. The matrix and the Documentation
-workflow run on manual dispatch, on ``v*`` tags, and nightly against ``main``.
+Pull requests do not run the Integration Tests matrix. They run
+``pr-checks.yml`` (a unit subset and the smoke paths on Linux),
+``refactor-guardrails.yml``, and — when documentation, packaging, submodule, or
+workflow paths change — ``docs.yml``. The matrix and the Documentation workflow
+also run on manual dispatch, on ``v*`` tags, and nightly against ``main``.
 Before tagging, dispatch both on the release commit unless the nightly run
 already covered it. Release readiness accepts a completed successful run for
 the exact release commit from any of those events; runs are concurrent per
@@ -281,7 +282,8 @@ After the release-candidate matrix is green and the release commit is on
 
 .. code-block:: bash
 
-   python -m scripts.release
+   pip install "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+   release-ops cut --pre-check-command "python scripts/sync_mcp_release_metadata.py --check --expected-version {version}"
 
 The script proves that the checkout is clean, on ``main``, synchronized with its
 configured upstream, and contains clean recursive submodules at their recorded
@@ -312,7 +314,7 @@ inside a test-signed installation, upload the ``openhcs-msix`` workflow
 artifact, and submit the unsigned ``OpenHCS-Store-Upload.msix`` to Microsoft
 Partner Center when Partner Center credentials are configured.
 
-Monitor the tag workflow at the Actions URL printed by ``scripts/release.py``.
+Monitor the tag workflow at the Actions URL printed by ``release-ops cut``.
 The release is complete only when the installer-build, PyPI/GitHub Release,
 MCP Registry, and Microsoft Store MSIX jobs have all succeeded; a pushed tag by
 itself is not completion.

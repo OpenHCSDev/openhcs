@@ -49,16 +49,16 @@ jobs:
       - name: Install release metadata dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install packaging requests
+          python -m pip install packaging requests "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
 
       - name: Inspect topological origin/main plan
         env:
           SELECTED_PACKAGES: ${{ inputs.packages }}
         run: |
           if [[ -n "$SELECTED_PACKAGES" ]]; then
-            python -m scripts.sync_first_party_main plan --packages "$SELECTED_PACKAGES"
+            release-ops sync-submodules plan --packages "$SELECTED_PACKAGES"
           else
-            python -m scripts.sync_first_party_main plan
+            release-ops sync-submodules plan
           fi
 
       - name: Synchronize or publish topological first-party releases
@@ -73,9 +73,9 @@ jobs:
             pkg_args=(--packages "$SELECTED_PACKAGES")
           fi
           if [[ "$PUBLISH_DIRTY" == "true" ]]; then
-            python -m scripts.sync_first_party_main release --push "${pkg_args[@]}"
+            release-ops sync-submodules release --push "${pkg_args[@]}"
           else
-            python -m scripts.sync_first_party_main sync "${pkg_args[@]}"
+            release-ops sync-submodules sync "${pkg_args[@]}"
           fi
 
       - name: Open or update submodule sync pull request
@@ -103,5 +103,5 @@ jobs:
               --base main \
               --head "$branch_name" \
               --title "$commit_title" \
-              --body "Automated topological synchronization of \`external/*\` against \`origin/main\` via \`scripts/sync_first_party_main.py\`."
+              --body "Automated topological synchronization of \`external/*\` against \`origin/main\` via \`release-ops sync-submodules\`."
           fi

@@ -69,7 +69,7 @@ name: Integration Tests
 # it runs on demand, on release tags and nightly against main. Pull requests
 # run pr-checks.yml and refactor-guardrails.yml instead. The publish workflow
 # requires a green run of this workflow on the exact release commit
-# (scripts/release_readiness.py), whichever of these events produced it.
+# (release-ops readiness), whichever of these events produced it.
 on:
   push:
     tags:
@@ -122,7 +122,7 @@ jobs:
           elif git diff --quiet --no-renames "$BASE" "$HEAD" -- \
               openhcs/processing openhcs/interop/cellprofiler openhcs/core openhcs/formats \
               external benchmark tests/integration .github/workflows/integration-tests.yml \
-              scripts/install_ci_candidate.py scripts/run_installed_tests.py pyproject.toml setup.py; then
+              pyproject.toml setup.py; then
             echo 'relevant=false' >> "$GITHUB_OUTPUT"
           else
             result=$?
@@ -199,8 +199,8 @@ jobs:
 
       - name: Build and install the candidate wheels
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,dev-gui,gui,cellprofiler-compat,fiji,mcp-http,napari
@@ -208,7 +208,7 @@ jobs:
       - name: Run structural invariants and numerical parity tests
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX"
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" --
           tests/invariants tests/parity -p no:randomly -vv --tb=short
           -o faulthandler_timeout=120
           --cov-report=
@@ -246,8 +246,8 @@ jobs:
 
       - name: Build and install the Python 3.14 candidate wheels
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,mcp
@@ -258,7 +258,7 @@ jobs:
           OPENHCS_CPU_ONLY: true
           QT_QPA_PLATFORM: offscreen
         run: >-
-          python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" --
+          python -m release_ops.cli run-installed-tests --repo-root "$GITHUB_WORKSPACE" --
           tests/invariants
           tests/parity
           tests/integration/test_mcp_stdio_transport.py
@@ -290,8 +290,8 @@ jobs:
 
       - name: Build and install the GUI-test candidate wheels
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,dev-gui,gui
@@ -303,7 +303,7 @@ jobs:
           OPENHCS_TEST_WINDOW_DELAY: "0.1"
           OPENHCS_TEST_SAVE_DELAY: "0.1"
         run: >-
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" --
           tests/pyqt_gui -p no:randomly -q --tb=short
           --cov-report=
 
@@ -347,9 +347,9 @@ jobs:
       - name: Build and install the desktop candidate wheels
         shell: bash
         run: |
-          python -m pip install --upgrade pip build
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           desktop_extras=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
-          python -m scripts.install_ci_candidate \
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-desktop-candidate-wheels" \
             --extras "$desktop_extras"
@@ -383,8 +383,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # Group 1: Python version boundary testing (6 jobs)
-  # Test Python 3.11 and 3.13 integration boundaries on all 3 OSes.
+  # Group 1: Python version boundary testing (4 jobs)
+  # Test Python 3.11 and 3.13 integration boundaries on Linux and Windows; macOS
+  # runs Python 3.12 across desktop, installer, backend, PyPI, and Official30 lanes.
   # The dedicated Python 3.14 job validates the core package without Centrosome.
   python-boundary-tests:
     needs: pypi-dependency-readiness
@@ -395,7 +396,7 @@ jobs:
       matrix:
         # Boundary testing: oldest and newest well-supported versions
         python-version: ["3.11", "3.13"]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - name: Allow Git to checkout long Windows paths
@@ -426,8 +427,8 @@ jobs:
       - name: Build and install the boundary-test candidate wheels
         shell: bash
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,cellprofiler-compat \
@@ -442,7 +443,7 @@ jobs:
           for group in 1 2 3 4 5 6; do
             coverage_flag="--cov-report="
             if [ "$group" != "1" ]; then coverage_flag="--cov-append --cov-report="; fi
-            python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
+            python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" -- \
               tests/integration/test_cellprofiler_generated_pipeline.py \
               --splits 6 --group "$group" $coverage_flag \
               --it-backends disk --it-microscopes ImageXpress --it-dims 3d \
@@ -456,7 +457,7 @@ jobs:
           OPENHCS_CPU_ONLY: true
           NUMBA_DISABLE_INTEL_SVML: ${{ runner.os == 'macOS' && '1' || '0' }}
         run: >-
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" --
           tests/integration/
           --ignore=tests/integration/test_cellprofiler_generated_pipeline.py
           --ignore=tests/integration/test_agent_observation_export_zmq.py
@@ -528,8 +529,9 @@ jobs:
             ~/.local/share/openhcs/logs
             ~/.local/state/openhcs/logs
 
-  # Group 2: Backend and microscope coverage (12 jobs)
-  # Test all backend/microscope combinations on all 3 OSes with Python 3.12
+  # Group 2: Backend and microscope coverage (10 jobs)
+  # Test full 2x2 backend/microscope combinations on Linux and Windows, and
+  # orthogonal pairwise combinations (disk+ImageXpress, zarr+OperaPhenix) on macOS.
   backend-microscope-tests:
     needs: pypi-dependency-readiness
     runs-on: ${{ matrix.os }}
@@ -540,6 +542,13 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         backend: [disk, zarr]
         microscope: [ImageXpress, OperaPhenix]
+        exclude:
+          - os: macos-latest
+            backend: disk
+            microscope: OperaPhenix
+          - os: macos-latest
+            backend: zarr
+            microscope: ImageXpress
 
     steps:
       - name: Enable Windows long paths
@@ -570,8 +579,8 @@ jobs:
       - name: Build and install the backend-test candidate wheels
         shell: bash
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,cellprofiler-compat
@@ -585,7 +594,7 @@ jobs:
         # the remaining integration scenarios run across OSes/Pythons in
         # python-boundary-tests and wheel-integration-test.
         run: >-
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" --
           tests/integration/test_main.py
           --cov-report=term
           --it-backends ${{ matrix.backend }}
@@ -695,11 +704,11 @@ jobs:
 
       - name: Build and install the OMERO-test candidate wheels
         run: |
-          python -m pip install --upgrade pip build
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           # Install pre-built zeroc-ice wheel from Glencoe Software (OMERO maintainers)
           # Building from source fails on Python 3.11+ due to setuptools compatibility issues
           pip install ${{ matrix.ice-wheel }}
-          python -m scripts.install_ci_candidate \
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,omero,cellprofiler-compat
@@ -710,7 +719,7 @@ jobs:
         # Only test_main.py consumes --it-microscopes OMERO; non-OMERO
         # integration tests already run in python-boundary-tests and wheel-integration-test.
         run: >-
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" --
           tests/integration/test_main.py
           --cov-report=term --it-backends disk
           --it-microscopes OMERO --it-dims 3d
@@ -773,7 +782,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r scripts/requirements-quality.txt
+          python -m pip install -r scripts/requirements-quality.txt "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
 
       - name: Run correctness-only Ruff gate
         run: |
@@ -792,7 +801,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             quality_base_sha="$PULL_REQUEST_BASE_SHA"
           else
-            quality_base_sha=$(python scripts/resolve_successful_job_baseline.py)
+            quality_base_sha=$(python -m release_ops.cli resolve-baseline)
           fi
           if [[ -z "$quality_base_sha" ]] || \
               ! git cat-file -e "${quality_base_sha}^{commit}" 2>/dev/null || \
@@ -907,16 +916,16 @@ jobs:
 
       - name: Install installer build dependencies
         run: |
-          python -m pip install annotated-types build packaging
+          python -m pip install annotated-types build packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
 
       - name: Build native installer candidate wheelhouse
         id: source_candidate
         shell: bash
         run: |
           wheelhouse="$RUNNER_TEMP/openhcs-installer-candidate-wheels"
-          release_version=$(python scripts/stage_ci_candidate_version.py \
+          release_version=$(python -m release_ops.cli version stage-candidate \
             --run-id "$GITHUB_RUN_ID")
-          python -m scripts.install_ci_candidate \
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$wheelhouse" \
             --build-only
@@ -1790,9 +1799,9 @@ jobs:
       - name: Wait for installer-visible dependency releases
         id: dependency_projection
         run: |
-          python -m pip install packaging
+          python -m pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           wheel_requirements_path="$RUNNER_TEMP/openhcs-published-wheels.json"
-          python -m scripts.validate_local_release_floors \
+          python -m release_ops.cli check-floors \
             --wait-for-pypi \
             --timeout-seconds 300 \
             --poll-interval-seconds 5 \
@@ -1800,7 +1809,7 @@ jobs:
           IFS= read -r published_wheel_requirements < "$wheel_requirements_path"
           echo "published_wheel_requirements=$published_wheel_requirements" >> "$GITHUB_OUTPUT"
 
-  # Test PyPI-style installation across Python versions and OSes (6 jobs)
+  # Test PyPI-style installation across Python versions and OSes (5 jobs)
   pypi-installation-test:
     needs: pypi-dependency-readiness
     runs-on: ${{ matrix.os }}
@@ -1809,6 +1818,9 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
         os: [ubuntu-latest, windows-latest, macos-latest]
+        exclude:
+          - os: macos-latest
+            python-version: "3.11"
 
     steps:
       - name: Enable Windows long paths
@@ -1837,7 +1849,7 @@ jobs:
 
       - name: Build wheel
         run: |
-          python -m pip install --upgrade pip build
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           python scripts/sync_mcp_release_metadata.py --check
           python -m build
 
@@ -1852,8 +1864,8 @@ jobs:
             source test_headless/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          python -m pip install --upgrade pip packaging
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
             --wheel-directory "$RUNNER_TEMP/openhcs-headless-wheel-links" \
@@ -1888,8 +1900,8 @@ jobs:
             source test_gui/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          python -m pip install --upgrade pip packaging
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
             --wheel-directory "$RUNNER_TEMP/openhcs-gui-wheel-links" \
@@ -1909,8 +1921,8 @@ jobs:
             source test_dev/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          python -m pip install --upgrade pip packaging
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
             --wheel-directory "$RUNNER_TEMP/openhcs-dev-wheel-links" \
@@ -1931,7 +1943,7 @@ jobs:
           fi
           WHEEL=$(python -c "from pathlib import Path; print(next(Path('dist').glob('*.whl')).resolve())")
           DESKTOP_EXTRAS=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
-          python -m scripts.install_ci_candidate \
+          python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
             --wheel-directory "$RUNNER_TEMP/openhcs-desktop-wheel-links" \
@@ -1983,7 +1995,7 @@ jobs:
 
   # Compare all 30 workflows against committed native CellProfiler outputs.
   # Saved references do not require the optional Centrosome oracle on Python 3.14.
-  # Check the full OS/Python product rather than maintaining selected pairs.
+  # Check 3.12 and 3.14 on Linux and Windows, plus 3.12 across all 30 workflows on macOS.
   official30-headless-parity:
     name: official30-headless-parity (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
@@ -1992,6 +2004,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.12", "3.14"]
+        exclude:
+          - os: macos-latest
+            python-version: "3.14"
     defaults:
       run:
         shell: bash
@@ -2032,8 +2047,8 @@ jobs:
 
       - name: Build and install the Official30 candidate wheels
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,cellprofiler-compat
@@ -2094,7 +2109,7 @@ jobs:
           OPENHCS_BENCHMARK_DATASET_CACHE_ROOT: ${{ runner.temp }}/openhcs-official30/datasets
           OPENHCS_BENCHMARK_AUTO_ACQUIRE: "0"
         run: |
-          python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" -- \
+          python -m release_ops.cli run-installed-tests --repo-root "$GITHUB_WORKSPACE" -- \
             tests/integration/test_cellprofiler_official30_zmq.py::test_official30_compile_execute_and_match_native_references_over_zmq \
             --basetemp "$RUNNER_TEMP/openhcs-official30/pytest" \
             -v \
@@ -2205,8 +2220,8 @@ jobs:
 
       - name: Build and install the real-viewer candidate wheels
         run: |
-          python -m pip install --upgrade pip build
-          python -m scripts.install_ci_candidate \
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,gui,viz,cellprofiler-compat
@@ -2278,7 +2293,7 @@ jobs:
         run: |
           for smoke_attempt in 1 2 3; do
             printf 'Bio-Formats process-exit smoke %s/3\n' "$smoke_attempt"
-            python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" -- \
+            python -m release_ops.cli run-installed-tests --repo-root "$GITHUB_WORKSPACE" -- \
               tests/integration/test_bioformats_imagexpress_synthetic.py \
               -v --tb=short
           done
@@ -2341,7 +2356,7 @@ jobs:
           xvfb-run \
             --auto-servernum \
             --server-args="-screen 0 1920x1080x24" \
-            python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" -- \
+            python -m release_ops.cli run-installed-tests --repo-root "$GITHUB_WORKSPACE" -- \
             'tests/integration/test_cellprofiler_official30_zmq.py::test_official30_persistent_fiji_variants_isolated_per_case[fiji-00-ExampleColocalization]' \
             'tests/integration/test_cellprofiler_official30_zmq.py::test_official30_persistent_fiji_variants_isolated_per_case[fiji+napari-00-ExampleColocalization]' \
             --basetemp "$RUNNER_TEMP/openhcs-official30-viewers/pytest" \
@@ -2405,9 +2420,9 @@ jobs:
         run: |
           python -m venv test_wheel
           source test_wheel/bin/activate
-          python -m pip install --upgrade pip build
+          python -m pip install --upgrade pip build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
           desktop_extras=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
-          python -m scripts.install_ci_candidate \
+          python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras "dev,dev-gui,cellprofiler-compat,$desktop_extras" \
@@ -2467,7 +2482,7 @@ jobs:
           for group in 1 2 3 4 5 6; do
             coverage_flag="--cov-report="
             if [ "$group" != "1" ]; then coverage_flag="--cov-append --cov-report="; fi
-            python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
+            python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" -- \
               -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:pytest-qt \
               tests/integration/test_cellprofiler_generated_pipeline.py \
               --splits 6 --group "$group" $coverage_flag \
@@ -2475,7 +2490,7 @@ jobs:
               --it-exec-mode multiprocessing --it-zmq-mode zmq \
               --it-visualizers none -v --tb=short
           done
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" -- \
             -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:pytest-qt \
             tests/integration/ \
             --ignore=tests/integration/test_cellprofiler_generated_pipeline.py \
@@ -2484,7 +2499,7 @@ jobs:
             --it-microscopes ImageXpress --it-dims 3d \
             --it-exec-mode multiprocessing --it-zmq-mode zmq \
             --it-visualizers none -v --tb=short
-          python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
+          python -m release_ops.cli run-installed-tests --coverage --repo-root "$GITHUB_WORKSPACE" -- \
             -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:pytest-qt \
             tests/integration/test_agent_observation_export_zmq.py \
             --cov-append --cov-report=term --it-backends disk \

@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   guardrails:
-    uses: OpenHCSDev/release-ops/.github/workflows/guardrails.yml@a6a335c1c71053844a4ade37d395b3c42066309f
+    uses: OpenHCSDev/release-ops/.github/workflows/guardrails.yml@4105aa9993670dbf84d03fafd3d01e39028570a1
     with:
-      release_ops_ref: "a6a335c1c71053844a4ade37d395b3c42066309f"
+      release_ops_ref: "4105aa9993670dbf84d03fafd3d01e39028570a1"
       ratchet_roots: "openhcs scripts benchmark"
       r1_budget_seconds: 600
       submodules: "recursive"
