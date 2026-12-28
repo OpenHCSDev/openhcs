@@ -16,8 +16,8 @@ build:
       - git submodule sync --recursive
       - git submodule update --init --recursive
     post_install:
-      - '"$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m pip install --upgrade pip build packaging'
-      - '"$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m scripts.install_ci_candidate --dependency-source submodules --wheel-directory /tmp/openhcs-rtd-wheels --extras docs --local-project-extra docs'
+      - '"$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m pip install --upgrade pip build packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"'
+      - '"$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m release_ops.cli install-candidate --dependency-source submodules --wheel-directory /tmp/openhcs-rtd-wheels --extras docs --local-project-extra docs'
 
 sphinx:
   configuration: docs/source/conf.py

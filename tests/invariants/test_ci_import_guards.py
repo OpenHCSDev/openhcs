@@ -1,5 +1,5 @@
 """CI runs pytest with ``--import-mode=importlib`` against the installed wheel
-(``scripts/run_installed_tests.py``). In that mode a test directory is not on
+(``release-ops run-installed-tests``). In that mode a test directory is not on
 ``sys.path``, so a test module can reach shared helpers only through the
 ``tests`` package, never by a sibling module's bare name."""
 

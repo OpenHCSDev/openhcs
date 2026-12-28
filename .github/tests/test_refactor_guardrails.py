@@ -10,20 +10,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-from scripts import check_refactor_r1 as policy
-from scripts.check_no_typing_any import (
+from release_ops.audit import refactor_r1 as policy
+from release_ops.audit.no_typing_any import (
     BANNED_CAST_SYMBOL,
     BANNED_SYMBOL,
     scan_repository,
     scan_source,
 )
-from scripts.check_refactor_r1 import (
+from release_ops.audit.refactor_r1 import (
     R1EmptyReportScope,
     SourceRevision,
     StagedSourceRevision,
-    compare,
-    git,
-    json_report_object,
+    compare_r1 as compare,
+    git as git,
     scan_counts,
 )
 
@@ -162,7 +161,7 @@ def test_deleted_source_scope_is_unmeasured_and_never_parsed(
     assert isinstance(result, R1EmptyReportScope)
     assert result.changed == (path,)
     assert not result.increased
-    payload = json_report_object(result)
+    payload = result.to_report()
     assert payload["reason"] == "no_surviving_changed_python"
     assert "before" not in payload and "after" not in payload
     assert not scratch.exists()
@@ -171,7 +170,8 @@ def test_deleted_source_scope_is_unmeasured_and_never_parsed(
     command = subprocess.run(
         [
             sys.executable,
-            policy.__file__,
+            "-m",
+            "release_ops.audit.refactor_r1",
             "--base",
             base,
             "--head",
@@ -237,7 +237,8 @@ def test_actual_r1_cli_json_and_exit_status(repository, tmp_path, source, increa
     result = subprocess.run(
         [
             sys.executable,
-            policy.__file__,
+            "-m",
+            "release_ops.audit.refactor_r1",
             "--base",
             base,
             "--head",
@@ -340,7 +341,7 @@ def test_staged_schema_membership_matches_fresh_original_analysis(
         commit(repository, "openhcs/model.py", SCHEMA)
     head = commit(repository, "openhcs/consumer.py", RAW + "# changed report target\n")
     results = []
-    original = policy.analyze_compact_roots_with_cache
+    original = policy.run_compact_nra_analysis
 
     def observed(*args, **kwargs):
         result = original(*args, **kwargs)
@@ -356,7 +357,7 @@ def test_staged_schema_membership_matches_fresh_original_analysis(
         )
         return result
 
-    monkeypatch.setattr(policy, "analyze_compact_roots_with_cache", observed)
+    monkeypatch.setattr(policy, "run_compact_nra_analysis", observed)
     result = compare(repository, base, head, tmp_path / "scratch")
     staged_resolution = results[-1]
     snapshot = tmp_path / "fresh"
@@ -481,7 +482,7 @@ def test_transition_releases_original_graph_before_next_analysis(
     base = commit(repository, "openhcs/consumer.py", RAW)
     head = commit(repository, "openhcs/consumer.py", RAW + "# changed\n")
     graphs = []
-    original = policy.analyze_compact_roots_with_cache
+    original = policy.run_compact_nra_analysis
 
     def observed(*args, **kwargs):
         assert all(graph() is None for graph in graphs)
@@ -489,7 +490,7 @@ def test_transition_releases_original_graph_before_next_analysis(
         graphs.append(weakref.ref(result.semantic_descent_graph))
         return result
 
-    monkeypatch.setattr(policy, "analyze_compact_roots_with_cache", observed)
+    monkeypatch.setattr(policy, "run_compact_nra_analysis", observed)
     compare(repository, base, head, tmp_path / "scratch")
     assert len(graphs) == 2
     assert all(graph() is None for graph in graphs)
@@ -612,10 +613,16 @@ def _workflows() -> dict[str, dict]:
 
 def test_pull_requests_start_only_the_cheap_workflows():
     workflows = _workflows()
+    it_triggers = workflows["integration-tests.yml"]["on"]
+    assert set(it_triggers) == {"push", "schedule", "workflow_dispatch"}
+    assert it_triggers["push"] == {"tags": ["v*"]}
+
+    docs_triggers = workflows["docs.yml"]["on"]
+    assert set(docs_triggers) == {"pull_request", "push", "schedule", "workflow_dispatch"}
+    assert docs_triggers["push"] == {"tags": ["v*"]}
+    assert "paths" in docs_triggers["pull_request"]
+
     for name in ("integration-tests.yml", "docs.yml"):
-        triggers = workflows[name]["on"]
-        assert set(triggers) == {"push", "schedule", "workflow_dispatch"}
-        assert triggers["push"] == {"tags": ["v*"]}
         assert not any(
             "github.event_name ==" in job.get("if", "")
             for job in workflows[name]["jobs"].values()
@@ -652,7 +659,7 @@ def test_typing_any_is_banned_repo_wide():
         for step in job["steps"]
     )
     guard_uses = workflows["refactor-guardrails.yml"]["jobs"]["guardrails"]["uses"]
-    assert "scripts/check_no_typing_any.py" in pr_steps
+    assert "release-ops check-no-typing-any" in pr_steps
     assert guard_uses.startswith(
         "OpenHCSDev/release-ops/.github/workflows/guardrails.yml@"
     )

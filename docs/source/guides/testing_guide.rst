@@ -86,9 +86,11 @@ client.
 
 Ordinary release publication requires successful Integration Tests and
 Documentation runs for the exact commit. Both workflows run on tags, nightly
-schedules, and manual dispatches; pull requests instead run the targeted
-``.github/workflows/pr-checks.yml`` and
-``.github/workflows/refactor-guardrails.yml`` workflows. Integration,
+schedules, and manual dispatches; pull requests skip the full Integration Tests
+matrix and instead run ``.github/workflows/pr-checks.yml``,
+``.github/workflows/refactor-guardrails.yml``, and path-filtered
+``.github/workflows/docs.yml`` when documentation, submodule, packaging, or
+workflow authorities change. Integration,
 Documentation, and PR Checks runs use event-and-ref concurrency so a newer run
 for the same event and ref (such as updating a pull request) cancels its
 superseded predecessor and spends hosted capacity on the current commit. A
@@ -100,7 +102,7 @@ either success or a product defect.
 The source, GUI, OMERO, parity, viewer, wheel-candidate, and native-installer
 jobs build from the recursively recorded first-party submodule snapshots, but
 they also depend on ``pypi-dependency-readiness``. That shared prerequisite runs
-``scripts.validate_local_release_floors --wait-for-pypi`` and must succeed before
+``release-ops check-floors --wait-for-pypi`` and must succeed before
 those jobs start. Building source wheels inside a job does not bypass its
 publication-readiness prerequisite. Check that prerequisite before interpreting
 missing source or native-installer results; source-built and

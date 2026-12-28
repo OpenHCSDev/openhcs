@@ -3638,7 +3638,7 @@
   },
   {
     "path": "docs/source/development/mcp_release.rst",
-    "source_sha256": "f73cc06d070cdab6b81fe9f709ea8da81eeea2590e2a2f487e78db506509ae4e",
+    "source_sha256": "54061d1dfd003aab22c494dbbb246f33616c0c7f650acb494499159c6dfaef87",
     "audience": [
       "OpenHCS release maintainers"
     ],
@@ -3656,44 +3656,14 @@
         "sha256": "0cc5b81fcf73aed44d9e4c3816a63ca6c49afe99d90215c35b072fe0e2f17596"
       },
       {
-        "path": "scripts/release.py",
-        "role": "Tag publication entry point that consumes the authoritative readiness proof.",
-        "sha256": "c7afa31cd6f52472fcbca3a6e5df14027fd563c1169c1a414c99eff6989c413e"
-      },
-      {
-        "path": "scripts/release_readiness.py",
-        "role": "Fail-closed package, repository, upstream, submodule, PyPI, build, and exact-workflow release proof.",
-        "sha256": "633451b8bec30600167eeb5baffca0bb531749c169f52a09798a2328264476cd"
-      },
-      {
-        "path": "scripts/validate_local_release_floors.py",
-        "role": "Derives one local first-party candidate inventory and exposes separate current-source compatibility and installer-facing publication proofs.",
-        "sha256": "f43581672d24fc5af7772c09f2299dec955845de34548c26b8785d47edef0ac8"
-      },
-      {
-        "path": "scripts/install_ci_candidate.py",
-        "role": "Builds a metadata-discovered current-source wheelhouse after compatibility validation and optionally installs it, independently from published-wheel projection.",
-        "sha256": "840eb6612bb41758979104cab1165d7e2297011fc6ea907ab67b9112f349b3e2"
-      },
-      {
-        "path": "scripts/wait_for_pypi_release.py",
-        "role": "Validates exact-version PyPI metadata and installer-index propagation, projects hash-pinned wheel requirements, and materializes the published release files only after their declared SHA-256 digests match.",
-        "sha256": "c879036ecf0bab6aae931130ce31b4f5be5db5f1757ecfd9da7a31c9a9c5277f"
-      },
-      {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, MCP Registry, and reusable Microsoft Store MSIX publication workflow.",
-        "sha256": "f4a33a24e0e613d7e936b9d4b439afd3fd0e94f7ad4842f7895ce2f56455f0ee"
+        "sha256": "6a0fde8d40ec6956ad71ffc3df0512a4482ba40b680a4cd790808aa17117e9c1"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "ac33b21af7084d4438064f02c5c2a060b934adc8e0dfa9454f1f8b7035a39f7c"
-      },
-      {
-        "path": "scripts/resolve_successful_job_baseline.py",
-        "role": "Derives the cumulative Python quality boundary from the latest successful code-quality job on an ancestor workflow run.",
-        "sha256": "3dff0fb556489d67453c3c0dc028cc92ce42f0ae94c1e87e39e2572fdd9a13a2"
+        "sha256": "0ae179e9a878bc57009409141f1b5cec865092c16ac974911c658706dfd55c7b"
       },
       {
         "path": "scripts/smoke_windows_installer_window.ps1",
@@ -3718,7 +3688,7 @@
       {
         "path": ".github/workflows/docs.yml",
         "role": "Independently validates every workflow with a pinned and checksum-verified context-aware actionlint release before building documentation.",
-        "sha256": "d6e659ba13f5d5dee43db20ba1835751c458be4ee4402ec5f098bece55a708e9"
+        "sha256": "66b1e54f06019ce156231dd9406c89d6e5c44f75d0d4c9e3232dfd550249dd36"
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
@@ -3841,7 +3811,7 @@
       {
         "path": ".github/workflows/msix.yml",
         "role": "Single reusable and standalone workflow owner for self-contained MSIX construction, Smart App Control CodeIntegrity + Bio-Formats Java signature verification, artifact retention, and fail-closed Microsoft Partner Center submission.",
-        "sha256": "3532a3ce6f258454314e7924855eedd962068c621a145272a37c65bc31813db0"
+        "sha256": "71b8ca7b77b6268d5d53c9c96a6667bd9f3688acf358d42dba0560f4dd451249"
       },
       {
         "path": "packaging/msix/store-identity.json",
@@ -3932,7 +3902,7 @@
       },
       {
         "path": ".github/workflows/integration-tests.yml",
-        "sha256": "ac33b21af7084d4438064f02c5c2a060b934adc8e0dfa9454f1f8b7035a39f7c",
+        "sha256": "0ae179e9a878bc57009409141f1b5cec865092c16ac974911c658706dfd55c7b",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure."
       },
       {
