@@ -201,7 +201,7 @@ jobs:
 
       - name: Build and install the candidate wheels
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -252,7 +252,7 @@ jobs:
 
       - name: Build and install the Python 3.14 candidate wheels
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -300,7 +300,7 @@ jobs:
 
       - name: Build and install the GUI-test candidate wheels
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -361,7 +361,7 @@ jobs:
       - name: Build and install the desktop candidate wheels
         shell: bash
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           desktop_extras=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
@@ -445,7 +445,7 @@ jobs:
       - name: Build and install the boundary-test candidate wheels
         shell: bash
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -601,7 +601,7 @@ jobs:
       - name: Build and install the backend-test candidate wheels
         shell: bash
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -732,7 +732,7 @@ jobs:
         run: |
           # Install pre-built zeroc-ice wheel from Glencoe Software (OMERO maintainers)
           # Building from source fails on Python 3.11+ due to setuptools compatibility issues
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "${{ matrix.ice-wheel }}" "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "${{ matrix.ice-wheel }}" "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -810,7 +810,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" -r scripts/requirements-quality.txt "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" -r scripts/requirements-quality.txt "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
 
       - name: Run correctness-only Ruff gate
         run: |
@@ -948,7 +948,7 @@ jobs:
 
       - name: Install installer build dependencies
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" annotated-types build packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" annotated-types build packaging "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
 
       - name: Build native installer candidate wheelhouse
         id: source_candidate
@@ -1836,7 +1836,7 @@ jobs:
       - name: Wait for installer-visible dependency releases
         id: dependency_projection
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" packaging "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           wheel_requirements_path="$RUNNER_TEMP/openhcs-published-wheels.json"
           python -m release_ops.cli check-floors \
             --wait-for-pypi \
@@ -1891,7 +1891,7 @@ jobs:
 
       - name: Build wheel
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python scripts/sync_mcp_release_metadata.py --check
           python -m build
 
@@ -1906,7 +1906,7 @@ jobs:
             source test_headless/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
@@ -1942,7 +1942,7 @@ jobs:
             source test_gui/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
@@ -1963,7 +1963,7 @@ jobs:
             source test_dev/bin/activate
             WHEEL=$(ls dist/*.whl)
           fi
-          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install packaging "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source pypi \
             --published-wheel-requirements-json '${{ needs.pypi-dependency-readiness.outputs.published_wheel_requirements }}' \
@@ -2094,7 +2094,7 @@ jobs:
 
       - name: Build and install the Official30 candidate wheels
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -2271,7 +2271,7 @@ jobs:
 
       - name: Build and install the real-viewer candidate wheels
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -2475,7 +2475,7 @@ jobs:
         run: |
           python -m venv test_wheel
           source test_wheel/bin/activate
-          uv pip install build "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           desktop_extras=$(python "$GITHUB_WORKSPACE/scripts/sync_mcp_release_metadata.py" --print-desktop-extras)
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \

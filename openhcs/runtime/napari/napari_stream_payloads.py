@@ -20,7 +20,8 @@ from arraypipe.payload.payload_axes import PayloadAxes
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
-from polystore.streaming import StreamingSharedMemoryAuthority
+from python_introspect.nominal import FieldCodec
+from zmqruntime.transfer import TransferPayload
 from polystore.streaming.identity import (
     StreamProducerDisplayNameAuthority,
     StreamProducerIdentity,
@@ -238,13 +239,11 @@ class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
         return _coerce_napari_dtype(PayloadMap(self.raw, "Napari image message").required(ViewerWireField.DTYPE))
 
     @property
-    def shm_name(self) -> str | None:
-        shm_name = PayloadMap(self.raw, "Napari image message").optional(
-            ViewerWireField.SHM_NAME
-        )
-        if shm_name is None:
+    def transfer_payload(self) -> TransferPayload | None:
+        raw_transfer = self.raw.get(TransferPayload.wire_key)
+        if raw_transfer is None:
             return None
-        return str(shm_name)
+        return FieldCodec.decode(TransferPayload, raw_transfer)
 
     @property
     def direct_data(self) -> LayerData | None:
@@ -315,17 +314,8 @@ def load_napari_payload_data(payload: NapariImagePayload) -> LayerData:
     """Load payload data by streaming data kind."""
     if payload.address.stream_layer_data_type in _SHAPE_LIKE_DATA_TYPES:
         return payload.shapes
-    if payload.shm_name:
-        try:
-            return StreamingSharedMemoryAuthority.copy_sender_owned_array(
-                name=payload.shm_name,
-                shape=payload.image_shape,
-                dtype=payload.dtype,
-            )
-        except FileNotFoundError as exc:
-            raise FileNotFoundError(
-                f"Shared memory {payload.shm_name} not found"
-            ) from exc
+    if transfer := payload.transfer_payload:
+        return transfer.materialize_numpy()
     return payload.for_payload_image_data()
 
 

@@ -52,7 +52,7 @@ jobs:
         # their submodules, found by the same discovery the release-floor
         # check uses, so no package list is kept here.
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" pytest packaging "git+https://github.com/OpenHCSDev/release-ops@4105aa9993670dbf84d03fafd3d01e39028570a1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" pytest packaging "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
           mapfile -t local_project_paths < <(
             python -m release_ops.cli list-local-projects
           )

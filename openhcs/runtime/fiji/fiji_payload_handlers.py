@@ -57,7 +57,8 @@ from openhcs.runtime.viewer.fiji_display_settings import FijiSlots
 from arraypipe.axes.declared_axes import DeclaredAxes
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxis
-from polystore.streaming import StreamingSharedMemoryAuthority
+from python_introspect.nominal import FieldCodec
+from zmqruntime.transfer import TransferPayload
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from typing import TypeAlias
@@ -101,11 +102,11 @@ class FijiPayloadKind(Enum):
         self,
         wire_value: str,
         streaming_data_type: StreamingDataType,
-        uses_shared_memory: bool,
+        uses_transfer_payload: bool,
     ) -> None:
         self.wire_value = wire_value
         self.streaming_data_type = streaming_data_type
-        self.uses_shared_memory = uses_shared_memory
+        self.uses_transfer_payload = uses_transfer_payload
 
     @classmethod
     def from_payload(cls, payload: str) -> FijiPayloadKind | None:
@@ -116,13 +117,6 @@ class FijiPayloadKind(Enum):
         return None
 FijiWireScalar: TypeAlias = str | int | float | bool | None
 FijiWireValue: TypeAlias = FijiWireScalar | np.ndarray | np.dtype | tuple | list | dict
-@dataclass(frozen=True)
-class FijiSharedMemorySpec:
-    """Shared-memory image payload fields required before local copying."""
-
-    name: str
-    shape: tuple[int, ...]
-    dtype: np.dtype
 @dataclass(frozen=True)
 class FijiImagePayload(ImageIdMixin):
     """Typed image payload used inside Fiji hyperstack construction."""
@@ -182,24 +176,21 @@ class FijiWireItem(ImageIdMixin, WindowProjectionPayloadProvider):
         return value
 
     @property
-    def shared_memory(self) -> FijiSharedMemorySpec | None:
+    def transfer_payload(self) -> TransferPayload | None:
         kind = self.payload_kind
-        if kind is None or not kind.uses_shared_memory:
+        if kind is None or not kind.uses_transfer_payload:
             return None
-        if "shm_name" not in self.payload:
+        raw_transfer = self.payload.get(TransferPayload.wire_key)
+        if raw_transfer is None:
             return None
-        return FijiSharedMemorySpec(
-            name=str(self.payload["shm_name"]),
-            shape=tuple(self.payload["shape"]),
-            dtype=np.dtype(self.payload["dtype"]),
-        )
+        return FieldCodec.decode(TransferPayload, raw_transfer)
 
     def with_local_data(self, data: np.ndarray) -> FijiWireItem:
         copied = self.payload.copy()
-        copied["data"] = data
-        copied.pop("shm_name", None)
-        copied.pop("shape", None)
-        copied.pop("dtype", None)
+        copied[ViewerWireField.DATA.value] = data
+        copied.pop(TransferPayload.wire_key, None)
+        copied.pop(ViewerWireField.SHAPE.value, None)
+        copied.pop(ViewerWireField.DTYPE.value, None)
         return replace(self, payload=copied)
 
     def image_payload(self) -> FijiImagePayload | None:
@@ -229,9 +220,9 @@ class FijiWireItem(ImageIdMixin, WindowProjectionPayloadProvider):
 
     def for_item_handle(self, image_data_list: list[FijiImagePayload], request) -> None:
         """Handle item presence for FijiImagePayloadHandler.handle."""
-        if self.shared_memory is not None:
-            loaded = request.server.load_images_from_shared_memory([self.payload], error_callback=request.server.send_ack)
-            image_data_list.extend((payload for loaded_item in loaded if (payload := FijiWireItem.from_payload(loaded_item).image_payload()) is not None))
+        for copied_item in copy_fiji_transfer_items([self], request.server._send_error_ack):
+            if payload := copied_item.image_payload():
+                image_data_list.append(payload)
 @dataclass(frozen=True)
 class FijiDisplayItemContext(ViewerDisplayBatchContext[FijiDisplaySettings]):
     """Shared Fiji display context for item batches and deferred processing."""
@@ -663,33 +654,29 @@ def _projected_fiji_payload(
     payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
     return payload
 
-def copy_fiji_shared_memory_items(
+def copy_fiji_transfer_items(
     items: Sequence[FijiWireItem],
     send_error_ack: Callable[[ImageTransferIdentity | None, str], None],
 ) -> list[FijiWireItem]:
-    """Copy shared-memory Fiji image payloads into local process memory."""
-    copied_items = []
+    """Materialize transferred Fiji image payloads into local process memory."""
+    copied_items: list[FijiWireItem] = []
     for item in items:
-        shared_memory_spec = item.shared_memory
-        if shared_memory_spec is None:
+        transfer = item.transfer_payload
+        if not transfer:
             copied_items.append(item)
             continue
 
         try:
-            data = StreamingSharedMemoryAuthority.copy_sender_owned_array(
-                name=shared_memory_spec.name,
-                shape=shared_memory_spec.shape,
-                dtype=shared_memory_spec.dtype,
-            )
+            data = transfer.materialize_numpy()
             copied_items.append(item.with_local_data(data))
             logger.debug(
-                "📋 FIJI SERVER: Copied image data from shared memory %s",
-                shared_memory_spec.name,
+                "📋 FIJI SERVER: Materialized image transfer payload for %s",
+                item.path,
             )
         except Exception as error:
             logger.error(
-                "📋 FIJI SERVER: Failed to copy from shared memory %s: %s",
-                shared_memory_spec.name,
+                "📋 FIJI SERVER: Failed to materialize transfer payload for %s: %s",
+                item.path,
                 error,
             )
             send_error_ack(item.transfer, str(error))
@@ -2062,7 +2049,7 @@ class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
                     "message": "Empty batch",
                 }
 
-            copied_items = copy_fiji_shared_memory_items(
+            copied_items = copy_fiji_transfer_items(
                 batch_message.items,
                 self._send_error_ack,
             )
