@@ -51,11 +51,12 @@ Settlement and inspection boundary
 ----------------------------------
 
 Fiji reports display-work progress through the typed settlement control
-contract. Shared-memory image payloads are copied into local memory before
-being queued through a debounced batch dispatcher; non-shared-memory items are
-retained.
+contract. Transferred image payloads (same-host shared memory or remote
+wire-framed array streams) are materialized into local memory before
+being queued through a debounced batch dispatcher; direct or non-transfer items
+are retained.
 An incoming-message success reply means the surviving items were queued, not
-that display construction finished. Failed shared-memory copies are omitted
+that display construction finished. Failed transfer materializations are omitted
 from that batch, and the server attempts an error acknowledgment.
 
 ``SETTLE`` reports ``ViewerSettleProgress`` for queued and active work, completed

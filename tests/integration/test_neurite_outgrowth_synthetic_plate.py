@@ -7,7 +7,8 @@ import logging
 import queue
 import time
 from contextlib import redirect_stderr, redirect_stdout
-from multiprocessing.shared_memory import SharedMemory
+from python_introspect.nominal import FieldCodec
+from zmqruntime.transfer import TransferPayload
 from pathlib import Path
 
 import numpy as np
@@ -456,13 +457,9 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
                                 output.path, 0
                             )
                         )
-                    memory = SharedMemory(name=item["shm_name"])
-                    try:
-                        transmitted = np.ndarray(
-                            item["shape"], dtype=item["dtype"], buffer=memory.buf
-                        ).copy()
-                    finally:
-                        memory.close()
+                    transmitted = FieldCodec.decode(
+                        TransferPayload, item[TransferPayload.wire_key]
+                    ).materialize_numpy()
                     np.testing.assert_array_equal(transmitted, output.content)
                     np.testing.assert_array_equal(
                         transmitted, tifffile.imread(output.path)

@@ -13,7 +13,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range, first-party dependencies, optional installation surfaces, console commands and project links. Current project/dependency/extra/script blocks were compared, including runtime SDK floor 0.50.13; independent build floor is unchanged.",
-        "sha256": "9ae8e382f34736fc309ff400916355fd2978f3f672cef7360e7b4c5ab5ada09f"
+        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
       },
       {
         "path": ".gitmodules",
@@ -308,7 +308,7 @@
       {
         "path": "external/formbridge/pyproject.toml",
         "role": "Declares toolkit-neutral base dependencies and an optional Qt dependency surface.",
-        "sha256": "6a8a03ad4ae03d2b8a126157b3c536f7f0e4a5a809ed3cee3b47b6cf66f5c6b9"
+        "sha256": "7b0680a2c8dd8cfe0ff7870a0a3ba728dd50edac8b194e343565d2ec51470803"
       },
       {
         "path": "packaging/installers/macos/install-openhcs.sh",
@@ -353,7 +353,7 @@
       {
         "path": "openhcs/runtime/napari/napari_stream_payloads.py",
         "role": "Actual PolyStore shared-memory copy import and shape/shared-memory/inline payload loading",
-        "sha256": "3ea2ecdf7101cddba12a0f5666a034cc455c984d7d1fbb793cc732613ea7f48c"
+        "sha256": "65cf3495ede37530a4ebdea6335c53e07a2ff3e363caa9270b9cb3a547f26982"
       },
       {
         "path": "openhcs/runtime/napari/napari_display_coordinator.py",
@@ -368,12 +368,12 @@
       {
         "path": "external/PolyStore/src/polystore/streaming/__init__.py",
         "role": "Lazy export binding to actual streaming backend",
-        "sha256": "4cd390f5f9882defe434aa0f64ec36716e081a00607645f511a4e446b5d25d0f"
+        "sha256": "eca676d1a0ddf2f7c78b21f90fd972aeed6cdb2cd1c5a0ede33bd3b3d55e99db"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
         "role": "Complete generic payload preparation/build and immediate streaming save/send/REQ-REP ownership acknowledgement; sender cleanup after receiver copy; not display-completion ACK",
-        "sha256": "718d9147051386896fdfa93b5692c203c41445a39c61a823f9aa3021938223dc"
+        "sha256": "866fb0fd6db0a22186c42cf35e9ad26411503aaea5bb5d2ea084e39bdf5b6f5d"
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/receivers/napari/napari_batch_processor.py",
@@ -393,7 +393,7 @@
       {
         "path": "openhcs/runtime/fiji/fiji_payload_handlers.py",
         "role": "Exact bounded image transport-copy-queue-dispatch-display path; not whole module/native implementation",
-        "sha256": "938e9536df8ee56d07da8bea7c2828a7f511eeb0307d5435dda9a702eea385b7"
+        "sha256": "73c6000cc73a1f448a678ea9f15532b7287c4a7e226ef71a68842c211dba8d0c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/viewer_batch_payloads.py",
