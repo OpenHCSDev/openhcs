@@ -2795,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -4380,7 +4380,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -4842,7 +4842,7 @@
       },
       {
         "path": "benchmark/adapters/cellprofiler.py",
-        "role": "Only fixed-reference NumPy environment declarations at72\u201373, joined to fixture admission156\u2013173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
+        "role": "Only fixed-reference NumPy environment declarations at72–73, joined to fixture admission156–173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "7a32a31f29dec11608e5714da9d7a161080f2322eb29ef73f0f56b73ef3c3ead"
       },
       {

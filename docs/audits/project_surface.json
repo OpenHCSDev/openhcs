@@ -13,7 +13,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range, first-party dependencies, optional installation surfaces, console commands and project links. Current project/dependency/extra/script blocks were compared, including runtime SDK floor 0.50.13; independent build floor is unchanged.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": ".gitmodules",

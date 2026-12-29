@@ -556,14 +556,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         backend: [disk, zarr]
         microscope: [ImageXpress, OperaPhenix]
         exclude:
-          - os: macos-latest
+          - os: macos-15-intel
             backend: disk
             microscope: OperaPhenix
-          - os: macos-latest
+          - os: macos-15-intel
             backend: zarr
             microscope: ImageXpress
 
@@ -1854,9 +1854,9 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         exclude:
-          - os: macos-latest
+          - os: macos-15-intel
             python-version: "3.11"
 
     steps:
@@ -2044,10 +2044,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         python-version: ["3.12", "3.14"]
         exclude:
-          - os: macos-latest
+          - os: macos-15-intel
             python-version: "3.14"
     defaults:
       run:
@@ -2061,7 +2061,7 @@ jobs:
       OPENHCS_CPU_ONLY: true
       QT_QPA_PLATFORM: offscreen
       MPLBACKEND: Agg
-      NUMBA_DISABLE_INTEL_SVML: ${{ matrix.os == 'macos-latest' && '1' || '0' }}
+      NUMBA_DISABLE_INTEL_SVML: ${{ startsWith(matrix.os, 'macos-') && '1' || '0' }}
 
     steps:
       - name: Enable Windows long paths
