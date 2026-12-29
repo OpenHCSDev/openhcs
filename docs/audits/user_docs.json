@@ -429,7 +429,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read benchmark console/capability entrypoints and package-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and packaging clauses are unchanged. Earlier exactc4 wheel evidence remains historical, not new installed/scientific evidence.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -1170,7 +1170,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, console/extension entrypoints and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and kernel/declaration/package-ownership clauses are unchanged. No new installed/scientific claim.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2146,7 +2146,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, entrypoints, module ownership and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor is unchanged. No installed/release inference.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "openhcs/__init__.py",
@@ -2822,7 +2822,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941",
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330",
         "role": "Retains the previously read Python range, extras116-200, GPU requirements232-251 and scripts300-320. The complete current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; manual-install/profile clauses and independent build floor are unchanged. The dev centrosome omission remains metadata, not an external-wheel/platform-runtime claim."
       },
       {
@@ -4912,7 +4912,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941",
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and optional-capability/installation clauses are unchanged. No wheel/platform-runtime claim is added."
       },
       {
@@ -5181,7 +5181,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941",
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and tutorial install/profile clauses are unchanged. No generator, GUI, wheel/platform-runtime or scientific execution result is transferred."
       },
       {
@@ -6123,7 +6123,7 @@
       {
         "path": "pyproject.toml",
         "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "external/PolyStore/pyproject.toml",
@@ -6641,7 +6641,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -6845,7 +6845,7 @@
         "symbols": [
           "OpenHCSMainWindow"
         ],
-        "role": "Read concrete class declaration/session_class=OpenHCSSession family fields429\u2013447. Conservative whole-class pin guards this binding; unrelated methods are not counted as read or live UI proof.",
+        "role": "Read concrete class declaration/session_class=OpenHCSSession family fields429–447. Conservative whole-class pin guards this binding; unrelated methods are not counted as read or live UI proof.",
         "sha256": "db2883a792fe3b9f3a9f3e5e6f8de46734a7ed0dac1b369ca16c12c1a8adb227"
       },
       {
@@ -6911,7 +6911,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Actual workflow triggers, event/ref concurrency, job prerequisites, matrix selectors, source/public installation, baseline script, native UI/update probes, artifact retention, failure diagnostics and wheel/viewer invocations compared. Complete native-installer job source-read evidence was transferred from exact matching peer tool outputs; no CI success is inferred.",
-        "sha256": "b3d689b9dfcffb1a84c53f7db03015e4cd3ba0cb9a4395a6e904b2f121a401d8"
+        "sha256": "9366ab16426a0dfee39ca28b66002b9c403cd6c1f12f707f19c5cc7556648014"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
@@ -7046,7 +7046,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -7156,7 +7156,7 @@
       },
       {
         "path": "openhcs/napari_roi_manager/widgets/_roi_manager.py",
-        "role": "Compared native table projection and full built-in RoiTableColumn/RoiNameColumn/RoiShapeTypeColumn family325\u2013398 plus model423\u2013455. Whole-module guard deliberately catches added registered columns; name/type is not an arbitrary branch-feature table. Source adaptation is separately supported by immutable upstream comparison41c92f73; unrelated helper bodies are not scored as new review.",
+        "role": "Compared native table projection and full built-in RoiTableColumn/RoiNameColumn/RoiShapeTypeColumn family325–398 plus model423–455. Whole-module guard deliberately catches added registered columns; name/type is not an arbitrary branch-feature table. Source adaptation is separately supported by immutable upstream comparison41c92f73; unrelated helper bodies are not scored as new review.",
         "sha256": "e9f8849819ff94e136634c2218b976326330c9386cb85811584c7d5fc1a7975d"
       },
       {
@@ -7164,7 +7164,7 @@
         "symbols": [
           "NapariDimensionLabelOverlayController"
         ],
-        "role": "Complete controller70\u2013337 previously read: compatible updated route during setup, selected/active fallback on refresh, non-OpenHCS selection clears the overlay. Not an always-selected-route ownership guarantee.",
+        "role": "Complete controller70–337 previously read: compatible updated route during setup, selected/active fallback on refresh, non-OpenHCS selection clears the overlay. Not an always-selected-route ownership guarantee.",
         "sha256": "705cab68515b2e0b091c9752e98d88c278ff883f6e2ec9361f4cf5f3ea8ebe87"
       },
       {
@@ -7204,7 +7204,7 @@
         "symbols": [
           "SourceVoxelSpacing.require_physical_coordinates"
         ],
-        "role": "Read complete explicit micrometer-coordinate admission body196\u2013204; pixel/relative metrics do not satisfy physical graph export.",
+        "role": "Read complete explicit micrometer-coordinate admission body196–204; pixel/relative metrics do not satisfy physical graph export.",
         "sha256": "2f2a8782052e2ae2499159c13072b5fdb1d74cd0b72981a39b998a7b4a5289b7"
       },
       {
@@ -7227,7 +7227,7 @@
         "symbols": [
           "BackendSaver.save_all"
         ],
-        "role": "Complete save_all145\u2013191: each backend accepts concrete writer content/path before saving; no automatic alternate-format conversion at this boundary.",
+        "role": "Complete save_all145–191: each backend accepts concrete writer content/path before saving; no automatic alternate-format conversion at this boundary.",
         "sha256": "7531d37e213352eebe6de9e69d87050c1ae96df4275bb15de557038d68cb0742"
       },
       {
@@ -7249,12 +7249,12 @@
       },
       {
         "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
-        "role": "Read ROI/pixel supported-extension fields427\u2013452, payload-to-array199\u2013204, exact type detection260\u2013275 and batch preparation303\u2013340. Conservative whole-module guard also catches changed supported-format/type declarations; unselected transport/shared-memory bodies are not scored as read. Empty payloads are not accepted as display elements.",
+        "role": "Read ROI/pixel supported-extension fields427–452, payload-to-array199–204, exact type detection260–275 and batch preparation303–340. Conservative whole-module guard also catches changed supported-format/type declarations; unselected transport/shared-memory bodies are not scored as read. Empty payloads are not accepted as display elements.",
         "sha256": "866fb0fd6db0a22186c42cf35e9ad26411503aaea5bb5d2ea084e39bdf5b6f5d"
       },
       {
         "path": "external/PolyStore/src/polystore/roi.py",
-        "role": "Read ROI suffix declaration, ROIShape registry/type selection137\u2013177, full PolylineShape299\u2013333 and coordinate-payload helper123\u2013134. Conservative module guard includes suffix/type declarations and new shape members. Produces path coordinates plus supplied metadata; unrelated ImageJ/OMERO readers are not approved.",
+        "role": "Read ROI suffix declaration, ROIShape registry/type selection137–177, full PolylineShape299–333 and coordinate-payload helper123–134. Conservative module guard includes suffix/type declarations and new shape members. Produces path coordinates plus supplied metadata; unrelated ImageJ/OMERO readers are not approved.",
         "sha256": "64a8ae1b2a99d75fff5b1bc6e43a3701572e92c63b0f3ee55b802c5c250079b5"
       },
       {
@@ -7262,7 +7262,7 @@
         "symbols": [
           "FileFormat"
         ],
-        "role": "Complete format enum38\u201395 read, including .roi.zip extension used by accepted graph ROI paths.",
+        "role": "Complete format enum38–95 read, including .roi.zip extension used by accepted graph ROI paths.",
         "sha256": "8552a87aca7e7a7def52e6f10820ea2b1d14cd488fccc04b9b9ce0dc66b8745c"
       },
       {
@@ -7278,7 +7278,7 @@
         "symbols": [
           "rois_to_napari_shapes"
         ],
-        "role": "Complete conversion body31\u201338 directly forwards each native ROI shape and its metadata to its Napari payload implementation.",
+        "role": "Complete conversion body31–38 directly forwards each native ROI shape and its metadata to its Napari payload implementation.",
         "sha256": "60959b2df2eb142a48f659b8f12e2aece20a18657348a78b04d87197a876fee5"
       },
       {
@@ -7286,12 +7286,12 @@
         "symbols": [
           "ROIArchiveSourceMetadata"
         ],
-        "role": "Complete archive metadata class202\u2013267 read: source provenance binds into native ROIs while transport-only source record is excluded from feature metadata.",
+        "role": "Complete archive metadata class202–267 read: source provenance binds into native ROIs while transport-only source record is excluded from feature metadata.",
         "sha256": "6c1b8865338475169a1be6a5c8daca5bfe0099828916f282f107868360795599"
       },
       {
         "path": "openhcs/processing/backends/analysis/neurite_outgrowth_diagnostics.py",
-        "role": "Read imports and exact NEURITE_MORPHOLOGY_OUTPUT48\u201361: recipe explicitly declares both SWCOptions and SpatialGraphROIOptions and object-member subject relation. Whole-module guard is conservative; diagnostic algorithms/helpers are not certified.",
+        "role": "Read imports and exact NEURITE_MORPHOLOGY_OUTPUT48–61: recipe explicitly declares both SWCOptions and SpatialGraphROIOptions and object-member subject relation. Whole-module guard is conservative; diagnostic algorithms/helpers are not certified.",
         "sha256": "e823951ae02570895ecf82d2c4f45e140609550b845829770440d9f97bd5241f"
       },
       {
@@ -7312,14 +7312,14 @@
       {
         "path": "pyproject.toml",
         "role": "Compared license-files inclusion and first-party package discovery with provenance packet41c92f73. Conservative whole-file metadata guard; no optional-dependency installation or public distribution claim.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
       "2026-12-03 editorial audit: Verified Napari ROI Manager, napari.yaml contributions, pyproject extras and THIRD_PARTY_LICENSES, SpatialGraph/SWCOptions/SpatialGraphROIOptions, max_rois budgeting, layer isolation, and display-axis ownership against current runtime files; updated moved authority paths.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633–809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance.",
       "Bounded known-defect prose cut108904/108913 only; whole viewer review remains unfinished and broad coverage stays18/27. Complete final chapter compared to seven corrected mechanisms: conditional supported inspection/Fiji inventory, built-in name/type listing versus layer features, actual overlay setup/refresh priority, explicit physical SWC metric, declared graph ROI writer/backend filtering rather than new format selection, work-unit wording without a hard per-member vertex promise, and pinned upstream adaptation/license source declaration. Added concrete owner guards; conservative whole-module pins preserve added-column/handler invalidation and do not score unread helper methods. No new runtime/GUI/scientific/publication/Sphinx acceptance.",
       "Upstream provenance packet41c92f73 read in full; local widget/license/pyproject bytes and immutable tag resolution matched, shared native method bodies compared, license text equal. The private retained-wheel observation is not public-upload acceptance and is not used to claim current public artifacts. Broader lifecycle/settlement, aggregate selection and remaining source claims continue under original request."
     ]
@@ -7365,7 +7365,7 @@
     "disposition": "keep",
     "validation": [
       "2026-12-03 editorial audit: Verified all :doc: links, toctree targets, multi-plate-overview gallery scenario in scripts/gallery_catalog.py, and moved pipeline document authority (openhcs/core/io/pipeline_document.py); all claims match current owners.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete38-line delta and before/after cellprofiler_terminal_artifact_specs590\u2013637/590\u2013634 compared. Last-reference-position map excludes exactly the same output references having a later input/output use; inspection-only exclusion and output order stay unchanged. Removes repeated suffix scans without changing the root supported-CPP-import claim. Root gallery/provenance106817 and broader page comparison remain open; no execution/numerical equivalence claim.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete38-line delta and before/after cellprofiler_terminal_artifact_specs590–637/590–634 compared. Last-reference-position map excludes exactly the same output references having a later input/output use; inspection-only exclusion and output order stay unchanged. Removes repeated suffix scans without changing the root supported-CPP-import claim. Root gallery/provenance106817 and broader page comparison remain open; no execution/numerical equivalence claim.",
       "Reviewed the revised landing-page route descriptions, all doc/toctree targets and unchanged workspace-illustration declaration. The landing page routes readers by task/reference/explanation; it no longer makes the removed runtime/interoperability claims. Gallery media is illustrative, not execution or scientific proof."
     ]
   },
@@ -7615,7 +7615,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
-        "role": "Complete PayloadLabelScope400\u2013650 and PlaneLabelScope652\u2013778 compared after bounded rereads; also compared ObjectLabelDomain.scope and declared. Payload IDs are indivisible, plane IDs require explicit per-plane domains and axis; scope is not biological validation.",
+        "role": "Complete PayloadLabelScope400–650 and PlaneLabelScope652–778 compared after bounded rereads; also compared ObjectLabelDomain.scope and declared. Payload IDs are indivisible, plane IDs require explicit per-plane domains and axis; scope is not biological validation.",
         "sha256": "225a55cc7c83ca8f6cbfdd099ab94217ed7c71184e0773fe7369d0ecfae9fa6b",
         "symbols": [
           "PayloadLabelScope",
@@ -8533,7 +8533,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "openhcs/__init__.py",
@@ -8683,7 +8683,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_function_runtime.py",
-        "role": "Read lifetime declarations199\u2013245, locked metadata/lifecycle387\u2013428, persisted reload479\u2013550 and publication632\u2013759. Registry metadata snapshots serialize with publication; no atomicity claim for arbitrary unowned module readers.",
+        "role": "Read lifetime declarations199–245, locked metadata/lifecycle387–428, persisted reload479–550 and publication632–759. Registry metadata snapshots serialize with publication; no atomicity claim for arbitrary unowned module readers.",
         "sha256": "5e4166d39aeb37e55adbe433d96a6e23b93d96544fc23d514375162d6d76f13d"
       },
       {
@@ -9007,7 +9007,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "756a178fc8866e8c7b74e2c445b5ef46c56166fd5591615009f39a1fb4b01941"
+        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
       },
       {
         "path": "openhcs/cli.py",
@@ -9205,7 +9205,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
-        "role": "Read stdio transport1\u2013127, builder239\u2013306 and parser/main351\u2013405: default desktop surface, explicit surface selection and client-owned protocol session. Socket and bootstrap-error implementations are outside these read bounds.",
+        "role": "Read stdio transport1–127, builder239–306 and parser/main351–405: default desktop surface, explicit surface selection and client-owned protocol session. Socket and bootstrap-error implementations are outside these read bounds.",
         "sha256": "a158025fc0a8d335854022d40bb7be9d048dea75f69abfb974a8288cff7c7339"
       },
       {
@@ -9226,7 +9226,7 @@
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "b6287b2d2df4c2dadb6d0d0065a7c5fa516783c76f9252a7adc60e4e419bf800"
+        "sha256": "f99eac3bada50979352c9bd683552edc0d9863d7bd492da6b0f3257fec64b0f0"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -9280,12 +9280,12 @@
       },
       {
         "path": "packaging/installers/macos/OpenHCSInstaller.swift",
-        "role": "Read checkbox declaration100\u2013105 and default239: exact agent/skills option text and checked initial state. Remaining native installer UI is not certified by this scope.",
+        "role": "Read checkbox declaration100–105 and default239: exact agent/skills option text and checked initial state. Remaining native installer UI is not certified by this scope.",
         "sha256": "b79ae9d0be4932cd47ed8b139ba2fb2c6205d685775469bc525422bc6245850c"
       },
       {
         "path": "packaging/installers/windows/Install-OpenHCS.ps1",
-        "role": "Read registration650\u2013879 and exact checkbox1321\u20131326: native registration results and checked agent/skills option. No fresh installation or external-client acceptance.",
+        "role": "Read registration650–879 and exact checkbox1321–1326: native registration results and checked agent/skills option. No fresh installation or external-client acceptance.",
         "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
       },
       {
@@ -9349,7 +9349,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
-        "role": "Read StreamingDefaults502\u2013555 and StreamingConfig561 onward: enablement, persistence, transport, filtering and hidden per-viewer config inheritance. Unrelated partition helpers are not approved by this scope.",
+        "role": "Read StreamingDefaults502–555 and StreamingConfig561 onward: enablement, persistence, transport, filtering and hidden per-viewer config inheritance. Unrelated partition helpers are not approved by this scope.",
         "sha256": "a873225c2e7f6d47a8dfc42c68c57dc0c96d863a217e7b5b253c44b7f99adaf8"
       },
       {
@@ -9359,17 +9359,17 @@
       },
       {
         "path": "openhcs/runtime/napari/napari_display_pipeline.py",
-        "role": "Read overlay70\u2013337 and update/settlement800\u20131145: compatible visible-route label ownership, distinct setup priority and incremental declared native work. Not all module helpers reviewed.",
+        "role": "Read overlay70–337 and update/settlement800–1145: compatible visible-route label ownership, distinct setup priority and incremental declared native work. Not all module helpers reviewed.",
         "sha256": "18cfba9567a01bc0f8ef32a89b402e766c5e8f7569372ee1b14723896990362c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_navigation_controls.py",
-        "role": "Read navigation1\u2013175 and isolation203\u2013260 request declarations; coherent route/axis request shape, not native rendering acceptance.",
+        "role": "Read navigation1–175 and isolation203–260 request declarations; coherent route/axis request shape, not native rendering acceptance.",
         "sha256": "bfa8b2a2bfeb5963b55357fee358390cda6aeff94881096e2733c4c036d1d8c8"
       },
       {
         "path": "openhcs/runtime/napari/napari_intensity_control_actions.py",
-        "role": "Complete isolation action277\u2013353 read: validate the requested route/axis plan before visibility/selection mutation. This does not promise rollback after arbitrary native errors.",
+        "role": "Complete isolation action277–353 read: validate the requested route/axis plan before visibility/selection mutation. This does not promise rollback after arbitrary native errors.",
         "sha256": "58e0813857004235ba5c72721173c5576e235fd0a8a9595858b81a84d9a032a2"
       },
       {
@@ -9387,7 +9387,7 @@
     "disposition": "keep",
     "validation": [
       "2026-12-03 editorial audit: verified installation extras, streaming config fields (napari_streaming_config, fiji_streaming_config, partition_filter, persistent, step_materialization_config), max_rois, atomic layer isolation, settlement/overlay behavior, gallery IDs, and linked guides; updated moved authority paths.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633–809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance.",
       "Compared the real-time guide with the closed streaming/materialization, axis, overlay, payload-budget, isolation and settlement source scopes. Corrected overlay compatibility/priorities and summary field projection; no rendering or scientific acceptance is inferred."
     ]
   }
