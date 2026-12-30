@@ -429,7 +429,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read benchmark console/capability entrypoints and package-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and packaging clauses are unchanged. Earlier exactc4 wheel evidence remains historical, not new installed/scientific evidence.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -1170,7 +1170,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, console/extension entrypoints and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and kernel/declaration/package-ownership clauses are unchanged. No new installed/scientific claim.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2146,7 +2146,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, entrypoints, module ownership and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor is unchanged. No installed/release inference.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "openhcs/__init__.py",
@@ -2822,7 +2822,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Retains the previously read Python range, extras116-200, GPU requirements232-251 and scripts300-320. The complete current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; manual-install/profile clauses and independent build floor are unchanged. The dev centrosome omission remains metadata, not an external-wheel/platform-runtime claim."
       },
       {
@@ -3124,7 +3124,7 @@
           "reconcile_occurrence_tokens"
         ],
         "role": "Complete116-line reconcile_occurrence_tokens22-137 read: explicit tokens, exact declarations and mutually unambiguous occurrence authorities retain identity; unmatched occurrences receive fresh tokens. This is the declared reconciliation rule, not a timing/complexity measurement.",
-        "sha256": "248ac42bdad33346aee3218e28b340f5a99d8f7bd8f1b06badadad276a2115d4"
+        "sha256": "35ef435b3a9f786968771956a9d42baa1074939047525844089f3376ddd43887"
       },
       {
         "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
@@ -3132,7 +3132,7 @@
           "FunctionPatternCodeDocumentService.synchronize_existing_function_state"
         ],
         "role": "Complete56-line synchronize_existing_function_state748-803 read: update kwargs on compatible existing child states or replace incompatible surfaces, checking round-trip preservation. Step identity is distinct from every nested callable having the same form forever.",
-        "sha256": "fd6bb4138a6993eeb828acce48ab0fde1057db6c1dc9dcd110be7876441fa3a9"
+        "sha256": "7f4583ae0ff22812f86d6f67142d0b0c26c5dae6c90819345eb60c1fd968075b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
@@ -3273,7 +3273,7 @@
           "FormattingConfig"
         ],
         "role": "Complete FormattingConfig27-81 (55) read: display-only default wrapping, detail/modified-field inclusion, collection detail and value bounds. UI configuration owns one shared instance; full editor/code values remain separate from compact preview text.",
-        "sha256": "e3aca4352d59c10b8bae624d9ca2d12c00cfbaa7fa51a8b0ba48bf1be0ef8c51"
+        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -3352,7 +3352,7 @@
           "WindowSnapshotCaptureSpec"
         ],
         "role": "Complete matched enum183-187 and capture spec190-224 read: widget is the default scope; enclosing-window capture is explicit. Frame conditions and capture budget are contracts, not observed screenshot success.",
-        "sha256": "b6e5b9198796cfc88fde94787741294b16be10c540c7ce859c9a171f49905915"
+        "sha256": "e02a43f2639a2c4c600aece9de9d27dcf432fb40dd0af7cdefc1b321d44ea136"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
@@ -3916,7 +3916,7 @@
           "ObjectStateFieldSemanticProjection"
         ],
         "role": "Projects inspected live fields into bridge summaries and bounded value previews without replacing their state owner.",
-        "sha256": "10ffe4f6be55801b747225e31f1654e5d42b8d0d1f05bff32c7ce1adf94d3259"
+        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/dto.py",
@@ -3927,7 +3927,7 @@
           "UiObjectStateFieldSummary"
         ],
         "role": "Declares addressed field-help input and structured response, including enum_values beside live field summary.",
-        "sha256": "af2050d79fb5c3c6e0bd0ecfe7e33d17ba56cb3e39777b6d91c8a092f24f940e"
+        "sha256": "20dbd4c0cabe41012e5ac5f398462fa074317c661fdda81cfb147b11ee18bd5f"
       },
       {
         "path": "external/formbridge/src/formbridge/services/parameter_help_service.py",
@@ -3939,7 +3939,7 @@
           "parameter_help_content"
         ],
         "role": "Owns declaration-derived parameter documentation and separate ordinary help content.",
-        "sha256": "ba0e2491820e7428a21d561353084da5bda321f51607a36bcdb32e541abc9f23"
+        "sha256": "ef926cdf03578b7cb821dee12c6c2475429b4e80e9c8c046c61cb0c9a878fabd"
       },
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
@@ -4912,7 +4912,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and optional-capability/installation clauses are unchanged. No wheel/platform-runtime claim is added."
       },
       {
@@ -5181,7 +5181,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and tutorial install/profile clauses are unchanged. No generator, GUI, wheel/platform-runtime or scientific execution result is transferred."
       },
       {
@@ -5507,7 +5507,7 @@
       {
         "path": "external/formbridge/src/formbridge/bridge/server.py",
         "role": "Complete UiBridgeControlServer._dispatch_request430-480 read: decode envelope, compare schema/protocol/application declarations before operation invocation, then project a typed response/error. Other server lifecycle bodies are unscored.",
-        "sha256": "e0141201310a3ee16546ebe5df6b9db6cfa53181d19385f93b29ff735a6ca54b",
+        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5",
         "symbols": [
           "UiBridgeControlServer._dispatch_request"
         ]
@@ -6123,7 +6123,7 @@
       {
         "path": "pyproject.toml",
         "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "external/PolyStore/pyproject.toml",
@@ -6641,7 +6641,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -7046,7 +7046,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -7312,7 +7312,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared license-files inclusion and first-party package discovery with provenance packet41c92f73. Conservative whole-file metadata guard; no optional-dependency installation or public distribution claim.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       }
     ],
     "findings": [],
@@ -8533,7 +8533,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "openhcs/__init__.py",
@@ -9007,7 +9007,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "openhcs/cli.py",
@@ -9151,7 +9151,7 @@
       {
         "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
         "role": "ZMQServerScanService scans configured endpoints and returns typed heartbeat observations rather than inferring success from a window.",
-        "sha256": "f2fa90dd2f644df0e3e6f106cefe09f5ff05182dcb05b57096162850b45401a4"
+        "sha256": "9af8257febe7991139ebcac76f9585519cb8b5a5dab54d085f7f6a787802b2b5"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/logs.py",

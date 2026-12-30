@@ -1704,7 +1704,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
@@ -1968,7 +1968,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -2003,7 +2003,7 @@
       },
       {
         "path": "external/formbridge/pyproject.toml",
-        "sha256": "7b0680a2c8dd8cfe0ff7870a0a3ba728dd50edac8b194e343565d2ec51470803",
+        "sha256": "b4471280ae7e43e330867a9569eb784a26094a90fc9cd9811101c98a4dc03f41",
         "role": "Declares formbridge ownership of toolkit-neutral reactive forms, preview formatting, services, and UI bridge contracts."
       }
     ],
@@ -2036,7 +2036,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
@@ -2516,7 +2516,7 @@
       },
       {
         "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
-        "sha256": "f2fa90dd2f644df0e3e6f106cefe09f5ff05182dcb05b57096162850b45401a4",
+        "sha256": "9af8257febe7991139ebcac76f9585519cb8b5a5dab54d085f7f6a787802b2b5",
         "role": "Immutable observations/scan authority, endpoint status and exact removed-endpoint transitions."
       },
       {
@@ -3094,7 +3094,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3217,7 +3217,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3265,7 +3265,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3936,7 +3936,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -4138,7 +4138,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
