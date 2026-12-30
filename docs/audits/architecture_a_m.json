@@ -1289,7 +1289,7 @@
           "UiObjectStateFieldMutationRequest",
           "UiObjectStateFieldMutationResult"
         ],
-        "sha256": "20dbd4c0cabe41012e5ac5f398462fa074317c661fdda81cfb147b11ee18bd5f"
+        "sha256": "c95869c8eae64c9ef589f97053d8c3ab9e73f8a31602e5452d8ef836f01f38b5"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/object_state.py",
@@ -1299,7 +1299,7 @@
           "_converted_field_value",
           "mutate_object_state_field"
         ],
-        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
+        "sha256": "8246d94c356c82603c04504688ffe027743f931ae01f379b1f697a21c7f9aeeb"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/in_process.py",
@@ -1312,7 +1312,7 @@
           "UiAgentBridgeService.list_documents",
           "UiAgentBridgeService.get_document"
         ],
-        "sha256": "cf2a65e924998dbc1cdfd01cdd3ecb70c934541d9bc494a746a4193903d096c7"
+        "sha256": "33fc035a02b2b986870a8c3b0203f7b41e40f7c15db00b90ee2df48d7bb5f4a9"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/service.py",
@@ -1324,7 +1324,7 @@
           "ZMQUiBridgeGateway._request",
           "ZMQUiBridgeGateway._validate_response"
         ],
-        "sha256": "eee39b4622397a5ec7bb56ec4a4baa4211418a672394a019ec2bc7e90081eef0"
+        "sha256": "a1072f579b39c21e38fa7b0a0525360dab87735178869074ad9efe2f043f8661"
       },
       {
         "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
@@ -1340,7 +1340,7 @@
           "FunctionPatternCodeDocumentService.create_function_state",
           "FunctionPatternCodeDocumentService.replace_function_state"
         ],
-        "sha256": "7f4583ae0ff22812f86d6f67142d0b0c26c5dae6c90819345eb60c1fd968075b"
+        "sha256": "e0f70b22bc9af8d021127d4bb6d97f825a0feb4c995abae8517cfe1ea7775a75"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/pycodify_formatters.py",
@@ -1387,7 +1387,7 @@
           "CodeEditorFormUpdater.update_form_from_instance",
           "CodeEditorFormUpdater._update_parameter_if_changed"
         ],
-        "sha256": "9a6811ca8eec43774a2a4c1f84ba2a99b5e6aeb754cf375d7b90e562ec61588f"
+        "sha256": "4646a813edd4b701f1c4683f8a2cc742c7ac96e0d95716d92397b58554887ef6"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/server.py",
@@ -1397,7 +1397,7 @@
           "UiBridgeControlServer._dispatch_request",
           "UiBridgeControlServer._browser_pong"
         ],
-        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5"
+        "sha256": "1cb420882780b1c947bd10c591a6df379d250d5963c6132bb26ac210a4740607"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
@@ -1406,7 +1406,7 @@
           "EndpointApplication",
           "EndpointApplicationCompatibility"
         ],
-        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6"
+        "sha256": "80e5d7acb42e08a7d453cb97ebc49a05f42fa19947345c3c78f169f9a4596564"
       },
       {
         "path": "openhcs/agent/ui_bridge_application.py",
@@ -1431,7 +1431,7 @@
           "WindowCodeDocument",
           "WindowCodeDocumentDriver"
         ],
-        "sha256": "e0b4fb18e5de34bd212ae9e08b1308cfb2ac595b07f5dbeec66b9788b8b971bf"
+        "sha256": "a45429e1e4547399e59ce119878bb98f78ec4b434457036cabbe4386fb09ee2d"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/app.py",
@@ -1470,7 +1470,7 @@
           "UiBridgeSurfaceRegistry.code_document_provider",
           "UiBridgeSurfaceRegistry._dynamic_provider"
         ],
-        "sha256": "d4ac79038e73137337f6edaaf45e50b660d75c14256a3bbb64a9c8b1337b66eb"
+        "sha256": "4967a775e24c5b2f1c181571dd591c8301067bda7933fe94fa2c4e78a5529bcd"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
@@ -1729,7 +1729,7 @@
           "UiCodeDocumentProviderABC.handles",
           "UiCodeDocumentProviderABC.summaries"
         ],
-        "sha256": "3537ef59ed2e129de8908aa2523f1c5ea04c814408962d3851ba881c8c48c04f"
+        "sha256": "5a3d061817d439bcb241f0003711ab7d47eb461be73c91929c378722c95069a2"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
@@ -3925,7 +3925,7 @@
       {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
         "role": "FormattingConfig owns display-only preferences; collector reads resolved ObjectState values/types and renders declaration-owned segments without writing pipeline/source fields.",
-        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5",
+        "sha256": "934a881adbfe344d75e616bd9a889ec3539e4eb68059996c0656a0b0b229acb1",
         "symbols": [
           "FormattingConfig",
           "_PreviewGroup",
@@ -3935,7 +3935,7 @@
       {
         "path": "external/formbridge/src/formbridge/protocols/preview_formatter.py",
         "role": "One host registration and canonical declaration MRO dispatch serve all nominal partition-filter subclasses; registration collision remains loud.",
-        "sha256": "86d4a1a94a4e641c0fc6c987ab686e8bc517cf4e1b0281d6f5ecb9c5dadd2125",
+        "sha256": "b7180e18a5cb1a99e3254844c286c2480a493b97197e80ba5e0d7f23003084de",
         "symbols": [
           "PreviewFormatterRegistry",
           "register_preview_formatter"
@@ -3944,7 +3944,7 @@
       {
         "path": "external/formbridge/src/formbridge/utils/preview_formatters.py",
         "role": "Field labels/abbreviations/enabled admission come from actual canonical declarations and recorded ObjectState field owners.",
-        "sha256": "60a931f64e87140346eff20c68c96de1fe20b5909569f2f2d59bda729b259ec2",
+        "sha256": "4fa112a477efedcd103a70b8ca5d4b84eb8b25c67397e947ad8f71f5a9816a54",
         "symbols": [
           "canonical_declaration_mro",
           "resolve_preview_label",
@@ -3956,7 +3956,7 @@
       {
         "path": "external/formbridge/src/formbridge/managers/preview_formatting.py",
         "role": "Dataclass preview requests go through registered formatter or declared label; no OpenHCS-specific subtype switch is introduced.",
-        "sha256": "735ae645b8218b55cf481d323efd522bb0dde2ec706763abda45862b84003215",
+        "sha256": "7ebc59123bf79f51dac9810487a2144a74321633ce46066270d65b68d3b83978",
         "symbols": [
           "ManagerPreviewFieldFormatter"
         ]

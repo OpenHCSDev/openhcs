@@ -2286,7 +2286,7 @@
           "OpenHCSAgentProfile"
         ],
         "role": "Complete current30-line OpenHCSAgentProfile declaration read: application/domain guidance and metadata, without a session_type binding. Complete OHS/SDK deltas and current AgentContext.session10 lines confirm context-owned session selection with unchanged constructor arguments. The module page describes generic application wiring, not profile-owned session construction.",
-        "sha256": "798235bdc404c270508955d3d16774e8ff21dfb7a113229bfca71b58480276fb"
+        "sha256": "3e93379afd04b13407f07996bea3fc749a1683dd3545d993ed48990e16b19362"
       },
       {
         "path": "openhcs/mcp/entrypoints.py",
@@ -2569,7 +2569,7 @@
           "BatchSubmitWaitEngine.run",
           "CallbackBatchSubmitWaitPolicy"
         ],
-        "sha256": "862468eacabe0fac84c4b863381aa59b4ee5c490c3a9476c699c4aa6b7393377"
+        "sha256": "3e7a8c43ce0580144baef0d409c87cb3c09a4c5f39ba651d8840907aecf9fe6c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
@@ -3124,7 +3124,7 @@
           "reconcile_occurrence_tokens"
         ],
         "role": "Complete116-line reconcile_occurrence_tokens22-137 read: explicit tokens, exact declarations and mutually unambiguous occurrence authorities retain identity; unmatched occurrences receive fresh tokens. This is the declared reconciliation rule, not a timing/complexity measurement.",
-        "sha256": "35ef435b3a9f786968771956a9d42baa1074939047525844089f3376ddd43887"
+        "sha256": "248ac42bdad33346aee3218e28b340f5a99d8f7bd8f1b06badadad276a2115d4"
       },
       {
         "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
@@ -3132,7 +3132,7 @@
           "FunctionPatternCodeDocumentService.synchronize_existing_function_state"
         ],
         "role": "Complete56-line synchronize_existing_function_state748-803 read: update kwargs on compatible existing child states or replace incompatible surfaces, checking round-trip preservation. Step identity is distinct from every nested callable having the same form forever.",
-        "sha256": "7f4583ae0ff22812f86d6f67142d0b0c26c5dae6c90819345eb60c1fd968075b"
+        "sha256": "fd6bb4138a6993eeb828acce48ab0fde1057db6c1dc9dcd110be7876441fa3a9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
@@ -3273,7 +3273,7 @@
           "FormattingConfig"
         ],
         "role": "Complete FormattingConfig27-81 (55) read: display-only default wrapping, detail/modified-field inclusion, collection detail and value bounds. UI configuration owns one shared instance; full editor/code values remain separate from compact preview text.",
-        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
+        "sha256": "e3aca4352d59c10b8bae624d9ca2d12c00cfbaa7fa51a8b0ba48bf1be0ef8c51"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -3352,7 +3352,7 @@
           "WindowSnapshotCaptureSpec"
         ],
         "role": "Complete matched enum183-187 and capture spec190-224 read: widget is the default scope; enclosing-window capture is explicit. Frame conditions and capture budget are contracts, not observed screenshot success.",
-        "sha256": "e02a43f2639a2c4c600aece9de9d27dcf432fb40dd0af7cdefc1b321d44ea136"
+        "sha256": "b6e5b9198796cfc88fde94787741294b16be10c540c7ce859c9a171f49905915"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
@@ -3916,7 +3916,7 @@
           "ObjectStateFieldSemanticProjection"
         ],
         "role": "Projects inspected live fields into bridge summaries and bounded value previews without replacing their state owner.",
-        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
+        "sha256": "10ffe4f6be55801b747225e31f1654e5d42b8d0d1f05bff32c7ce1adf94d3259"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/dto.py",
@@ -3927,7 +3927,7 @@
           "UiObjectStateFieldSummary"
         ],
         "role": "Declares addressed field-help input and structured response, including enum_values beside live field summary.",
-        "sha256": "20dbd4c0cabe41012e5ac5f398462fa074317c661fdda81cfb147b11ee18bd5f"
+        "sha256": "af2050d79fb5c3c6e0bd0ecfe7e33d17ba56cb3e39777b6d91c8a092f24f940e"
       },
       {
         "path": "external/formbridge/src/formbridge/services/parameter_help_service.py",
@@ -3939,7 +3939,7 @@
           "parameter_help_content"
         ],
         "role": "Owns declaration-derived parameter documentation and separate ordinary help content.",
-        "sha256": "ef926cdf03578b7cb821dee12c6c2475429b4e80e9c8c046c61cb0c9a878fabd"
+        "sha256": "ba0e2491820e7428a21d561353084da5bda321f51607a36bcdb32e541abc9f23"
       },
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
@@ -4922,7 +4922,7 @@
           "BatchSubmitWaitEngine.run",
           "CallbackBatchSubmitWaitPolicy"
         ],
-        "sha256": "862468eacabe0fac84c4b863381aa59b4ee5c490c3a9476c699c4aa6b7393377"
+        "sha256": "3e7a8c43ce0580144baef0d409c87cb3c09a4c5f39ba651d8840907aecf9fe6c"
       }
     ],
     "findings": [
@@ -5423,7 +5423,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Complete EndpointApplication834-853 and EndpointApplicationCompatibility857-877 read: nonempty declared identity/version and exact expected/observed equality, with typed mismatch. No source-directory integrity or whole wire module claim.",
-        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6",
+        "sha256": "80e5d7acb42e08a7d453cb97ebc49a05f42fa19947345c3c78f169f9a4596564",
         "symbols": [
           "EndpointApplication",
           "EndpointApplicationCompatibility"
@@ -5507,7 +5507,7 @@
       {
         "path": "external/formbridge/src/formbridge/bridge/server.py",
         "role": "Complete UiBridgeControlServer._dispatch_request430-480 read: decode envelope, compare schema/protocol/application declarations before operation invocation, then project a typed response/error. Other server lifecycle bodies are unscored.",
-        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5",
+        "sha256": "e0141201310a3ee16546ebe5df6b9db6cfa53181d19385f93b29ff735a6ca54b",
         "symbols": [
           "UiBridgeControlServer._dispatch_request"
         ]
@@ -6316,7 +6316,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/server.py",
         "role": "Complete selected constructor/start/stop/message-response methods compared: transport is bound separately from viewer UI; PING readiness is not a visible Fiji window. Other generic server methods are outside this scope.",
-        "sha256": "c38325b3cfce440652cff49ae876989e0e8177bfb69a7b962d881e354e2a311a",
+        "sha256": "ebeb0c876557c1e6ecc1f4b2ec16ac72a6e1aedee8b2d433ed26f810e2d3de11",
         "symbols": [
           "ZMQServer.__init__",
           "ZMQServer.start",
@@ -6328,7 +6328,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_state.py",
         "role": "Complete selected manager/record/public wrapper compared: healthy cached reuse under acquisition lock, explicit launch-admission check and unchanged existing viewer on rejection.",
-        "sha256": "3ecea8c00be951318235210493d37f5e5e58cee1262a6b71731197076d32a2e1",
+        "sha256": "8f3b45783b5faadd6a6878744b2f7a420b28215967a112f72c783bda1e9c172c",
         "symbols": [
           "ViewerInstance",
           "ViewerStateManager.get_or_create_viewer",
@@ -6338,7 +6338,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Complete control-message/status enums compared: STATE/PAYLOADS/CLEAR_STATE/SETTLE identities and explicit success/error status, not a whole-protocol runtime qualification.",
-        "sha256": "311c60b87caa46e10833413a60ac8332a9ad9b7b253b8bb0fd5807c6a376bc54",
+        "sha256": "536454211909bfea17d88fd258f015fe630a3e34f809d29fcd4318b357ec5417",
         "symbols": [
           "ViewerControlMessageType",
           "ViewerProtocolStatus"
@@ -7504,7 +7504,7 @@
       {
         "path": "openhcs/agent/profile.py",
         "role": "Complete UiAgentConfigDeclaration and entire landed profile delta compared: UIConfig schema/reference remains ObjectState-authored and excluded from draft creation. Session ownership moved to AgentContext, not this declaration; the scoped definition is the actual evidence.",
-        "sha256": "798235bdc404c270508955d3d16774e8ff21dfb7a113229bfca71b58480276fb",
+        "sha256": "9c38e01a6aec7897153c38d830069e052136a6d6ba784c25b7d126ec293be7eb",
         "symbols": [
           "UiAgentConfigDeclaration"
         ]
