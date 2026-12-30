@@ -429,7 +429,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read benchmark console/capability entrypoints and package-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and packaging clauses are unchanged. Earlier exactc4 wheel evidence remains historical, not new installed/scientific evidence.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -1170,7 +1170,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, console/extension entrypoints and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor and kernel/declaration/package-ownership clauses are unchanged. No new installed/scientific claim.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2146,7 +2146,7 @@
       {
         "path": "pyproject.toml",
         "role": "Retains the previously read distributions, entrypoints, module ownership and package/build-inclusion scope. The current5c6dc7/c0e41b/e988 join changes only the ArrayPipe runtime floor to0.50.13 here; independent build floor is unchanged. No installed/release inference.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "openhcs/__init__.py",
@@ -2569,7 +2569,7 @@
           "BatchSubmitWaitEngine.run",
           "CallbackBatchSubmitWaitPolicy"
         ],
-        "sha256": "3e7a8c43ce0580144baef0d409c87cb3c09a4c5f39ba651d8840907aecf9fe6c"
+        "sha256": "862468eacabe0fac84c4b863381aa59b4ee5c490c3a9476c699c4aa6b7393377"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
@@ -2822,7 +2822,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e",
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
         "role": "Retains the previously read Python range, extras116-200, GPU requirements232-251 and scripts300-320. The complete current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; manual-install/profile clauses and independent build floor are unchanged. The dev centrosome omission remains metadata, not an external-wheel/platform-runtime claim."
       },
       {
@@ -4912,7 +4912,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e",
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and optional-capability/installation clauses are unchanged. No wheel/platform-runtime claim is added."
       },
       {
@@ -4922,7 +4922,7 @@
           "BatchSubmitWaitEngine.run",
           "CallbackBatchSubmitWaitPolicy"
         ],
-        "sha256": "3e7a8c43ce0580144baef0d409c87cb3c09a4c5f39ba651d8840907aecf9fe6c"
+        "sha256": "862468eacabe0fac84c4b863381aa59b4ee5c490c3a9476c699c4aa6b7393377"
       }
     ],
     "findings": [
@@ -5181,7 +5181,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e",
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517",
         "role": "Reuses only the matched getting-started Python/extras/GPU/script declaration scope. The current5c6dc7/c0e41b/e988 metadata delta changes only the ArrayPipe runtime floor to0.50.13; independent build floor and tutorial install/profile clauses are unchanged. No generator, GUI, wheel/platform-runtime or scientific execution result is transferred."
       },
       {
@@ -5423,7 +5423,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Complete EndpointApplication834-853 and EndpointApplicationCompatibility857-877 read: nonempty declared identity/version and exact expected/observed equality, with typed mismatch. No source-directory integrity or whole wire module claim.",
-        "sha256": "80e5d7acb42e08a7d453cb97ebc49a05f42fa19947345c3c78f169f9a4596564",
+        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6",
         "symbols": [
           "EndpointApplication",
           "EndpointApplicationCompatibility"
@@ -6123,7 +6123,7 @@
       {
         "path": "pyproject.toml",
         "role": "Parsed actual gui/fiji/viz dependency arrays: OpenHCS Fiji extras select polystore[bioformats]. This is package metadata, not installed optional-dependency health.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "external/PolyStore/pyproject.toml",
@@ -6316,7 +6316,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/server.py",
         "role": "Complete selected constructor/start/stop/message-response methods compared: transport is bound separately from viewer UI; PING readiness is not a visible Fiji window. Other generic server methods are outside this scope.",
-        "sha256": "ebeb0c876557c1e6ecc1f4b2ec16ac72a6e1aedee8b2d433ed26f810e2d3de11",
+        "sha256": "c38325b3cfce440652cff49ae876989e0e8177bfb69a7b962d881e354e2a311a",
         "symbols": [
           "ZMQServer.__init__",
           "ZMQServer.start",
@@ -6328,7 +6328,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_state.py",
         "role": "Complete selected manager/record/public wrapper compared: healthy cached reuse under acquisition lock, explicit launch-admission check and unchanged existing viewer on rejection.",
-        "sha256": "8f3b45783b5faadd6a6878744b2f7a420b28215967a112f72c783bda1e9c172c",
+        "sha256": "3ecea8c00be951318235210493d37f5e5e58cee1262a6b71731197076d32a2e1",
         "symbols": [
           "ViewerInstance",
           "ViewerStateManager.get_or_create_viewer",
@@ -6641,7 +6641,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -7046,7 +7046,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -7312,7 +7312,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared license-files inclusion and first-party package discovery with provenance packet41c92f73. Conservative whole-file metadata guard; no optional-dependency installation or public distribution claim.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       }
     ],
     "findings": [],
@@ -8533,7 +8533,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "openhcs/__init__.py",
@@ -9007,7 +9007,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "c887c2055477082285b69e1b7cf6a3d3191aa422b22776cec817b1a40823bd3e"
+        "sha256": "3946dc5fb73c78530b027bef17064e1814d1a0c762b6f2978a691adf47bd5517"
       },
       {
         "path": "openhcs/cli.py",
