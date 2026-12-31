@@ -13,7 +13,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range, first-party dependencies, optional installation surfaces, console commands and project links. Current project/dependency/extra/script blocks were compared, including runtime SDK floor 0.50.13; independent build floor is unchanged.",
-        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": ".gitmodules",
@@ -308,7 +308,7 @@
       {
         "path": "external/formbridge/pyproject.toml",
         "role": "Declares toolkit-neutral base dependencies and an optional Qt dependency surface.",
-        "sha256": "7b0680a2c8dd8cfe0ff7870a0a3ba728dd50edac8b194e343565d2ec51470803"
+        "sha256": "b4471280ae7e43e330867a9569eb784a26094a90fc9cd9811101c98a4dc03f41"
       },
       {
         "path": "packaging/installers/macos/install-openhcs.sh",

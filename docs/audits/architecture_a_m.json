@@ -984,7 +984,7 @@
       {
         "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
         "role": "Selected batch workflow owners: EndpointObservationSnapshot. Exact selected source scope, not whole-module/runtime acceptance.",
-        "sha256": "f2fa90dd2f644df0e3e6f106cefe09f5ff05182dcb05b57096162850b45401a4"
+        "sha256": "9af8257febe7991139ebcac76f9585519cb8b5a5dab54d085f7f6a787802b2b5"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
@@ -2346,7 +2346,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionStatus. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
+        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
@@ -2795,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -3110,7 +3110,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected ownership/source scopes: ExecutionStatus. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
+        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6"
       },
       {
         "path": "external/arraybridge/src/arraybridge/array_geometry.py",
@@ -3263,7 +3263,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected integration ownership/source scopes: ExecutionStatus, ExecuteRequest. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
+        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
@@ -3427,7 +3427,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Owns generic viewer control transport.",
-        "sha256": "a7ebd1fa654fcecf0a3cd0f6b75fdbf80a31ffa37d3ab4401ecef57286208908"
+        "sha256": "311c60b87caa46e10833413a60ac8332a9ad9b7b253b8bb0fd5807c6a376bc54"
       }
     ],
     "findings": [
@@ -4380,7 +4380,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "ca4ae0449a8a81426b9306d9d803741ccd6999c4f59bc491eeb254566d29a330"
+        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -4480,7 +4480,7 @@
       {
         "path": "openhcs/agent/profile.py",
         "role": "Selected MCP ownership/source scopes: OpenHCSAgentProfile, UiAgentConfigDeclaration. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "b31177fd412f7899b415d929bc6419ee69683f0ef710ec9f155ba93a5a0ad20c"
+        "sha256": "798235bdc404c270508955d3d16774e8ff21dfb7a113229bfca71b58480276fb"
       },
       {
         "path": "openhcs_desktop_contract/update_plan.py",
@@ -4842,7 +4842,7 @@
       },
       {
         "path": "benchmark/adapters/cellprofiler.py",
-        "role": "Only fixed-reference NumPy environment declarations at72–73, joined to fixture admission156–173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
+        "role": "Only fixed-reference NumPy environment declarations at72\u201373, joined to fixture admission156\u2013173; no whole adapter review. Exact bounded source scope, not whole-module or execution acceptance.",
         "sha256": "7a32a31f29dec11608e5714da9d7a161080f2322eb29ef73f0f56b73ef3c3ead"
       },
       {
@@ -5191,7 +5191,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionStatus. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "95184084efac031f6abdc1b1bfb33efadfd7d1afec4a4e940cbfaa28180f9d76"
+        "sha256": "7da73719b084b20ae69a6af6802065eb068d1e9742cdd87026b18773d67771d6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",

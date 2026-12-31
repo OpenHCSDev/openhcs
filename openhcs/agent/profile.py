@@ -46,13 +46,8 @@ class OpenHCSAgentProfile(AgentProfile):
 class UiAgentConfigDeclaration(AgentConfigDeclaration):
     """Expose OpenHCS's UIConfig for help and reference without making it a draft config."""
 
-    draftable = False
     config_name = UIConfig.__name__
     config_type = UIConfig
     aliases = ("ui", "ui_config")
     authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
-
-    @classmethod
-    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
-        return ()
 
