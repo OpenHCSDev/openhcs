@@ -53,7 +53,7 @@ def _tuple_elements(value: cst.BaseExpression) -> tuple[cst.Element, ...]:
     return (cst.StarredElement(value=value),)
 
 
-class BindingDeclarationTransformer(cst.CSTTransformer):
+class BindingTransformer(cst.CSTTransformer):
     def leave_ClassDef(
         self,
         original_node: cst.ClassDef,
@@ -104,7 +104,7 @@ class BindingDeclarationTransformer(cst.CSTTransformer):
 
 def migrate(path: Path) -> bool:
     source = path.read_text()
-    updated = cst.parse_module(source).visit(BindingDeclarationTransformer()).code
+    updated = cst.parse_module(source).visit(BindingTransformer()).code
     if updated == source:
         return False
     path.write_text(updated)

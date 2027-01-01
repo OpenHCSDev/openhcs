@@ -15,7 +15,7 @@ from arraypipe.measurements.measurement_row_materialization import DataclassMeas
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
-from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomain
 
 
 
@@ -128,7 +128,7 @@ def edit_objects_manually(
     edited_value = object_label_value_with_dense_labels(
         labels,
         edited_labels.astype(np.int32, copy=False),
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+        domain_declaration=PresentObjectLabelIdsDomain(),
     )
     return (
         image,

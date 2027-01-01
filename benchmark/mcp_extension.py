@@ -8,7 +8,7 @@ product package never imports this repository-only package.
 from __future__ import annotations
 
 from arraypipe.agent.capabilities import AgentDataclassRequestServiceInvocation
-from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
+from arraypipe.agent.capability_declarations import AgentCapability
 from arraypipe.agent.capability_transport import ToolName
 from arraypipe.agent.capability_exposition import (
     AgentCapabilityExposition,
@@ -33,7 +33,7 @@ from benchmark.control_service import BenchmarkControlService
 from arraypipe.agent.capability_exposition import CapabilityWorkflowStage
 
 
-class BenchmarkCapability(AgentCapabilityDeclaration):
+class BenchmarkCapability(AgentCapability):
     """Expert capability for benchmark control and inspection."""
 
     service = "benchmark_control"

@@ -14,7 +14,6 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity import (
 )
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularitySpectrumDescriptor,
-    GranularitySpectrumDescriptorDeclaration,
     ImageGranularityMeasurementRows,
     ObjectGranularityMeasurementRows,
 )
@@ -202,14 +201,14 @@ def test_measure_granularity_declares_one_indexed_spectrum_feature_authority():
         MeasureGranularityModule.MeasurementFeature,
     )
     assert feature.indexed_descriptor_declarations() == (
-        GranularitySpectrumDescriptorDeclaration,
+        GranularitySpectrumDescriptor,
     )
     assert (
-        GranularitySpectrumDescriptorDeclaration.from_measurement_row_field_name("gs16")
+        GranularitySpectrumDescriptor.from_measurement_row_field_name("gs16")
         == descriptor
     )
     assert (
-        GranularitySpectrumDescriptorDeclaration.from_feature_name("Granularity_16")
+        GranularitySpectrumDescriptor.from_feature_name("Granularity_16")
         == descriptor
     )
     assert (

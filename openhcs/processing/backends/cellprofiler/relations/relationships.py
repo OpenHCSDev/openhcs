@@ -16,7 +16,7 @@ from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.equivalence.relationships import (
@@ -77,7 +77,7 @@ class RelateObjectsDistanceParentInputRelation(ArtifactSpecRelation):
 
 
 @dataclass(frozen=True, slots=True)
-class RelateObjectsChildMeanMeasurementFeature:
+class RelateObjectsChildMeanMeasurementFeature(RuntimeMeasurementFeatureDeclaration):
     """Nominal identity encoded by a ``Mean_<child>_<feature>`` name."""
 
     qualified_child_feature_parts: tuple[str, ...]
@@ -90,6 +90,37 @@ class RelateObjectsChildMeanMeasurementFeature:
             raise ValueError(
                 "RelateObjects child-mean identity requires child and feature parts."
             )
+    declaration_key = "relate_objects_child_mean"
+    semantic_marker_types = (RelateObjectsChildMeanFeatureMarker,)
+    @classmethod
+    def from_feature_name(
+        cls,
+        feature_name: str,
+    ) -> RelateObjectsChildMeanMeasurementFeature | None:
+        template = RelateObjectsModule.AggregateMeasurementFeature.MEAN_CHILD
+        aggregate_prefix, separator, _remainder = template.value.partition("_")
+        parts = tuple(feature_name.split("_"))
+        if not separator:
+            return None
+        if (
+            len(parts) < 3
+            or parts[0] != aggregate_prefix
+            or any(not part for part in parts[1:])
+        ):
+            return None
+        return RelateObjectsChildMeanMeasurementFeature(parts[1:])
+    @classmethod
+    def feature_name(cls, identity: object) -> str:
+        if not isinstance(identity, RelateObjectsChildMeanMeasurementFeature):
+            raise TypeError(
+                f"{cls.__name__}.feature_name requires "
+                "RelateObjectsChildMeanMeasurementFeature."
+            )
+        parts = identity.qualified_child_feature_parts
+        return RelateObjectsModule.AggregateMeasurementFeature.MEAN_CHILD.feature_name(
+            child_object_name=parts[0],
+            child_feature_name="_".join(parts[1:]),
+        )
 
 
 class RelateObjectsChildMeanFeatureMarker(RuntimeMeasurementFeatureSemanticMarker):
@@ -501,7 +532,7 @@ class RelateObjectsModule(
         cls,
         module: ModuleBlock,
         *,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         child_input: ArtifactSpec,
     ) -> tuple[ArtifactSpec, ...]:
         """Return prior measurement outputs declared against the child objects."""
@@ -647,44 +678,6 @@ class RelateObjectsModule(
                 ),
             )
         return tuple(outputs)
-
-
-class RelateObjectsChildMeanFeatureDeclaration(RuntimeMeasurementFeatureDeclaration):
-    """Parse and render RelateObjects child means at their measurement owner."""
-
-    declaration_key = "relate_objects_child_mean"
-    semantic_marker_types = (RelateObjectsChildMeanFeatureMarker,)
-
-    @classmethod
-    def from_feature_name(
-        cls,
-        feature_name: str,
-    ) -> RelateObjectsChildMeanMeasurementFeature | None:
-        template = RelateObjectsModule.AggregateMeasurementFeature.MEAN_CHILD
-        aggregate_prefix, separator, _remainder = template.value.partition("_")
-        parts = tuple(feature_name.split("_"))
-        if not separator:
-            return None
-        if (
-            len(parts) < 3
-            or parts[0] != aggregate_prefix
-            or any(not part for part in parts[1:])
-        ):
-            return None
-        return RelateObjectsChildMeanMeasurementFeature(parts[1:])
-
-    @classmethod
-    def feature_name(cls, identity: object) -> str:
-        if not isinstance(identity, RelateObjectsChildMeanMeasurementFeature):
-            raise TypeError(
-                f"{cls.__name__}.feature_name requires "
-                "RelateObjectsChildMeanMeasurementFeature."
-            )
-        parts = identity.qualified_child_feature_parts
-        return RelateObjectsModule.AggregateMeasurementFeature.MEAN_CHILD.feature_name(
-            child_object_name=parts[0],
-            child_feature_name="_".join(parts[1:]),
-        )
 
 
 import numpy as np

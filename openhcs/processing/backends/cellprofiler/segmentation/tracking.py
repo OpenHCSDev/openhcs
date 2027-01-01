@@ -17,7 +17,7 @@ from arraypipe.array_artifacts.payload_kinds import (
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import TimeAxis
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
 from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -913,7 +913,7 @@ class TrackObjectsModule(
         artifact_type: type[ArtifactType],
         output_position: int,
         block_position: int,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> str:
         """Preserve the callable-owned default identity for the retained image."""
 

@@ -15,7 +15,7 @@ from benchmark.agent_validation.contracts import (
     DiagnosticCheck,
     ViewKind,
 )
-from benchmark.agent_validation.declarations import ValidationTaskDeclaration
+from benchmark.agent_validation.declarations import ValidationTask
 from benchmark.agent_validation.contracts import RootedContinuityObservation
 
 
@@ -129,7 +129,7 @@ class AttemptJournalScorer:
     @classmethod
     def score(
         cls,
-        task: type[ValidationTaskDeclaration],
+        task: type[ValidationTask],
         attempts: tuple[AttemptRecord, ...],
     ) -> AttemptJournalScore:
         if not attempts:
@@ -213,7 +213,7 @@ class AttemptJournalScorer:
 
     @staticmethod
     def _visual_evidence_passed(
-        task: type[ValidationTaskDeclaration], attempt: AttemptRecord
+        task: type[ValidationTask], attempt: AttemptRecord
     ) -> bool:
         if not attempt.views:
             return False

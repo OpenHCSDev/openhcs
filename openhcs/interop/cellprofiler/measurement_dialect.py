@@ -32,13 +32,12 @@ from arraypipe.equivalence.measurement_feature_semantics import (
     RuntimeMeasurementFeatureSemanticContext,
     RuntimeMeasurementIndexedDescriptorEquivalence,
 )
-from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptor
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 from openhcs.interop.cellprofiler.measurement_lookup import (
-    ChildCountFeatureDeclaration,
-    DirectParentReferenceFeatureDeclaration,
+    ChildCountFeature,
     DirectParentReferenceMeasurementFeature,
     child_count_feature_child_name,
 )
@@ -55,8 +54,8 @@ class CellProfilerDescriptorSemanticProfile(RuntimeMeasurementDescriptorSemantic
     @staticmethod
     def _single_descriptor_declaration(
         key: RuntimeMeasurementFeatureKey,
-    ) -> tuple[type[RuntimeMeasurementIndexedDescriptorDeclaration], object]:
-        matches = RuntimeMeasurementIndexedDescriptorDeclaration.matching_declarations(
+    ) -> tuple[type[RuntimeMeasurementIndexedDescriptor], object]:
+        matches = RuntimeMeasurementIndexedDescriptor.matching_declarations(
             key.feature_name
         )
         if len(matches) != 1:
@@ -85,7 +84,7 @@ class CellProfilerDescriptorSemanticProfile(RuntimeMeasurementDescriptorSemantic
 
     def matches(self, context: RuntimeMeasurementFeatureSemanticContext) -> bool:
         return bool(
-            RuntimeMeasurementIndexedDescriptorDeclaration.matching_declarations(
+            RuntimeMeasurementIndexedDescriptor.matching_declarations(
                 context.key.feature_name
             )
         )
@@ -309,16 +308,16 @@ class CellProfilerMeasurementDialect(MeasurementDialect):
         )
 
     def parent_reference_feature_name(self, parent_object_name: str) -> str:
-        return DirectParentReferenceFeatureDeclaration.feature_name(
+        return DirectParentReferenceMeasurementFeature.feature_name(
             DirectParentReferenceMeasurementFeature(parent_object_name)
         )
 
     def parent_reference_object_name(self, feature_name: str) -> str | None:
-        identity = DirectParentReferenceFeatureDeclaration.from_feature_name(feature_name)
+        identity = DirectParentReferenceMeasurementFeature.from_feature_name(feature_name)
         return None if identity is None else identity.parent_object_name
 
     def child_count_feature_name(self, child_object_name: str) -> str:
-        return ChildCountFeatureDeclaration.feature_name(child_object_name)
+        return ChildCountFeature.feature_name(child_object_name)
 
     def handle_matching_feature(self, context, RelateObjectsModule):
         return RelateObjectsModule.DistanceMeasurementFeature.matching_feature(context.feature_name, parent_object_name=context.source_name)

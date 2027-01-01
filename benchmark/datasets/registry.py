@@ -317,10 +317,10 @@ BBBC013_INDEPENDENT_VALIDATION = IndependentValidationSpec(
 )
 
 
-class BenchmarkDatasetDeclaration(ABC, metaclass=AutoRegisterMeta):
+class BenchmarkDataset(ABC, metaclass=AutoRegisterMeta):
     """Registered declaration for one benchmark dataset."""
 
-    __registry__: ClassVar[dict[str, type["BenchmarkDatasetDeclaration"]]] = {}
+    __registry__: ClassVar[dict[str, type['BenchmarkDataset']]] = {}
     __registry_key__ = "id"
     __skip_if_no_key__ = True
 
@@ -430,7 +430,7 @@ def _git_sparse_with_archives(
 class Bbbc021Week122123Dataset(
     ImageCountValidatedDatasetMixin,
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC021_Week1_22123."""
 
@@ -450,7 +450,7 @@ class Bbbc021Week122123Dataset(
 class Bbbc02220585W1Dataset(
     ImageCountValidatedDatasetMixin,
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC022_20585_w1."""
 
@@ -461,7 +461,7 @@ class Bbbc02220585W1Dataset(
     expected_count = 3456
 
 
-class Bbbc010WormsDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration):
+class Bbbc010WormsDataset(SourceBindingsDatasetMixin, BenchmarkDataset):
     """Dataset declaration for BBBC010_worms."""
 
     id = "BBBC010_worms"
@@ -476,7 +476,7 @@ class Bbbc010WormsDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclaratio
 
 class Bbbc011WormsMetabolismDataset(
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC011_worms_metabolism."""
 
@@ -488,7 +488,7 @@ class Bbbc011WormsMetabolismDataset(
 
 class Bbbc012WormsInfectionMarkerDataset(
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC012_worms_infection_marker."""
 
@@ -500,7 +500,7 @@ class Bbbc012WormsInfectionMarkerDataset(
 
 class Bbbc013U2osTranslocationDataset(
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC013_u2os_translocation_bmp."""
 
@@ -524,7 +524,7 @@ class Bbbc013U2osTranslocationDataset(
 class Bbbc007CellBoundaryDataset(
     ImageCountValidatedDatasetMixin,
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC007 manual nucleus/cell outlines."""
 
@@ -543,7 +543,7 @@ class Bbbc007CellBoundaryDataset(
 class Bbbc038FullDataset(
     ImageCountValidatedDatasetMixin,
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC038_full."""
 
@@ -561,7 +561,7 @@ class Bbbc038FullDataset(
 class Bbbc039NucleiSegmentationDataset(
     ImageCountValidatedDatasetMixin,
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for BBBC039_nuclei_segmentation."""
 
@@ -578,7 +578,7 @@ class Bbbc039NucleiSegmentationDataset(
 
 
 class Singh2014IlluminationCorrectionDataset(
-    SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration
+    SourceBindingsDatasetMixin, BenchmarkDataset
 ):
     """Dataset declaration for Singh_2014_illumination_correction."""
 
@@ -590,7 +590,7 @@ class Singh2014IlluminationCorrectionDataset(
     size_bytes = 30619586
 
 
-class Sanz2019HistologyDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration):
+class Sanz2019HistologyDataset(SourceBindingsDatasetMixin, BenchmarkDataset):
     """Dataset declaration for Sanz_2019_histology."""
 
     id = "Sanz_2019_histology"
@@ -601,7 +601,7 @@ class Sanz2019HistologyDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDecla
     size_bytes = 4541253
 
 
-class Tian2019NeuronsDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration):
+class Tian2019NeuronsDataset(SourceBindingsDatasetMixin, BenchmarkDataset):
     """Dataset declaration for Tian_2019_neurons."""
 
     id = "Tian_2019_neurons"
@@ -613,7 +613,7 @@ class Tian2019NeuronsDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclara
 
 
 class Sokolov2023NeuronsDataset(
-    SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration
+    SourceBindingsDatasetMixin, BenchmarkDataset
 ):
     """Dataset declaration for Sokolov_2023_neurons."""
 
@@ -626,7 +626,7 @@ class Sokolov2023NeuronsDataset(
 
 
 class CellOrientationWoundHealingDataset(
-    SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration
+    SourceBindingsDatasetMixin, BenchmarkDataset
 ):
     """Dataset declaration for CellOrientation_wound_healing."""
 
@@ -641,7 +641,7 @@ class CellOrientationWoundHealingDataset(
     )
 
 
-class ChromTrans3dFishDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclaration):
+class ChromTrans3dFishDataset(SourceBindingsDatasetMixin, BenchmarkDataset):
     """Dataset declaration for ChromTrans_3d_fish."""
 
     id = "ChromTrans_3d_fish"
@@ -657,7 +657,7 @@ class ChromTrans3dFishDataset(SourceBindingsDatasetMixin, BenchmarkDatasetDeclar
 
 class CellProfilerTutorialsDataset(
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for CellProfiler_tutorials."""
 
@@ -730,7 +730,7 @@ class CellProfilerTutorialsDataset(
 
 class CellProfiler4BenchmarkSupplementDataset(
     SourceBindingsDatasetMixin,
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
 ):
     """Dataset declaration for CellProfiler4_benchmark_supplement."""
 
@@ -757,9 +757,9 @@ from benchmark.datasets import (
 )  # noqa: E402,F401
 
 
-def dataset_declarations() -> tuple[type[BenchmarkDatasetDeclaration], ...]:
+def dataset_declarations() -> tuple[type[BenchmarkDataset], ...]:
     """Return registered benchmark dataset declarations."""
-    return tuple(BenchmarkDatasetDeclaration.__registry__.values())
+    return tuple(BenchmarkDataset.__registry__.values())
 
 
 def dataset_specs() -> tuple[DatasetSpec, ...]:

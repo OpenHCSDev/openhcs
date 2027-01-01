@@ -43,7 +43,7 @@ class OpenHCSAgentProfile(AgentProfile):
     )
 
 
-class UiAgentConfigDeclaration(AgentConfigDeclaration):
+class UiAgentConfig(AgentConfigDeclaration):
     """Expose OpenHCS's UIConfig for help and reference without making it a draft config."""
 
     config_name = UIConfig.__name__

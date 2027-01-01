@@ -9,7 +9,7 @@ from arraypipe.array_artifacts.payload_kinds import (
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -158,7 +158,7 @@ class IdentifyObjectsInGridModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Anchor unguided grid labels in the current main-flow image domain."""
 

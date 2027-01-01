@@ -20,7 +20,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.object_label_execution_modes import MatchImageStackLabels
 from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
@@ -395,7 +395,7 @@ class OverlayOutlinesModule(
         blocks,
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Reconstruct every ordered outline row on the nominal declaration."""
 
@@ -591,7 +591,7 @@ class OverlayOutlinesModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Preserve base-image then mixed outline-row input order."""
 

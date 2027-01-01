@@ -22,7 +22,7 @@ from arraypipe.measurements.measurement_row_materialization import ObjectMeasure
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
-    RuntimeMeasurementIndexedDescriptorDeclaration,
+    RuntimeMeasurementIndexedDescriptor,
 )
 from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
@@ -157,8 +157,8 @@ class ZernikeDescriptorSparseNumericTolerance(SparseNumericCounterToleranceProfi
         )
 
 
-class ObjectZernikeDescriptorDeclaration(
-    RuntimeMeasurementIndexedDescriptorDeclaration,
+class ObjectZernikeDescriptor(
+    RuntimeMeasurementIndexedDescriptor,
     RuntimeMeasurementIndexedDescriptorEquivalence,
 ):
     """Registered parser/render/equivalence declaration for one Zernike family."""
@@ -262,7 +262,7 @@ class ObjectZernikeDescriptorDeclaration(
         """Return whether the descriptor's supporting facts are stable."""
 
 
-class ShapeObjectZernikeDescriptorDeclaration(ObjectZernikeDescriptorDeclaration):
+class ShapeObjectZernikeDescriptor(ObjectZernikeDescriptor):
     """Shape Zernike descriptor declaration owned by CellProfiler Zernike support."""
 
     declaration_key = "cellprofiler_shape_zernike"
@@ -316,7 +316,7 @@ class ShapeZernikeFeatureAuthority(ShapeDescriptorFeature):
     @classmethod
     def shape_zernike_feature_name(cls, *, degree: int, repetition: int) -> str:
         """Return one CP shape-Zernike feature name through this authority."""
-        return ShapeObjectZernikeDescriptorDeclaration.feature_name(
+        return ShapeObjectZernikeDescriptor.feature_name(
             IndexedObjectZernikeDescriptor(
                 ObjectZernikeDescriptorFeature.SHAPE,
                 int(degree),
@@ -341,12 +341,12 @@ class ShapeZernikeMeasurementFeature(RuntimeMeasurementFeature):
         "Zernike",
         (),
         (ShapeZernikeFeatureAuthority,),
-        (ShapeObjectZernikeDescriptorDeclaration,),
+        (ShapeObjectZernikeDescriptor,),
     )
 
 
-class IntensityMagnitudeObjectZernikeDescriptorDeclaration(
-    ObjectZernikeDescriptorDeclaration
+class IntensityMagnitudeObjectZernikeDescriptor(
+    ObjectZernikeDescriptor
 ):
     """Intensity Zernike magnitude descriptor declaration."""
 
@@ -408,8 +408,8 @@ class IntensityMagnitudeObjectZernikeDescriptorDeclaration(
         ).object_count_values_stable()
 
 
-class IntensityPhaseObjectZernikeDescriptorDeclaration(
-    IntensityMagnitudeObjectZernikeDescriptorDeclaration
+class IntensityPhaseObjectZernikeDescriptor(
+    IntensityMagnitudeObjectZernikeDescriptor
 ):
     """Intensity Zernike phase descriptor declaration."""
 
@@ -431,13 +431,13 @@ class IntensityZernikeMeasurementFeature(RuntimeMeasurementFeature):
         "ZernikeMagnitude",
         (),
         (IntensityZernikeFeatureAuthority,),
-        (IntensityMagnitudeObjectZernikeDescriptorDeclaration,),
+        (IntensityMagnitudeObjectZernikeDescriptor,),
     )
     ZERNIKE_PHASE = (
         "ZernikePhase",
         (),
         (IntensityZernikeFeatureAuthority,),
-        (IntensityPhaseObjectZernikeDescriptorDeclaration,),
+        (IntensityPhaseObjectZernikeDescriptor,),
     )
 
 

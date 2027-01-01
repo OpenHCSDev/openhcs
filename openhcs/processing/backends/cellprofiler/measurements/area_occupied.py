@@ -15,7 +15,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
 from arraypipe.array_callable.processing_contracts import (
     FlexibleContract,
@@ -621,7 +621,7 @@ class MeasureImageAreaOccupiedBinaryModule(
         blocks,
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Reconstruct ordered AreaOccupied rows from public behavior and flow."""
 
@@ -821,7 +821,7 @@ class MeasureImageAreaOccupiedBinaryModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Preserve mixed image/object row order for runtime row alignment."""
 

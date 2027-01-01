@@ -10,7 +10,7 @@ from arraypipe.authoring.ui_identities import (
     DatasetLiveMeasurementsStateSurfaceIdentity,
 )
 from arraypipe.qt.widgets.dataset_manager import ArrayPipeDatasetManagerWidget
-from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
+from formbridge.bridge.contracts import UiOwnedStateSurface
 
 
 import logging
@@ -23,9 +23,9 @@ from openhcs.processing.backends.analysis.consolidate_analysis_results import (
 )
 from enum import Enum
 from typing import Self
-from formbridge.services.tab_identity import TabLabelDeclarationMixin
+from formbridge.services.tab_identity import TabLabelMixin
 
-class PlateViewerTab(TabLabelDeclarationMixin, str, Enum):
+class PlateViewerTab(TabLabelMixin, str, Enum):
     """Plate-viewer tabs with declaration-owned public labels."""
 
     def __new__(cls, value: str, label: str) -> Self:
@@ -149,7 +149,7 @@ class PlateManagerWidget(ArrayPipeDatasetManagerWidget):
     """OpenHCS Plate Manager specializing DatasetManagerWidget with PlateViewerWindow."""
 
     UI_STATE_SURFACE_DECLARATIONS = (
-        UiOwnedStateSurfaceDeclaration(
+        UiOwnedStateSurface(
             identity=DatasetListStateSurfaceIdentity,
             title="Plate manager state",
             payload_schema="openhcs.ui.plate_manager_state.v1",
@@ -157,7 +157,7 @@ class PlateManagerWidget(ArrayPipeDatasetManagerWidget):
                 operation.operation_id for operation in DatasetListView.operations
             ),
         ),
-        UiOwnedStateSurfaceDeclaration(
+        UiOwnedStateSurface(
             identity=DatasetLiveMeasurementsStateSurfaceIdentity,
             title="Live measurement results",
             payload_schema="openhcs.ui.live_measurements_state.v1",

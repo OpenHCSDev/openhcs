@@ -26,7 +26,7 @@ from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularityBatchInvocation,
     GranularityBatchSettings,
-    GranularitySpectrumDescriptorDeclaration,
+    GranularitySpectrumDescriptor,
     ImageGranularityMeasurementRows,
     ObjectGranularityMeasurementRows,
     object_granularity_values,
@@ -72,10 +72,10 @@ class MeasureGranularityModule(
         """Indexed granularity spectrum family emitted by MeasureGranularity."""
 
         SPECTRUM = (
-            GranularitySpectrumDescriptorDeclaration.feature_category,
+            GranularitySpectrumDescriptor.feature_category,
             (),
             (),
-            (GranularitySpectrumDescriptorDeclaration,),
+            (GranularitySpectrumDescriptor,),
             "gs",
         )
 
@@ -126,7 +126,7 @@ class MeasureGranularityModule(
     ) -> str:
         """Project one raw spectrum field to its exact native producer identity."""
         descriptor = (
-            GranularitySpectrumDescriptorDeclaration.from_measurement_row_field_name(
+            GranularitySpectrumDescriptor.from_measurement_row_field_name(
                 field_name
             )
         )

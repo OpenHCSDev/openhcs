@@ -28,7 +28,7 @@ from arraypipe.measurements.measurement_row_materialization import DataclassMeas
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomain
 from arraypipe.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
 from arraypipe.callable.function_contracts import artifact_inputs, artifact_outputs
@@ -402,7 +402,7 @@ def _identify_nuclear_seeded_cell_bodies_cellprofiler(
     nuclear_seed_payload = object_label_value_with_dense_labels(
         seed_payload_template,
         nuclei_labels,
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+        domain_declaration=PresentObjectLabelIdsDomain(),
     )
     propagated_payload, propagated_labels = _propagate_secondary_cell_bodies(
         image,

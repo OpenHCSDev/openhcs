@@ -31,7 +31,7 @@ class ComparisonSuiteRunStatus(Enum):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ComparisonSuiteRunDeclaration:
+class ComparisonSuiteRun:
     """Stable execution declaration shared by runtime context and receipt."""
 
     suite_id: str
@@ -67,7 +67,7 @@ class ComparisonSuiteRunDeclaration:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
+class ComparisonSuiteRunReceipt(ComparisonSuiteRun):
     """Typed, round-trippable provenance and lifecycle record for one run."""
 
     schema_version: str
@@ -80,7 +80,7 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
     processor: str
 
     def __post_init__(self) -> None:
-        ComparisonSuiteRunDeclaration.__post_init__(self)
+        ComparisonSuiteRun.__post_init__(self)
         if self.schema_version != COMPARISON_SUITE_RUN_RECEIPT_SCHEMA_VERSION:
             raise ValueError(
                 f"Unsupported comparison-suite receipt schema: {self.schema_version!r}."
@@ -104,7 +104,7 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
     @classmethod
     def from_declaration(
         cls,
-        declaration: ComparisonSuiteRunDeclaration,
+        declaration: ComparisonSuiteRun,
         *,
         status: ComparisonSuiteRunStatus,
         completed_observation_count: int,
@@ -114,7 +114,7 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
 
         declaration_values = {
             declared_field.name: getattr(declaration, declared_field.name)
-            for declared_field in fields(ComparisonSuiteRunDeclaration)
+            for declared_field in fields(ComparisonSuiteRun)
         }
         return cls(
             **declaration_values,

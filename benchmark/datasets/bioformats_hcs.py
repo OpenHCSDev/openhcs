@@ -11,7 +11,7 @@ from benchmark.contracts.dataset import (
     DatasetSourceSpec,
 )
 from benchmark.datasets.registry import (
-    BenchmarkDatasetDeclaration,
+    BenchmarkDataset,
     ImageCountValidatedDatasetMixin,
 )
 
@@ -34,7 +34,7 @@ def _url_files(source_page: str, files: tuple[str, ...]) -> DatasetSourceSpec:
 
 
 class OmeTiffHcsCompanionDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """OME-TIFF HCS companion fileset."""
 
@@ -56,7 +56,7 @@ class OmeTiffHcsCompanionDataset(
 
 
 class CellomicsBbbc001A03Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Cellomics BBBC001 A03."""
 
@@ -77,7 +77,7 @@ class CellomicsBbbc001A03Dataset(
 
 
 class CellomicsBbbc017Nirhta001A01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Cellomics BBBC017 NIRHTa-001 A01."""
 
@@ -110,7 +110,7 @@ class CellomicsBbbc017Nirhta001A01Dataset(
 
 
 class CellomicsBbbc017Nirhta002A01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Cellomics BBBC017 NIRHTa-002 A01."""
 
@@ -143,7 +143,7 @@ class CellomicsBbbc017Nirhta002A01Dataset(
 
 
 class CellomicsBbbc017Nirhta003A01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Cellomics BBBC017 NIRHTa-003 A01."""
 
@@ -176,7 +176,7 @@ class CellomicsBbbc017Nirhta003A01Dataset(
 
 
 class CellomicsBbbc017Nirhtaplus001A01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Cellomics BBBC017 NIRHTa+001 A01."""
 
@@ -209,7 +209,7 @@ class CellomicsBbbc017Nirhtaplus001A01Dataset(
 
 
 class CellomicsBbbc017Nirhtaplus002A01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Cellomics BBBC017 NIRHTa+002 A01."""
 
@@ -242,7 +242,7 @@ class CellomicsBbbc017Nirhtaplus002A01Dataset(
 
 
 class Incell200059223A01Site1Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """InCell 2000 INMAC384 59223 A01 site 1."""
 
@@ -260,7 +260,7 @@ class Incell200059223A01Site1Dataset(
 
 
 class Incell200059224A01Site1Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """InCell 2000 INMAC384 59224 A01 site 1."""
 
@@ -278,7 +278,7 @@ class Incell200059224A01Site1Dataset(
 
 
 class Incell2000Zenodo14777242C05Site1ZstackDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """InCell 2000 zenodo-14777242 C05 site 1 Z-stack."""
 
@@ -312,7 +312,7 @@ class Incell2000Zenodo14777242C05Site1ZstackDataset(
 
 
 class Incell3000Bbbc013First3Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """InCell 3000 BBBC013 first three BMP images."""
 
@@ -330,7 +330,7 @@ class Incell3000Bbbc013First3Dataset(
 
 
 class Cv7000Cpg0016A01SubsetDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Yokogawa CV7000 cpg0016 A01 subset."""
 
@@ -348,7 +348,7 @@ class Cv7000Cpg0016A01SubsetDataset(
 
 
 class OlympusScanrIdr0009W00002SubsetDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Olympus ScanR idr0009 W00002 subset."""
 
@@ -366,7 +366,7 @@ class OlympusScanrIdr0009W00002SubsetDataset(
 
 
 class ColumbusZenodo6327496TifDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """PerkinElmer Columbus zenodo-6327496 TIFF."""
 
@@ -386,7 +386,7 @@ class ColumbusZenodo6327496TifDataset(
 
 
 class ColumbusZenodo6327496FlexDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """PerkinElmer Columbus zenodo-6327496 FLEX."""
 
@@ -406,7 +406,7 @@ class ColumbusZenodo6327496FlexDataset(
 
 
 class OperettaZenodo7841360SingleDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """PerkinElmer Operetta zenodo-7841360 single plane."""
 
@@ -420,7 +420,7 @@ class OperettaZenodo7841360SingleDataset(
 
 
 class OperettaOmerR01c02F01P01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """PerkinElmer Operetta omer 006P_M3 r01c02 field 1."""
 
@@ -438,7 +438,7 @@ class OperettaOmerR01c02F01P01Dataset(
 
 
 class MetaxpressIdr0081A01Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """MetaXpress idr0081 BSF018292-1A A01."""
 
@@ -455,7 +455,7 @@ class MetaxpressIdr0081A01Dataset(
 
 
 class MetaxpressIdr0008A01Site1Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """MetaXpress idr0008 Plate10 A01 site 1."""
 
@@ -473,7 +473,7 @@ class MetaxpressIdr0008A01Site1Dataset(
 
 
 class MetaxpressIdr0006A01Site10Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """MetaXpress idr0006 plate 11001 A01 site 10."""
 
@@ -490,7 +490,7 @@ class MetaxpressIdr0006A01Site10Dataset(
 
 
 class Incell2000Zenodo14769820OkA01Site1Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """InCell 2000 zenodo-14769820 Dataset_ok A01 site 1."""
 
@@ -509,7 +509,7 @@ class Incell2000Zenodo14769820OkA01Site1Dataset(
 
 
 class Incell2000Zenodo14769820FailB02Site1Dataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """InCell 2000 zenodo-14769820 Dataset_Fail B02 site 1."""
 
@@ -529,7 +529,7 @@ class Incell2000Zenodo14769820FailB02Site1Dataset(
 
 
 class Cv7000Idr0088B02TwoFieldsDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Yokogawa CV7000 idr0088 B02 two fields."""
 
@@ -550,7 +550,7 @@ class Cv7000Idr0088B02TwoFieldsDataset(
 
 
 class Cv7000Idr0093B02Site1ThreeChannelsDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Yokogawa CV7000 idr0093 B02 site 1 three channels."""
 
@@ -568,7 +568,7 @@ class Cv7000Idr0093B02Site1ThreeChannelsDataset(
 
 
 class Cv7000Idr0093B03Site1ThreeChannelsDataset(
-    BioFormatsHcsValidationDatasetMixin, BenchmarkDatasetDeclaration
+    BioFormatsHcsValidationDatasetMixin, BenchmarkDataset
 ):
     """Yokogawa CV7000 idr0093 B03 site 1 three channels."""
 

@@ -19,7 +19,7 @@ from arraypipe.artifacts.plans import (
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.dataset_sources.source_location_schemes import resolve_source_file
 from arraypipe.util.process_environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 
@@ -458,7 +458,7 @@ class SettingToKeywordBinding(RepeatedRuntimeParameterBindingFields):
         """Return the runtime keyword owned by this setting declaration."""
         return self.require_parameter_name()
 
-    def for_binding_artifact_inputs_for_binding(self, names, step_context: ArtifactDeclarationStepContext, owner, module: ModuleBlock, invocation_key: FunctionInvocationKey) -> tuple[ArtifactSpec, ...]:
+    def for_binding_artifact_inputs_for_binding(self, names, step_context: ArtifactStepContext, owner, module: ModuleBlock, invocation_key: FunctionInvocationKey) -> tuple[ArtifactSpec, ...]:
         """Handle binding presence for CellProfilerModule.artifact_inputs_for_binding."""
         if self.sidecar_role is not None:
             resolved_sidecars = []
@@ -471,7 +471,7 @@ class SettingToKeywordBinding(RepeatedRuntimeParameterBindingFields):
             return tuple(resolved_sidecars)
         return tuple((owner.require_available_artifact_input(module, binding=self, name=name, invocation_key=invocation_key, step_context=step_context) for name in names))
 
-    def for_binding_available_artifact_input_specs(self, producer_specs, main_flow_specs, step_context: ArtifactDeclarationStepContext, artifact_type) -> tuple[ArtifactSpec, ...]:
+    def for_binding_available_artifact_input_specs(self, producer_specs, main_flow_specs, step_context: ArtifactStepContext, artifact_type) -> tuple[ArtifactSpec, ...]:
         """Handle binding presence for CellProfilerModule._available_artifact_input_specs."""
         if self.sidecar_role is None:
             candidates = producer_specs if self.runtime_parameter_name is not None else main_flow_specs

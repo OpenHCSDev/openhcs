@@ -21,7 +21,6 @@ from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.measurement_lookup import (
-    DirectParentReferenceFeatureDeclaration,
     DirectParentReferenceMeasurementFeature,
 )
 from openhcs.interop.cellprofiler.measurement_lookup import (
@@ -444,7 +443,7 @@ class RelationshipMeasurementRows:
                     f"Relationship child ID {child_id} declares multiple parents."
                 )
             parent_by_child[child_number] = parent_number
-        feature_name = DirectParentReferenceFeatureDeclaration.feature_name(
+        feature_name = DirectParentReferenceMeasurementFeature.feature_name(
             DirectParentReferenceMeasurementFeature(parent_spec.name)
         )
         rows = tuple(

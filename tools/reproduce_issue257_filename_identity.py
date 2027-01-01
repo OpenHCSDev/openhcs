@@ -17,14 +17,14 @@ from typing import Callable
 
 
 @dataclass(frozen=True)
-class DeclarationProbe:
+class Probe:
     extension_from_path: Callable[[str], str | None]
     qualify: Callable[[str, str | None], str]
     filename_pattern: re.Pattern[str]
     source_sha256: dict[str, str]
 
     @classmethod
-    def load(cls, root: Path) -> DeclarationProbe:
+    def load(cls, root: Path) -> Probe:
         identity_path = root / "openhcs/core/steps/function_output_identity.py"
         projection_path = root / "openhcs/core/source_projection.py"
         identity_source = identity_path.read_bytes()
@@ -139,7 +139,7 @@ class FilenameObservation:
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
-    probe = DeclarationProbe.load(root)
+    probe = Probe.load(root)
     fixtures = (
         FilenameFixture("plain", "A01_s001_w1_z001_t001.tif", True),
         FilenameFixture("plain_compound_extension", "A01_s001_w1_z001_t001.ome.tif", True),

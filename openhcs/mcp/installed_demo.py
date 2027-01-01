@@ -45,7 +45,7 @@ from openhcs.domains.microscopy.axes import Microscopy
 import time
 from typing import TypeVar
 from arraypipe.agent.capability_declarations import (
-    AgentCapabilityDeclaration,
+    AgentCapability,
     agent_capabilities,
 )
 from arraypipe.execution.execution_state import ExecutionCompleted
@@ -84,7 +84,7 @@ PayloadT = TypeVar("PayloadT")
 def _command_payload(
     execution: McpDevCommandExecution,
     *,
-    capability: type[AgentCapabilityDeclaration],
+    capability: type[AgentCapability],
     payload_type: type[PayloadT],
 ) -> PayloadT:
     """Decode one command's declared result for ``capability``."""
@@ -112,7 +112,7 @@ def _run_mcp(
     client: McpDevClient,
     argv: Sequence[str],
     *,
-    capability: type[AgentCapabilityDeclaration],
+    capability: type[AgentCapability],
     payload_type: type[PayloadT],
     timeout_seconds: float | None,
 ) -> PayloadT:

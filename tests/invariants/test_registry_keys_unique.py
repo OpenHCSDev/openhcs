@@ -109,7 +109,7 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
     from arraypipe.axes.axis_declarations import (
         Axis,
         AxisFamily,
-        GroupingDeclaration,
+        Grouping,
         LabelValued,
         PartitionAxis,
         Ungrouped,
@@ -126,7 +126,7 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
     assert Microscopy.named("site") is Microscopy.Site
     assert to_jsonable(Survey.Site) == to_jsonable(Microscopy.Site) == "site"
     assert to_jsonable(Ungrouped) == "none"
-    assert not hasattr(GroupingDeclaration, "__registry__")
+    assert not hasattr(Grouping, "__registry__")
 
 
 def test_same_named_feature_templates_of_two_modules_are_both_registered() -> None:

@@ -7,7 +7,7 @@ from enum import Enum
 from arraybridge.types import MemoryType
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomain
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
@@ -406,7 +406,7 @@ def _execute_split_or_merge_objects(
         object_label_value_with_dense_labels(
             labels,
             output_labels.astype(np.int32, copy=False),
-            domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+            domain_declaration=PresentObjectLabelIdsDomain(),
         ),
     )
 

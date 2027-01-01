@@ -364,7 +364,7 @@ class CellPartitionScore:
     metrics: CellPartitionMetrics
 
 
-class DatasetDeclaration(ABC, metaclass=AutoRegisterMeta):
+class Dataset(ABC, metaclass=AutoRegisterMeta):
     """Accession-owned scientific task, acquisition and evaluation policy."""
 
     __registry_key__ = "dataset_id"
@@ -452,7 +452,7 @@ def decode_source(channel: SelectedChannel) -> tuple[bytes, np.ndarray]:
 
 def normalized_input(
     root: Path,
-    declaration: DatasetDeclaration,
+    declaration: Dataset,
     partition: Partition,
     field_id: str,
     channel: SelectedChannel,
@@ -497,7 +497,7 @@ def save_annotation(
     return str(path.relative_to(root))
 
 
-class Nuclei039(DatasetDeclaration):
+class Nuclei039(Dataset):
     dataset_id = DatasetId.NUCLEI_039
     task = ScientificTask.NUCLEAR_INSTANCES
     selection_description = "039: lexicographic first4 official validation, all50 test"
@@ -562,7 +562,7 @@ class Nuclei039(DatasetDeclaration):
         return score_039(predictions.nuclei_labels, root / field.annotations[0])
 
 
-class Cells007(DatasetDeclaration):
+class Cells007(Dataset):
     dataset_id = DatasetId.CELLS_007
     task = ScientificTask.SEEDED_CELLS
     selection_description = (
@@ -657,7 +657,7 @@ class Cells007(DatasetDeclaration):
         )
 
 
-class Translocation013(DatasetDeclaration):
+class Translocation013(Dataset):
     dataset_id = DatasetId.TRANSLOCATION_013
     task = ScientificTask.TRANSLOCATION
     selection_description = "013: A04,B08,E04,F08 development/rest heldout"
@@ -754,7 +754,7 @@ class PlateWell:
 def prepare(root: Path) -> CorpusReceipt:
     """Materialize declaration-owned selections through one common mechanism."""
     declarations = tuple(
-        declaration() for declaration in DatasetDeclaration.__registry__.values()
+        declaration() for declaration in Dataset.__registry__.values()
     )
     fields = tuple(
         field
@@ -815,7 +815,7 @@ def audit(root: Path) -> CorpusAudit:
     }
     seen = set()
     channels, colored = 0, 0
-    for declaration_type in DatasetDeclaration.__registry__.values():
+    for declaration_type in Dataset.__registry__.values():
         declaration = declaration_type()
         selections = declaration.selections(root)
         try:

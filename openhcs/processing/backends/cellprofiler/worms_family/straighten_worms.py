@@ -18,7 +18,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.object_label_execution_modes import SliceAlignedLabels
 from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -1073,7 +1073,7 @@ class StraightenWormsModule(
         blocks,
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Reconstruct all ordered input/output image pairs exactly once."""
 
@@ -1113,7 +1113,7 @@ class StraightenWormsModule(
         block: ModuleBlock,
         *,
         output_offset: int,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> ModuleBlock:
         input_names = cls._required_image_names(
             block,
@@ -1241,7 +1241,7 @@ class StraightenWormsModule(
         cls,
         object_input: ArtifactSpec,
         *,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> ArtifactSpec | None:
         """Select the measurement artifact related to one exact object output."""
 
@@ -1275,7 +1275,7 @@ class StraightenWormsModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         input_objects_name = cls.input_objects_name(module)
         inputs = super().artifact_contract_inputs(

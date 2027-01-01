@@ -30,7 +30,7 @@ from arraypipe.memory import MemoryType, detect_memory_type, stack_slices
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.runtime_array_values import array_geometry
 from arraypipe.payload.runtime_plane_projection import (
-    RuntimeSliceProjectionDeclarationError,
+    RuntimeSliceProjectionError,
     owned_runtime_value,
 )
 from arraypipe.payload.runtime_image_values import ImagePayload
@@ -151,7 +151,7 @@ class CellProfilerContractCall(ContractCall):
                     if RuntimeSliceProjection.slice_count_from_values((value,))
                     is not None
                 )
-                raise RuntimeSliceProjectionDeclarationError(
+                raise RuntimeSliceProjectionError(
                     f"{self._owner} with a per-plane contract has kwargs declaring "
                     "a runtime-slice axis of size "
                     f"{declared_kwarg_slice_count} through {declared_kwarg_names!r}, "
@@ -161,7 +161,7 @@ class CellProfilerContractCall(ContractCall):
             return None
         declared_plane_axis = image.metadata.plane_axis
         if declared_plane_axis is not projection.axis:
-            raise RuntimeSliceProjectionDeclarationError(
+            raise RuntimeSliceProjectionError(
                 f"{self._owner} with a per-plane contract has an image payload "
                 "plane axis that conflicts with the compiled projection: "
                 f"{declared_plane_axis!r} != {projection.axis.name!r}."
@@ -171,7 +171,7 @@ class CellProfilerContractCall(ContractCall):
             Pure2DInputSlicer.strategy_for_value(image).slice_value(memory_type)
         )
         if len(slices) != projection.axis_size:
-            raise RuntimeSliceProjectionDeclarationError(
+            raise RuntimeSliceProjectionError(
                 f"{self._owner} with a per-plane contract has an image payload "
                 "slice count that conflicts with the compiled projection: "
                 f"{len(slices)} != {projection.axis_size}."

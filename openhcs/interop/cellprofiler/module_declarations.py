@@ -19,7 +19,7 @@ from typing import (
 from arraypipe.axes.axis_declarations import AxisRole
 from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.callable.callable_declarations import CallableImportIdentity
-from arraypipe.callable.catalog_declarations import FunctionCatalogDeclaration
+from arraypipe.callable.catalog_declarations import FunctionCatalog
 from arraypipe.array_callable.function_pattern_syntax import NormalizedFunctionItem
 from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
@@ -32,7 +32,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.invocation_artifacts import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.specs import ArtifactSpecCollection
@@ -41,7 +41,7 @@ from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.axis_declarations import AxisFamily
 from openhcs.interop.cellprofiler.module_measurement_features import CellProfilerMeasurementFeatureOwner
 from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
-from arraypipe.axes.axis_declarations import GroupingDeclaration
+from arraypipe.axes.axis_declarations import Grouping
 from arraypipe.config.input_source import InputSource
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -211,7 +211,7 @@ class CellProfilerStepModuleNumbering:
 
 
 class CellProfilerModule(
-    FunctionCatalogDeclaration,
+    FunctionCatalog,
     CellProfilerModuleCallableABI,
     CellProfilerModuleSettings,
     CellProfilerMeasurementTableModule,
@@ -702,7 +702,7 @@ class CellProfilerModule(
         cls,
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[tuple[ModuleBlock, ...], tuple[str, ...]]:
         """Enumerate exact transient setting blocks for one public invocation.
 
@@ -862,7 +862,7 @@ class CellProfilerModule(
         invocation: NormalizedFunctionItem,
         numbered_module_blocks: tuple[ModuleBlock, ...],
         consumed_kwarg_names: tuple[str, ...],
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[CallableContract, tuple[str, ...]]:
         """Resolve one invocation's exact canonically numbered blocks."""
 
@@ -910,7 +910,7 @@ class CellProfilerModule(
         cls,
         callable_contract: CallableContract,
         *,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> type[InputSource]:
         """Resolve the main-flow anchor independently of auxiliary source inputs."""
         produced_refs = frozenset(
@@ -937,7 +937,7 @@ class CellProfilerModule(
         *,
         callable_contract: CallableContract,
         inherited: ProcessingConfig,
-        step_context: ArtifactDeclarationStepContext | None = None,
+        step_context: ArtifactStepContext | None = None,
     ) -> ProcessingConfig:
         """Translate one module invocation into ordinary processing semantics."""
         if not isinstance(callable_contract, CallableContract):
@@ -952,7 +952,7 @@ class CellProfilerModule(
             )
         if callable_contract.execution_scope.spans_dataset:
             variable_components: tuple[type[Axis], ...] = ()
-            group_by: type[GroupingDeclaration] | None = Ungrouped
+            group_by: type[Grouping] | None = Ungrouped
             input_source: type[InputSource] = ReadPreviousStep
         else:
             family = AxisFamily.active()
@@ -1086,7 +1086,7 @@ class CellProfilerModule(
         invocation: NormalizedFunctionItem,
         block_position: int,
         existing_records: tuple[ModuleSetting, ...],
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleSetting, ...]:
         """Derive missing output identities from canonical output bindings."""
 
@@ -1131,7 +1131,7 @@ class CellProfilerModule(
         artifact_type: type[ArtifactType],
         block_position: int,
         existing_records: tuple[ModuleSetting, ...],
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleSetting, ...]:
         """Derive defaults for one MRO owner's declared output settings."""
 
@@ -1175,7 +1175,7 @@ class CellProfilerModule(
         artifact_type: type[ArtifactType],
         output_position: int,
         block_position: int,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> str:
         """Return a deterministic default identity for one module output."""
 
@@ -1216,7 +1216,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> str:
         """Return a deterministic measurement identity for one public invocation."""
 
@@ -1235,7 +1235,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         """Resolve declarations that depend on the complete input collection."""
@@ -1275,7 +1275,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
         artifact_outputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
@@ -1296,7 +1296,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         """Construct output specs from active canonical artifact bindings."""
@@ -1387,7 +1387,7 @@ class CellProfilerModule(
         binding: SettingToKeywordBinding,
         name: str,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
         output_position: int,
     ) -> tuple[ArtifactSpecRelation, ...]:
@@ -1440,7 +1440,7 @@ class CellProfilerModule(
         binding: SettingToKeywordBinding,
         name: str,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
         output_position: int,
     ) -> ArtifactSpec:
@@ -1466,7 +1466,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpecRelation, ...]:
         """Terminate cooperative measurement-output relation declaration."""
@@ -1493,7 +1493,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> ArtifactSpec:
         """Declare the standard CellProfiler measurement output artifact."""
@@ -1519,7 +1519,7 @@ class CellProfilerModule(
         *,
         module: ModuleBlock,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> CallableContract:
         """Resolve dynamic artifact names onto the canonical callable contract."""
         step_context = cls._artifact_context_for_group(
@@ -1581,7 +1581,7 @@ class CellProfilerModule(
         blocks: tuple[ModuleBlock, ...],
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Apply module-owned transformations after generic reconstruction."""
 
@@ -1594,7 +1594,7 @@ class CellProfilerModule(
         *,
         module: ModuleBlock,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[tuple[ModuleSetting, ...], ...]:
         """Reconstruct missing input identities from the scoped artifact context."""
 
@@ -1628,7 +1628,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[SettingToKeywordBinding, ...]:
         """Return active input bindings before generic ordered assignment."""
 
@@ -1646,7 +1646,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         invocation_key: FunctionInvocationKey,
         bindings: tuple[SettingToKeywordBinding, ...],
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[tuple[ModuleSetting, ...], ...]:
         """Derive one artifact kind's missing setting rows from current flow."""
 
@@ -1888,11 +1888,11 @@ class CellProfilerModule(
     @classmethod
     def advance_artifact_context(
         cls,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         *,
         contract: CallableContract,
         invocation_key: FunctionInvocationKey,
-    ) -> ArtifactDeclarationStepContext:
+    ) -> ArtifactStepContext:
         """Advance declaration state using this module's main-flow semantics."""
 
         main_flow_artifacts = step_context.main_flow_artifacts
@@ -1942,10 +1942,10 @@ class CellProfilerModule(
     @classmethod
     def _artifact_context_for_group(
         cls,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         *,
         group_key: str,
-    ) -> ArtifactDeclarationStepContext:
+    ) -> ArtifactStepContext:
         """Return the exact artifact scope represented by one invocation group."""
 
         del cls
@@ -2001,7 +2001,7 @@ class CellProfilerModule(
         *,
         binding: SettingToKeywordBinding,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Return exact scoped input specs in their declared flow order."""
 
@@ -2029,7 +2029,7 @@ class CellProfilerModule(
         cls,
         spec: ArtifactSpec,
         *,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactProducer, ...]:
         """Return producers owning this exact artifact identity."""
 
@@ -2056,7 +2056,7 @@ class CellProfilerModule(
         bindings: tuple[SettingToKeywordBinding, ...],
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Resolve exact input bindings through the scoped artifact context."""
 
@@ -2079,7 +2079,7 @@ class CellProfilerModule(
         *,
         binding: SettingToKeywordBinding,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Resolve one active binding through its nominal declaration owner."""
 
@@ -2112,7 +2112,7 @@ class CellProfilerModule(
         *,
         binding: SettingToKeywordBinding,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[tuple[ArtifactSpec, ...], ...]:
         """Resolve one binding without erasing reconstructed block occurrences."""
 
@@ -2175,7 +2175,7 @@ class CellProfilerModule(
         binding: SettingToKeywordBinding,
         name: str,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> ArtifactSpec:
         """Return one exact context-owned input artifact or fail."""
 
@@ -2255,7 +2255,7 @@ class CellProfilerModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Construct input specs from active canonical artifact bindings."""
 

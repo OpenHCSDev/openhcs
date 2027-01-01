@@ -18,7 +18,7 @@ from arraypipe.memory import numpy
 from arraypipe.object_labels.label_declarations import ObjectLabelRepresentation
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from arraypipe.object_labels.runtime_object_label_domains import (
-    PresentObjectLabelIdsDomainDeclaration,
+    PresentObjectLabelIdsDomain,
 )
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -339,7 +339,7 @@ def identify_tertiary_objects(
     tertiary_output = object_label_value_with_dense_labels(
         secondary_labels,
         output_labels,
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+        domain_declaration=PresentObjectLabelIdsDomain(),
         representation=ObjectLabelRepresentation.DENSE_LABELS,
     )
     object_count, mean_area = _positive_label_mean_area(tertiary_labels)

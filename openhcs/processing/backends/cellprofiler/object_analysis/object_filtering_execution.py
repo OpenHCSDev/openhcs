@@ -27,7 +27,7 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 from collections.abc import Sequence
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_object_label_domains import DenseObjectLabelExtentDomainDeclaration
+from arraypipe.object_labels.runtime_object_label_domains import DenseObjectLabelExtentDomain
 from arraypipe.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,
 )
@@ -128,7 +128,7 @@ def filtered_object_payload(
     return object_label_value_with_dense_labels(
         input_value,
         output_labels,
-        domain_declaration=DenseObjectLabelExtentDomainDeclaration(),
+        domain_declaration=DenseObjectLabelExtentDomain(),
     )
 
 def _filter_dense_labels(

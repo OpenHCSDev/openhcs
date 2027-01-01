@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
-from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomain
 from arraypipe.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
@@ -201,7 +201,7 @@ def _qualify_nuclear_cell_bodies(
     return object_label_value_with_dense_labels(
         cell_body_payload,
         _relabel(cell_body_labels, keep),
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+        domain_declaration=PresentObjectLabelIdsDomain(),
     )
 
 

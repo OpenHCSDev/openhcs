@@ -12,10 +12,10 @@ from benchmark.contracts.pipeline import PipelineSpec
 from benchmark.contracts.values import BenchmarkParameterMap
 
 
-class BenchmarkPipelineDeclaration(ABC, metaclass=AutoRegisterMeta):
+class BenchmarkPipeline(ABC, metaclass=AutoRegisterMeta):
     """Registered declaration for one benchmark pipeline."""
 
-    __registry__: ClassVar[dict[str, type[BenchmarkPipelineDeclaration]]] = {}
+    __registry__: ClassVar[dict[str, type[BenchmarkPipeline]]] = {}
     __registry_key__ = "name"
     __skip_if_no_key__ = True
 
@@ -35,7 +35,7 @@ class BenchmarkPipelineDeclaration(ABC, metaclass=AutoRegisterMeta):
         )
 
 
-class NucleiSegmentationPipeline(BenchmarkPipelineDeclaration):
+class NucleiSegmentationPipeline(BenchmarkPipeline):
     """BBBC021 nuclei segmentation benchmark pipeline."""
 
     name = "nuclei_segmentation"
@@ -47,7 +47,7 @@ def pipeline_specs() -> tuple[PipelineSpec, ...]:
     """Return materialized benchmark pipeline specs."""
     return tuple(
         declaration.to_spec()
-        for declaration in BenchmarkPipelineDeclaration.__registry__.values()
+        for declaration in BenchmarkPipeline.__registry__.values()
     )
 
 
@@ -55,13 +55,13 @@ class _PipelineSpecView(Mapping[str, PipelineSpec]):
     """Compatibility mapping projected from registered declarations on access."""
 
     def __getitem__(self, name: str) -> PipelineSpec:
-        return BenchmarkPipelineDeclaration.__registry__[name].to_spec()
+        return BenchmarkPipeline.__registry__[name].to_spec()
 
     def __iter__(self) -> Iterator[str]:
-        return iter(BenchmarkPipelineDeclaration.__registry__)
+        return iter(BenchmarkPipeline.__registry__)
 
     def __len__(self) -> int:
-        return len(BenchmarkPipelineDeclaration.__registry__)
+        return len(BenchmarkPipeline.__registry__)
 
 
 PIPELINE_REGISTRY: Mapping[str, PipelineSpec] = _PipelineSpecView()

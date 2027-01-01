@@ -12,7 +12,7 @@ from arraypipe.array_artifacts.payload_kinds import (
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -143,7 +143,7 @@ class ParentChildLineageArtifactOutputModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
         artifact_outputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
@@ -214,7 +214,7 @@ class ParentChildLineageArtifactOutputModule(
         cls,
         module: ModuleBlock,
         *,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         parent: ArtifactSpec,
         child: ArtifactSpec,
         lineage_source: ArtifactSpec,
@@ -259,7 +259,7 @@ class ObjectLineageTransformContractModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         outputs = ArtifactSpecCollection(

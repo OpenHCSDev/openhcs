@@ -25,7 +25,7 @@ BRAND_DECLARATION = REPOSITORY_ROOT / "openhcs" / "resources" / "brand.py"
 
 
 @dataclass(frozen=True, slots=True)
-class BrandProductDeclaration:
+class BrandProduct:
     """Product identity read from the lightweight brand authority."""
 
     assignment_name: ClassVar[str] = "BRAND_PRODUCT_NAME"
@@ -33,7 +33,7 @@ class BrandProductDeclaration:
     product_name: str
 
     @classmethod
-    def from_source(cls, path: Path) -> BrandProductDeclaration:
+    def from_source(cls, path: Path) -> BrandProduct:
         """Read the one literal product-name declaration without runtime import."""
 
         assignments = tuple(
@@ -58,7 +58,7 @@ class BrandProductDeclaration:
 
 
 @dataclass(frozen=True, slots=True)
-class ProjectInstallDeclarations:
+class ProjectInstall:
     """Package and entry-point identities derived from project metadata."""
 
     package_name: str
@@ -70,7 +70,7 @@ class ProjectInstallDeclarations:
         cls,
         path: Path,
         package_extras: tuple[DesktopPackageExtra, ...],
-    ) -> ProjectInstallDeclarations:
+    ) -> ProjectInstall:
         """Resolve the one install surface declared by project metadata."""
 
         payload = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -126,11 +126,11 @@ def render_contract(
 ) -> DesktopInstallerContract:
     """Render one exact-version contract from its owning declarations."""
 
-    project = ProjectInstallDeclarations.from_source(
+    project = ProjectInstall.from_source(
         project_path,
         DESKTOP_INSTALL_PROFILE.package_extras,
     )
-    brand = BrandProductDeclaration.from_source(brand_path)
+    brand = BrandProduct.from_source(brand_path)
     contract = DESKTOP_INSTALL_PROFILE.project_contract(
         product_name=brand.product_name,
         package_name=project.package_name,

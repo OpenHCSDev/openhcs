@@ -29,8 +29,8 @@ from benchmark.agent_validation.contracts import (
     TaskParameterRecord,
     TaskScore,
 )
-from benchmark.agent_validation.declarations import ValidationTaskDeclaration
-from benchmark.agent_validation.perturbations import DiagnosticPerturbationDeclaration
+from benchmark.agent_validation.declarations import ValidationTask
+from benchmark.agent_validation.perturbations import DiagnosticPerturbation
 from benchmark.agent_validation.scoring import AttemptJournalScorer
 from python_introspect import to_jsonable
 
@@ -63,8 +63,8 @@ class AgentValidationCorpus:
     """Projection of task declarations into blind inputs and held-out scores."""
 
     @classmethod
-    def task_declarations(cls) -> tuple[type[ValidationTaskDeclaration], ...]:
-        return ValidationTaskDeclaration.declarations()
+    def task_declarations(cls) -> tuple[type[ValidationTask], ...]:
+        return ValidationTask.declarations()
 
     @classmethod
     def build_authoring_bundle(cls, output_root: Path) -> tuple[TaskAuthoringSpec, ...]:
@@ -94,7 +94,7 @@ class AgentValidationCorpus:
 
     @classmethod
     def _write_task(
-        cls, declaration: type[ValidationTaskDeclaration], task_root: Path,
+        cls, declaration: type[ValidationTask], task_root: Path,
     ) -> TaskAuthoringSpec:
         """One task's answer-free prompt, provenance and source images."""
 
@@ -111,7 +111,7 @@ class AgentValidationCorpus:
 
         output_root.mkdir(parents=True, exist_ok=False)
         probe_ids = []
-        for perturbation in DiagnosticPerturbationDeclaration.declarations():
+        for perturbation in DiagnosticPerturbation.declarations():
             task = perturbation.task_type()
             case = task.scoring_cases()[0]
             if perturbation.probe_id is None:
@@ -168,7 +168,7 @@ class AgentValidationCorpus:
         """Score whether an attempt named the hidden, injected failure classes."""
 
         try:
-            perturbation = DiagnosticPerturbationDeclaration.__registry__[probe_id]
+            perturbation = DiagnosticPerturbation.__registry__[probe_id]
         except KeyError as exc:
             raise ValueError(f"Unknown diagnostic probe: {probe_id}") from exc
         required = perturbation.expected_diagnostics
@@ -184,7 +184,7 @@ class AgentValidationCorpus:
     ) -> TaskScore:
         """Score held-out outputs after checking the freeze boundary."""
 
-        declaration = ValidationTaskDeclaration.get(task_id)
+        declaration = ValidationTask.get(task_id)
         if frozen_pipeline.task_id != task_id:
             raise ValueError("Frozen pipeline task does not match scoring task.")
         frozen_pipeline.verify()
@@ -221,7 +221,7 @@ class AgentValidationCorpus:
         """
 
         bundle = json.loads((task_root / "task.json").read_text(encoding="utf-8"))
-        declaration = ValidationTaskDeclaration.get(bundle["spec"]["task_id"])
+        declaration = ValidationTask.get(bundle["spec"]["task_id"])
         planes = cls._output_planes(task_root, task_root / bundle["spec"]["input_root"])
         results: list[AssertionResult] = []
         for site, case in cls._sited_cases(declaration):
@@ -262,7 +262,7 @@ class AgentValidationCorpus:
 
     @staticmethod
     def _sited_cases(
-        declaration: type[ValidationTaskDeclaration],
+        declaration: type[ValidationTask],
     ) -> tuple[tuple[int, ScoringCase], ...]:
         """Each scoring case and the site of the plate it is written to and read from."""
 
@@ -271,7 +271,7 @@ class AgentValidationCorpus:
     @classmethod
     def _write_inputs(
         cls,
-        declaration: type[ValidationTaskDeclaration],
+        declaration: type[ValidationTask],
         input_root: Path,
     ) -> tuple[TaskCaseRecord, ...]:
         rows = []
