@@ -3282,7 +3282,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Selected integration ownership/source scopes: DatasetSource. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "sha256": "eff8adddb8965da3b3262b0b5dc01d55d2253d5bedb7c2f5985a53d66da9cda9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
@@ -4953,7 +4953,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: DatasetSourceChoice, AutoDetectedSource, _RegisteredChoices, DatasetSourceChoices, ProjectsDeclaredSourceBindingsDatasetSource, ImagesRootDatasetSource, DiskOnlyDatasetSource, DatasetSource, SourceSelectionRole, FormatSpecificSource, BroadStoreSource, DeclaredFileSource, NoLocalMetadataSourceRole, RemoteServiceSource, PreparedWorkspaceSource, <DatasetSource bases registry and fields>. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "sha256": "eff8adddb8965da3b3262b0b5dc01d55d2253d5bedb7c2f5985a53d66da9cda9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/workspace_format.py",

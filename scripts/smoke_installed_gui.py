@@ -2,66 +2,25 @@
 
 from __future__ import annotations
 
-import argparse
-import faulthandler
-import json
 import os
-import tempfile
 from collections.abc import Sequence
-from pathlib import Path
 
 os.environ.setdefault("OPENHCS_CPU_ONLY", "true")
 
 import openhcs  # noqa: E402, F401
 from arraypipe.qt.installed_smoke import (  # noqa: E402
     INSTALLED_GUI_SMOKE_TIMING,
-    run_installed_gui_smoke,
+    main as _installed_gui_smoke_main,
 )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    faulthandler.enable()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--forbid-import-root",
-        type=Path,
-        required=True,
-        help="Source checkout that must not own the imported openhcs package.",
+    return _installed_gui_smoke_main(
+        argv,
+        default_app_spec="openhcs.application:OpenHCS",
+        default_qt_app_spec="openhcs.pyqt_gui.app:OpenHCSPyQtApp",
+        default_app_argv=("--no-gpu",),
     )
-    parser.add_argument(
-        "--evidence-directory",
-        type=Path,
-        required=True,
-        help="Directory that receives validated native GUI screenshot evidence.",
-    )
-    parser.add_argument(
-        "--timeout-seconds",
-        type=float,
-        default=INSTALLED_GUI_SMOKE_TIMING.operation_timeout_seconds,
-        help="Maximum time for painted GUI readiness and live MCP operation.",
-    )
-    args = parser.parse_args(argv)
-    original_working_directory = Path.cwd()
-    evidence_directory = args.evidence_directory.resolve()
-    with tempfile.TemporaryDirectory(prefix="openhcs-installed-gui-") as directory:
-        working_directory = Path(directory).resolve()
-        os.chdir(working_directory)
-        try:
-            result = run_installed_gui_smoke(
-                qt_app_spec="openhcs.pyqt_gui.app:OpenHCSPyQtApp",
-                evidence_directory=evidence_directory,
-                forbidden_root=args.forbid_import_root,
-                timeout_seconds=args.timeout_seconds,
-                app_argv=("--no-gpu",),
-            )
-            payload = {
-                **result.payload(working_directory=working_directory),
-                "openhcs_version": result.application_version,
-            }
-        finally:
-            os.chdir(original_working_directory)
-    print(json.dumps(payload, indent=2, sort_keys=True))
-    return 0
 
 
 if __name__ == "__main__":

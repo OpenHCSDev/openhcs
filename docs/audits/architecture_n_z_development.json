@@ -115,7 +115,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/application_function_registry.py",
-        "sha256": "3a6ef7883158135b6f7c193c44c280006dcda888afa5e6d0b4fb5a2a94579fe5",
+        "sha256": "ac571dea3dc467430c49a9799fbd0a37353bca508e1333b04d2c318cd125fe1f",
         "role": "ApplicationFunctionRegistry derives public native catalogue entries and declaration-local wrappers, rejecting duplicate canonical names."
       },
       {
@@ -1417,7 +1417,7 @@
     "authority": [
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
-        "sha256": "94ae757d1e7e902d3c7bbfae4351f37f2dd57b06fc007dd2823f079ac5819512",
+        "sha256": "71937e15d3b030defd683325cdf621b9c0fb8c54e418d9c5ad2f05d637917f96",
         "role": "Owns generic JSON-native singledispatch projection; response size/detail budgets are imposed by callers, not this recursive projection."
       },
       {
@@ -2456,7 +2456,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/application_function_registry.py",
-        "sha256": "3a6ef7883158135b6f7c193c44c280006dcda888afa5e6d0b4fb5a2a94579fe5",
+        "sha256": "ac571dea3dc467430c49a9799fbd0a37353bca508e1333b04d2c318cd125fe1f",
         "role": "Native catalogue eligibility, module inventory, source-mtime/context signature and declaration-owned reconstruction."
       },
       {
@@ -3114,7 +3114,7 @@
       },
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
-        "sha256": "94ae757d1e7e902d3c7bbfae4351f37f2dd57b06fc007dd2823f079ac5819512",
+        "sha256": "71937e15d3b030defd683325cdf621b9c0fb8c54e418d9c5ad2f05d637917f96",
         "role": "Generic JSON-native singledispatch projection; caller-owned response budgets are not enforced by this recursive projection itself."
       },
       {
@@ -3719,7 +3719,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "4c49e6170ec07a24de84e3b8debf659552ab86f31c869d63af9a3de0219fddcb"
+        "sha256": "9b8f5d48eb4232e1186b63be22bf8c9355266c5800884d9cfc5deeceb190ee2d"
       },
       {
         "path": ".github/dependabot.yml",
