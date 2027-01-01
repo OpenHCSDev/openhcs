@@ -282,7 +282,7 @@ jobs:
         env:
           DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
         run: |
-          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@main"
           printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
           release-ops pin-deps apply "$RUNNER_TEMP/dependency_pins.json"
           git diff pyproject.toml
@@ -339,7 +339,7 @@ jobs:
         env:
           OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT: ${{ vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT }}
         run: |
-          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          python -m pip install --quiet "git+https://github.com/OpenHCSDev/release-ops@main"
           if ($LASTEXITCODE -ne 0) { throw "Installing release-ops failed." }
           $wheels = @(Get-ChildItem -Path wheelhouse -Filter *.whl | ForEach-Object { $_.FullName })
           if ($wheels.Count -eq 0) {
@@ -406,7 +406,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
-          pip install "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          pip install "git+https://github.com/OpenHCSDev/release-ops@main"
 
       - name: Validate release version and generated MCP metadata
         run: |
@@ -510,7 +510,7 @@ jobs:
           OPENHCS_RELEASE_VERSION: ${{ needs.verify-release-commit.outputs.release_version }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          python -m pip install twine "git+https://github.com/OpenHCSDev/release-ops@main"
           PYPI_PROJECT=$(release-ops version show --field name)
           release-ops wait-pypi             "$PYPI_PROJECT" "$OPENHCS_RELEASE_VERSION"             --timeout-seconds 900             --poll-interval-seconds 5             --release-directory dist
           release-ops validate-wheel dist/*.whl

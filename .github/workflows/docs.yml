@@ -76,7 +76,7 @@ jobs:
 
       - name: Install documentation environment
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@main"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \

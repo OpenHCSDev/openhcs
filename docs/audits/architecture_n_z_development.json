@@ -3658,12 +3658,12 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, MCP Registry, and reusable Microsoft Store MSIX publication workflow.",
-        "sha256": "fe199d1b8002896cc6f17f560afed837deec2b483445b16e6632c6d38d190d8c"
+        "sha256": "ce23dc3cee4b4eae4aebe342bba98644abb7cff431d4ff2c2421803c77b9f892"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "9366ab16426a0dfee39ca28b66002b9c403cd6c1f12f707f19c5cc7556648014"
+        "sha256": "d1c31968da66a0eb9b5a74fdc7887c992220ab338371377f26b0a37aea541b59"
       },
       {
         "path": "scripts/smoke_windows_installer_window.ps1",
@@ -3688,7 +3688,7 @@
       {
         "path": ".github/workflows/docs.yml",
         "role": "Independently validates every workflow with a pinned and checksum-verified context-aware actionlint release before building documentation.",
-        "sha256": "b71b4862dbe0445f8eae7eec4a35e1eab44d9973f82edd42417eac6a1e64dbf1"
+        "sha256": "c8aaf13254806a72209a7dda5ffcc8a1c5394cfc0990b1bff1a00063bcf007ba"
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
@@ -3901,7 +3901,7 @@
       },
       {
         "path": ".github/workflows/integration-tests.yml",
-        "sha256": "9366ab16426a0dfee39ca28b66002b9c403cd6c1f12f707f19c5cc7556648014",
+        "sha256": "d1c31968da66a0eb9b5a74fdc7887c992220ab338371377f26b0a37aea541b59",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure."
       },
       {
