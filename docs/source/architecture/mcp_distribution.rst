@@ -11,7 +11,7 @@ synthetic-plate generation.
 Authority and projections
 -------------------------
 
-``AgentCapabilityDeclaration`` and its declaration inheritance graph own tool
+``AgentCapability`` and its declaration inheritance graph own tool
 identity, input type, service binding, side effects, security requirements,
 data exposure, and transport availability. Generic MCP binders iterate the
 nominal registry and project those declarations into protocol tools.
@@ -31,7 +31,7 @@ The resulting ownership flow is:
 
 .. code-block:: text
 
-   AgentCapabilityDeclaration registry
+   AgentCapability registry
                  |
           generic MCP binder
                  |
@@ -330,7 +330,7 @@ Long-running local-tool liveness
 --------------------------------
 
 Long-running MCP behaviour is declared with the capability that owns the
-operation. ``AgentCapabilityDeclaration`` supplies a progress interval and an
+operation. ``AgentCapability`` supplies a progress interval and an
 ``invoke_sync_with_progress`` hook. The default hook uses ``asyncio.to_thread``;
 ``MainThreadProgressCapability`` instead delegates to the main-thread dispatcher.
 The generic FastMCP binder uses those declarations and emits standard progress

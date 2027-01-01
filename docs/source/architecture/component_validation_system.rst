@@ -30,7 +30,7 @@ sequential/variable overlap checks to each step; ``FunctionStep`` rejects an
 overlap rather than promising that every possible execution topology is valid.
 
 Consumers should use the shared family decoding/validation helpers and nominal
-``Axis``/``GroupingDeclaration`` classes. They must not maintain copied
+``Axis``/``Grouping`` classes. They must not maintain copied
 component-name sets. See :doc:`../concepts/data_dimensions` and
 :doc:`processing_semantics`.
 

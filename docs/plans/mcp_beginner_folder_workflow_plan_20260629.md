@@ -45,7 +45,7 @@ must name the existing capability/service that performs the work.
 ## Nominal Iteration Authority
 
 If implementation needs workflow steps with tool names, iterate
-`AgentCapabilityDeclaration` registered capability classes and their
+`AgentCapability` registered capability classes and their
 `cli_command`, workflow group, workflow stage, and target context declarations.
 Do not keep an MCP-local tool list for the beginner workflow.
 
@@ -101,7 +101,7 @@ synthetic plate workflow before claiming this user experience is complete.
 Audit questions:
 
 - Is each workflow step backed by an existing service or capability declaration?
-- Are command names derived from `AgentCapabilityDeclaration.cli_command` where
+- Are command names derived from `AgentCapability.cli_command` where
   possible?
 - Does folder interpretation route through `PlateInspectionService` and source
   projection, not MCP guesses?
@@ -122,7 +122,7 @@ Hard failures:
 AST/rg audit:
 
 ```bash
-rg -n "AgentCapabilityDeclaration|cli_command|PlateInspectionService|PipelineAuthoringService|artifact-plan|inspect_pipeline_source_artifact_plan" openhcs/agent openhcs/mcp docs/source
+rg -n "AgentCapability|cli_command|PlateInspectionService|PipelineAuthoringService|artifact-plan|inspect_pipeline_source_artifact_plan" openhcs/agent openhcs/mcp docs/source
 rg -n "workflow.*= \\{|tools.*= \\[|openhcs_.*openhcs_" openhcs/agent openhcs/mcp
 rg -n "parse_filename|infer.*microscope|guess.*source" openhcs/mcp openhcs/agent
 ```

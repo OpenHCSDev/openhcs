@@ -55,7 +55,7 @@ tool names are understandable, true redundancies are visible, and intentional
 mode variants are not mistaken for duplication.
 
 This document is not a new semantic authority. The source of truth must remain
-the `AgentCapabilityDeclaration` registry built by `AutoRegisterMeta` in
+the `AgentCapability` registry built by `AutoRegisterMeta` in
 `openhcs/agent/capabilities.py`. Any durable grouping should be declared on
 capability classes and projected into docs, CLI help, and MCP resources from the
 registry.
@@ -658,8 +658,8 @@ workflow_stage: ClassVar[AgentWorkflowStage]
 target_context: ClassVar[AgentCapabilityTargetContext]
 visibility: ClassVar[AgentCapabilityVisibility]
 role: ClassVar[AgentCapabilityRole]
-precedes: ClassVar[tuple[type[AgentCapabilityDeclaration], ...]]
-follows: ClassVar[tuple[type[AgentCapabilityDeclaration], ...]]
+precedes: ClassVar[tuple[type[AgentCapability], ...]]
+follows: ClassVar[tuple[type[AgentCapability], ...]]
 ```
 
 These should be nominal enums or nominal declaration classes, not strings.
@@ -713,7 +713,7 @@ Implementation constraint:
   - `UiObjectStateCapability`
   - `HeadlessExecutionCapability`
 - The grouped index should be generated from
-  `AgentCapabilityDeclaration.__registry__`.
+  `AgentCapability.__registry__`.
 
 ## Proposed First-Use Workflows
 

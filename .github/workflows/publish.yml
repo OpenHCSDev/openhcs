@@ -58,7 +58,7 @@ jobs:
 
       - name: Verify immutable release tag, CI evidence, and first-party dependency pins
         id: verify
-        uses: OpenHCSDev/release-ops/actions/verify-release-commit@fab29bb9555252dd97e1ea2389da31c8d89f9df1
+        uses: OpenHCSDev/release-ops/actions/verify-release-commit@main
         with:
           release_version: ${{ inputs.release_version }}
           required_workflows: '["integration-tests.yml", "docs.yml"]'
@@ -560,7 +560,7 @@ jobs:
           python-version: "3.12"
 
       - name: Validate and publish server.json to the official MCP Registry
-        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@fab29bb9555252dd97e1ea2389da31c8d89f9df1
+        uses: OpenHCSDev/release-ops/actions/publish-mcp-registry@main
         with:
           release_version: ${{ needs.verify-release-commit.outputs.release_version }}
           pre_publish_check_command: |

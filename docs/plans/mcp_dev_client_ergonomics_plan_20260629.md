@@ -14,7 +14,7 @@ parallel tool semantics.
 
 ## Existing Authorities
 
-- `AgentCapabilityDeclaration`
+- `AgentCapability`
 - capability `cli_command` declarations
 - capability groups, roles, workflow stages, target contexts
 - `McpDevCommandSpec`
@@ -29,7 +29,7 @@ The dev client should derive command identity and request behavior from
 capability and command declarations:
 
 ```text
-AgentCapabilityDeclaration
+AgentCapability
     -> command spec
     -> argparse/CLI affordance
     -> request DTO construction
@@ -43,7 +43,7 @@ command specs or CLI parsing policy. They must not alter server tool contracts.
 
 If implementation needs tool names, command names, workflow groups, target
 contexts, or mutating/side-effect facts, iterate
-`AgentCapabilityDeclaration.__registry__` through the existing capability
+`AgentCapability.__registry__` through the existing capability
 registry helpers. Do not duplicate capability names in command specs.
 
 If implementation needs command behavior, iterate `McpDevCommandSpec`
@@ -97,7 +97,7 @@ It also exposed the command-module import-order caveat above.
 
 Audit questions:
 
-- Does each simple command resolve its tool from an `AgentCapabilityDeclaration`
+- Does each simple command resolve its tool from an `AgentCapability`
   or a `CapabilityBackedCommandSpec`?
 - Are positional conveniences converted into request DTO fields without changing
   the MCP server contract?

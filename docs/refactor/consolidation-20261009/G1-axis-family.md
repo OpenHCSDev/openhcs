@@ -23,11 +23,11 @@ class ColourAxis(AxisRole); class TileAxis(AxisRole); class TimeAxis(AxisRole)
 class DefaultVariable(AxisRole); class DefaultGroupBy(AxisRole): cardinality = AtMostOne
 class LabelValued(AxisValueKind); class OrdinalValued(AxisValueKind)
 
-class GroupingDeclaration(ABC):            # what a step's group_by holds
+class Grouping(ABC):            # what a step's group_by holds
     grouping_axes() -> tuple[type[Axis], ...]
-class Axis(GroupingDeclaration, metaclass=AxisMeta):   # AxisMeta(AutoRegisterMeta)
+class Axis(Grouping, metaclass=AxisMeta):   # AxisMeta(AutoRegisterMeta)
     name: ClassVar[str]
-class Ungrouped(GroupingDeclaration): ...  # explicit absent-grouping declaration
+class Ungrouped(Grouping): ...  # explicit absent-grouping declaration
 class AxisFamily(metaclass=AxisMeta):
     axes                      # nested Axis classes, declaration order
     with_role(role) / one(role) / named(name) / names()

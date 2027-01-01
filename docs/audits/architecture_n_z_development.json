@@ -100,17 +100,17 @@
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01",
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413",
         "role": "CellProfiler module declarations that own callable names, catalogue placement, and headless-import eligibility."
       },
       {
         "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
-        "sha256": "131dea306731dd241b7fdc7bba54f56a451b651973734b55c6ad13d2459c6bdb",
+        "sha256": "f7d66e32022d89190dc6a6e153e9340e891e6d2a833a4688e25d72dc20eb6ff8",
         "role": "Declares ObjectLabelDomainMetadataStrategy on the bound nominal-type-keyed registry."
       },
       {
         "path": "external/arraypipe/src/arraypipe/callable/catalog_declarations.py",
-        "sha256": "cd46df78d86281885acc3cb4dfa9f793c4dc66304b746c63381b594d51898d57",
+        "sha256": "ef6c0056d0e96503dc095ff21019608ef084afb85d1af86db53c143fc9f40822",
         "role": "FunctionCatalogDeclaration owns declared callable names, catalogue modules, duplicate-owner rejection and source eligibility over the original registered owners."
       },
       {
@@ -234,7 +234,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b",
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38",
         "role": "Owns parent orchestrator teardown independently of interrupted child finalizers."
       },
       {
@@ -302,7 +302,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b",
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38",
         "role": "PipelineOrchestrator configuration ownership, resolution, compiler setup, and executor lifecycle."
       },
       {
@@ -312,7 +312,7 @@
       },
       {
         "path": "external/ObjectState/src/objectstate/object_state.py",
-        "sha256": "d3ed482761974f19b4ba5e176ddcb64949e0d7bb96cd1808ca4485adbce72c23",
+        "sha256": "a8674706e431ddfd80a668d1287058d99b58c3e05aa2001f4fe7ba8d7f498ead",
         "role": "Generic editable ObjectState and snapshot boundary."
       }
     ],
@@ -449,7 +449,7 @@
     "authority": [
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
-        "sha256": "f29ac7a6fabdc8208f0aa768ee1221fe995dff9eb45a03b3e674e1f5c74883e5",
+        "sha256": "c2a1253f26c9400c4c784b816375050b2e3c0489214cb6dc665016eb4740acfd",
         "role": "Generic callable signature-analysis ownership."
       },
       {
@@ -491,12 +491,12 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f",
+        "sha256": "b7883b327096a8ef03eeef4dde8f505812bb2b21a52be14bc2d0e5fa8a4a91df",
         "role": "Defines source origins/assignments and NamedSourceBinding; selectors and source pairing/plan declarations have separate modules."
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_binding_selection.py",
-        "sha256": "cdd6e4aab4c035522966c90895d05b4c835636175609f52c37763ee09406b74e",
+        "sha256": "20e10d9fe0c2efb7ce1fc9864c0f6bfb3dc7b653732dab9849d51d418d2fc4fc",
         "role": "Nominal source selection, matching, and component projection strategies."
       },
       {
@@ -528,12 +528,12 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81",
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4",
         "role": "Pipeline, global, step, processing, and source configuration declarations including variable_components and group_by."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
-        "sha256": "ee64c3ca752cc3e9a27a6470009022e90a1301c48578ac5e4f4a47c5db7ee024",
+        "sha256": "9e48b5817f00bd040af420e9e543c7ac50f4db5168f3e1acd1fb05026b310db9",
         "role": "Exact ArtifactSpecRef planning and nominal artifact strategy selection."
       },
       {
@@ -543,12 +543,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
+        "sha256": "1e415f809fbfcb10a9a69a5f6b5374ab51eca73d9dcc71d3948fd309199e9dec",
         "role": "Processing-contract execution, registry-owned catalogue admission and cache semantics, and external-signature authoring exclusions."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
+        "sha256": "2add4d5a0cd56f33755dcf9260dd52cbfd6df080a0cc06a8971cc227ace9aa91",
         "role": "ProcessingContract family defining per-plane and per-stack callable execution contracts."
       },
       {
@@ -558,7 +558,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
-        "sha256": "6500e42bbbe364ed75014e610e388e81932fff29f23005e780dcd4f9ee8fa2d9",
+        "sha256": "c3fc48d0067d804d00fc788fb93658f14c19de7d6e0367f8e258c114128d29bf",
         "role": "Defines grouped execution for dictionary and non-dictionary patterns."
       },
       {
@@ -602,12 +602,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9",
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e",
         "role": "Declares CompilationSession, dataset/path scopes and axis requests joining already-admitted pipeline definitions to mutable context/plans."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914",
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385",
         "role": "Owns resolved-step, scope/provenance and once-per-definition invocation/artifact admission before compilation-session fanout."
       },
       {
@@ -632,12 +632,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "Callable-declared input, output, and execution framework roles consumed by compilation."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316",
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3",
         "role": "Owns normalize_function_pattern, compilation-entry normalize_prepared_function_pattern, and compile_function_pattern."
       },
       {
@@ -695,7 +695,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab",
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1",
         "role": "Pending/admission state, compile-before-submit sequencing, artifact-id inspection guard, global config effects and terminal status polling."
       },
       {
@@ -705,7 +705,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/session/views.py",
-        "sha256": "424d5456db82326bd6bb75a8d5e8b64d8e5c50e20075515f07526b8b07128806",
+        "sha256": "dc8222a66a3060d1d604b6c8794263f741e29795f3fb9ecd86737fb6fbd12161",
         "role": "Frozen dataset/step projections derived from session/ObjectState and resolved operation availability."
       },
       {
@@ -735,7 +735,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
-        "sha256": "c1361a2c84ef34640cdf4cd105c91b677756a9bc895507455e4513c0bfb6fb89",
+        "sha256": "c0abce22768bc5f8b52f4e498d17c14cb16d3a25c3f05b4197a2742c84a4fdc0",
         "role": "PipelineObjectStateBinding declaration reconciliation and saved-baseline commits for pipeline, step, and function ObjectState graphs."
       },
       {
@@ -755,12 +755,12 @@
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973",
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16",
         "role": "GUI Session wiring with DispatcherThread over the Qt UI dispatcher and QtSessionEventRelay."
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
-        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338",
+        "sha256": "686275d265f3c53fe3226a1e6a10665d39bdd3dbb95be2b510dd7000f6b7d22f",
         "role": "Binds the agent/session main-thread port to the MCP dispatcher."
       },
       {
@@ -770,12 +770,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
-        "sha256": "056a19455ffa994aba6940c75ea5d78f05a562a3387a74f830c8d84001e688c6",
+        "sha256": "9f69b877ef4b90829d68cdbbcf0a66d44d6622e0468c0dfce649e0e7d277f0dd",
         "role": "Delegated authoritative rows/dataset selection, session event handling and selected/all dataset code workflow."
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
-        "sha256": "525d17f503eb17998f81805b8723e1a1ba89089faf005220f52d98689109e9ce",
+        "sha256": "f16758f67cf878c5bae2d584f4d16bf9fb2125454d6ba6a167f0e039254a83c0",
         "role": "Local displayed-step/selection/clipboard state and reload from authoritative session events."
       },
       {
@@ -790,7 +790,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
-        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21",
+        "sha256": "1b0311dc0fbf44c9d54c3bcbd66e45db9d2c781e88f4d3c87db222147fc5cc3e",
         "role": "GUI dispatcher/session binding and endpoint snapshot propagation to status indicator and contextual manager actions."
       }
     ],
@@ -891,22 +891,22 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81",
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4",
         "role": "Pipeline, global, step, processing, materialization, and source configuration declarations."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
+        "sha256": "1e415f809fbfcb10a9a69a5f6b5374ab51eca73d9dcc71d3948fd309199e9dec",
         "role": "Registry-owned catalogue admission, cache semantics, and external-signature authoring exclusions."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "Callable ABI including input/output/execution memory roles, runtime-owned parameter projection, and artifact contracts."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
+        "sha256": "2add4d5a0cd56f33755dcf9260dd52cbfd6df080a0cc06a8971cc227ace9aa91",
         "role": "Nominal ProcessingContract family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract)."
       },
       {
@@ -916,7 +916,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_projection.py",
-        "sha256": "9027a9ee607ea94db6e68b9cb2d9d0faf06d1edcef968f708d1bb58e2e376f31",
+        "sha256": "8fb4519537ae87b9603a887feb285137a7fc188bad82a31c51752cc957c4c3d0",
         "role": "RuntimeSliceProjection boundary between RuntimeSliceProjectableValue owners and declared foreign types."
       },
       {
@@ -941,7 +941,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
-        "sha256": "6500e42bbbe364ed75014e610e388e81932fff29f23005e780dcd4f9ee8fa2d9",
+        "sha256": "c3fc48d0067d804d00fc788fb93658f14c19de7d6e0367f8e258c114128d29bf",
         "role": "Compiles dictionary and non-dictionary execution scopes from resolved grouping/source facts."
       },
       {
@@ -989,7 +989,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/progress/types.py",
-        "sha256": "b6cd98d0d57630dd59d88f66dee3e8b282252bac0efd1d829dc56fd73b3d897a",
+        "sha256": "be4897d0e3b4812ce3ba98cd8130e9735faa2d5430de0fe869bef1c4dad9f2d8",
         "role": "Nominal ProgressStream, ProgressPhase, ProgressStatus, and ProgressEvent declarations."
       },
       {
@@ -1024,7 +1024,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab",
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1",
         "role": "Session1592-1711 registers retained events, marks projection dirtiness and coalesces main-thread rebuilds; no separate ExecutionProgress owner exists."
       },
       {
@@ -1070,7 +1070,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
+        "sha256": "2add4d5a0cd56f33755dcf9260dd52cbfd6df080a0cc06a8971cc227ace9aa91",
         "role": "Nominal ProcessingContract classes (Pure2DContract, Pure3DContract, etc.)."
       },
       {
@@ -1085,17 +1085,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/default_authoring_sections.py",
-        "sha256": "9bf5e093172b9cd295179be2a82002e121415b425d3ac0357fd31bdfcc4430fd",
+        "sha256": "cad7eb42f28649dd0955382b4b37ff6f717c467d70d5b8320e2babd3b8253af3",
         "role": "Declaration-owned progressive MCP authoring contexts and knowledge targets."
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2",
+        "sha256": "0ccf0909b3e5c021f1829084ca1368b8506d1ed38d407a7cd130235b5118ec2b",
         "role": "Public CellProfiler pipeline lowering and declaration-owned headless-import validation."
       },
       {
         "path": "openhcs/agent/services/llm_context_service.py",
-        "sha256": "4674d92625dd67020d83981eb93cc5873c5d2783602fe98ac7efd04d8419f8d2",
+        "sha256": "2aa9e55675b8c35162379e02a49b29821595d3c8710eb2238ab3ead13a465380",
         "role": "Renders the declaration-composed operating guides, discovery boundaries and workflow instructions."
       },
       {
@@ -1105,7 +1105,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
-        "sha256": "6500e42bbbe364ed75014e610e388e81932fff29f23005e780dcd4f9ee8fa2d9",
+        "sha256": "c3fc48d0067d804d00fc788fb93658f14c19de7d6e0367f8e258c114128d29bf",
         "role": "Compiles non-dictionary and dictionary grouping scopes."
       },
       {
@@ -1150,7 +1150,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/materialization/core.py",
-        "sha256": "1ce78302b25cd836bd9f77c09605c23fdb29c5b8fac28b13e6672ae93d5613b4",
+        "sha256": "df7c3f1dec77e2ab369cc6e5b67ee8b4bd7c7027c7f70ee1cdb22ae3b3fb7352",
         "role": "Owns generic writer registration, prepared materialization and output dispatch; microscopy ROI strategies register outside this module."
       },
       {
@@ -1165,7 +1165,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
-        "sha256": "ee64c3ca752cc3e9a27a6470009022e90a1301c48578ac5e4f4a47c5db7ee024",
+        "sha256": "9e48b5817f00bd040af420e9e543c7ac50f4db5168f3e1acd1fb05026b310db9",
         "role": "AutomaticArtifactOutputMaterializationStrategy is the generic nominal artifact-type strategy family consumed by output planning."
       },
       {
@@ -1227,22 +1227,22 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_projection.py",
-        "sha256": "9027a9ee607ea94db6e68b9cb2d9d0faf06d1edcef968f708d1bb58e2e376f31",
+        "sha256": "8fb4519537ae87b9603a887feb285137a7fc188bad82a31c51752cc957c4c3d0",
         "role": "RuntimeSliceProjection boundary between RuntimeSliceProjectableValue owners and explicit foreign pass-through types."
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_image_values.py",
-        "sha256": "5c6f52173eb4cf9fe598c9990e3320ea5e3e25ae129cf2f1ad9d2eb52b8bf1a7",
+        "sha256": "84d7681c53948126d1782597e5b5acb2c9846972b38bdc1242041ef04a0bae58",
         "role": "Owns semantic image payload metadata, serialized projection, geometry use, masks, source provenance, and context projection."
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551",
+        "sha256": "43af964ae8ddab23e0b5545e75729f37644fdbd3ba5522edc38b19451ea3f0d6",
         "role": "Declares generic ArtifactType naming, payload validation, semantic identity and storage behavior; image source-context capability is separately declared."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "CallableContract.resolve_returned_plan_values() matching returned outputs to compiled plans."
       },
       {
@@ -1262,7 +1262,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_records.py",
-        "sha256": "4ad96019dee65da6e10e7b7636d9bf5c595bc0fb87f96193de4bd6c7af09b2cc",
+        "sha256": "aeb7c19262ea29273d3fb7c5459266996cad23bb0f7dbff16aef7e9c3e126cca",
         "role": "Separates RuntimeArtifactLocation persistence facts from semantic keys and declares exact RuntimeArtifactQuery selection."
       },
       {
@@ -1282,17 +1282,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_labels.py",
-        "sha256": "c12d6b99b49fa3b037150d128b7128d3ac101040946dc65609a295950a4a0050",
+        "sha256": "215a9be9dbbf7933a8ee7e507b54b79606ba0d8778c99cfa0f36848959162cb8",
         "role": "ObjectLabelValue preserves whole-image context or delegates image-output contextualization to its invocation plane projection."
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_plane_projection.py",
-        "sha256": "dfcb7c90a249fc4c9fba2cd3e43406179bee7f363ba1f585622d2086b11429c7",
+        "sha256": "348e959ab8efe2c4bce06e480167f452394ae092f9916f567d9d6d8594fb90ce",
         "role": "Owns distinct absent, selected and full runtime-plane projection behavior, including label provenance cardinality and rendered-shape validation."
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection.py",
-        "sha256": "fc18ed143e758dafb7b32c92dd0ac5e6d035b939f1bb649bae35d3e6e39e6747",
+        "sha256": "5039538b478138947217c9dc681b3179bbd0b4e3ccabdf89edf32a4059e76534",
         "role": "Restores persisted semantic image metadata independently of filename coordinates; complete source metadata is attached only when persisted metadata is absent."
       },
       {
@@ -1417,12 +1417,12 @@
     "authority": [
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
-        "sha256": "ff3ff2bf3d22f3536cd8b4266c7a7f78b837f52fa1d39d3daaee49322bb0d49e",
+        "sha256": "94ae757d1e7e902d3c7bbfae4351f37f2dd57b06fc007dd2823f079ac5819512",
         "role": "Owns generic JSON-native singledispatch projection; response size/detail budgets are imposed by callers, not this recursive projection."
       },
       {
         "path": "external/python-introspect/src/python_introspect/dataclass_projection.py",
-        "sha256": "baaad0518d31878f8cf98b80aece21321c5479203bdaef822107376d1eff9a8e",
+        "sha256": "7461e57c6f40c2b008a2ee3de459ac3ef1d5e0ea7c243cc6bbb5bf5b2858a818",
         "role": "Typed mapping decoder (dataclass_from_mapping) paired with to_jsonable."
       },
       {
@@ -1447,7 +1447,7 @@
       },
       {
         "path": "external/pycodify/src/pycodify/documents.py",
-        "sha256": "9dc82c2edadb62ee976ddaa0fffc7bea5813e1fcc40755942e072517acf92de7",
+        "sha256": "d50863b15994449acec2f0bcf522d2742b8fb0b844e82b92b2038b4942b666f3",
         "role": "SourceDocument.from_source explicitly executes compiled trusted Python before reading assignment fields; it is not a sandbox."
       }
     ],
@@ -1544,12 +1544,12 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f",
+        "sha256": "b7883b327096a8ef03eeef4dde8f505812bb2b21a52be14bc2d0e5fa8a4a91df",
         "role": "Defines source origins/assignments and NamedSourceBinding; selectors and source pairing/plan declarations have separate modules."
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_binding_workspace.py",
-        "sha256": "62e56beb31e8bbb622507bc0c8b8b467f4a512db55bcfe057bf1b7e708bafcc6",
+        "sha256": "2858df4013d18b4ffa701a1909d014712525c01ec9ef56400c0ae68e1d369792",
         "role": "Compiled virtual source workspace and binding projection."
       },
       {
@@ -1564,12 +1564,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
-        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f",
+        "sha256": "798694e3954fc0b3b257cdaf28cf35fe71f22b4cb404339ee1361685dfe6f5e4",
         "role": "Defines pipeline/step source-binding config fields and declaration-to-compiled-plan projection."
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_binding_plans.py",
-        "sha256": "420938dbeb8d1f98996f537f6a74de48ab0fc1104aec21cc351646c2b3c13ef0",
+        "sha256": "4bfac7a00586bc75be0ad40dbc975d3eb3b5c12a0910355a3c7f06cd73acbdd2",
         "role": "Declares immutable source-binding/source-universe decisions and group/transport projections."
       },
       {
@@ -1579,12 +1579,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_projection_set.py",
-        "sha256": "101f5617be1228cfcaa4d4c2e0c35a9b38d8397c9499868b4fb58b170c185ed0",
+        "sha256": "530f803d5650a6686ad1127172bf864e8b2dee2e9c1f52016c251620aac10f56",
         "role": "SourceProjectionMetadataSerializer records source references, declared metadata, labels and exact semantic projection fields."
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_selectors.py",
-        "sha256": "b58230b330811a3b1d8c7d16197bc6691411dde5a04aafed505ba588a43b1a84",
+        "sha256": "62016a3cbf310933949e0a702008f08fc14a89cf133a5bf617576a69e92b1187",
         "role": "Defines SourceSelector and ComponentSelector constraints used by source bindings."
       }
     ],
@@ -1610,12 +1610,12 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "Callable ABI including input/output/execution memory roles, runtime-owned parameter projection, and artifact contracts."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
-        "sha256": "ee64c3ca752cc3e9a27a6470009022e90a1301c48578ac5e4f4a47c5db7ee024",
+        "sha256": "9e48b5817f00bd040af420e9e543c7ac50f4db5168f3e1acd1fb05026b310db9",
         "role": "Exact ArtifactSpecRef planning and nominal artifact strategy selection."
       },
       {
@@ -1625,7 +1625,7 @@
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01",
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413",
         "role": "Invocation-specific CellProfiler artifact contract derivation."
       },
       {
@@ -1668,7 +1668,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
-        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28",
+        "sha256": "81ad14a3714bd7ddd11ff69a1bb7e535d46c4747fd490e7f73945f946c29ba19",
         "role": "Registers ArrayPipe application/configuration window handlers over pyqt-reactive and the active application's declarations."
       }
     ],
@@ -1704,7 +1704,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
@@ -1788,7 +1788,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_labels.py",
-        "sha256": "c12d6b99b49fa3b037150d128b7128d3ac101040946dc65609a295950a4a0050",
+        "sha256": "215a9be9dbbf7933a8ee7e507b54b79606ba0d8778c99cfa0f36848959162cb8",
         "role": "Contextualizes images rendered from object labels via ObjectLabelValue.contextualize_image_output()."
       },
       {
@@ -1948,12 +1948,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9",
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e",
         "role": "CompilationSession assembles typed plans from resolved declarations; ResolvedPipelineDefinition is defined separately."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914",
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385",
         "role": "Defines ResolvedPipelineDefinition and its compilation-scope/declaration invariants, separately from session assembly."
       },
       {
@@ -1968,7 +1968,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -2003,7 +2003,7 @@
       },
       {
         "path": "external/formbridge/pyproject.toml",
-        "sha256": "b4471280ae7e43e330867a9569eb784a26094a90fc9cd9811101c98a4dc03f41",
+        "sha256": "acb73d8831884eb2cc19074637010608b4f3dc25f9a24a8e548ee0234d8ba588",
         "role": "Declares formbridge ownership of toolkit-neutral reactive forms, preview formatting, services, and UI bridge contracts."
       }
     ],
@@ -2036,12 +2036,12 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973",
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16",
         "role": "PySide6 desktop composition and live UIConfig application boundary."
       }
     ],
@@ -2085,12 +2085,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/zmq_config.py",
-        "sha256": "6cdcd64c8e66da94047e77220a7bbf47931e47f1e2d77bb3a347aeaa4be09969",
+        "sha256": "840af46d9a9fb663c8d5c4737f3968e210cea0ecbef52a24a8406afb4a9e9cb3",
         "role": "Generic checkout execution/transport configuration inheriting dedicated submission and short control budgets."
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
-        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28",
+        "sha256": "81ad14a3714bd7ddd11ff69a1bb7e535d46c4747fd490e7f73945f946c29ba19",
         "role": "Registers ArrayPipe application/configuration window handlers over pyqt-reactive and the active application's declarations."
       },
       {
@@ -2130,7 +2130,7 @@
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973",
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16",
         "role": "Applies the same preview policy to both managers at startup and after configuration save."
       },
       {
@@ -2195,7 +2195,7 @@
       },
       {
         "path": "external/ObjectState/src/objectstate/global_config.py",
-        "sha256": "a1c922216f60aefcf111d7babf0aa45600ef8e6d5a62a109d69cffa34e7d848c",
+        "sha256": "0d447acd7dc9c8abae43bb5d0276846c37b8087713bb7342aecabf136b984952",
         "role": "Saved/live global pipeline configuration reads the registered global ObjectState; no independent live/saved context snapshot exists."
       },
       {
@@ -2205,7 +2205,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/config_document.py",
-        "sha256": "c69c170cacbd1a51a2449bd726b71975f696c6ca65892833e7f9f2242e9f9678",
+        "sha256": "76c9dd3d5b9c93c13be10c07c53b1714a63b189c935ddc71a62c198a68693d7f",
         "role": "ConfigDocument executes trusted Python before reading/validating its canonical config assignment; selected field projection also executes its selected imports/expression."
       },
       {
@@ -2235,7 +2235,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/app.py",
-        "sha256": "7ef9566a2860d091d61c3aab0efc124142231ad2e564c7c71311cf80d28093c8",
+        "sha256": "c22350b6835c6453ed70f00d383d91a889381ef27a41bb368ebaf5b8b88b4d93",
         "role": "Owns Qt execution and native-window deletion/deferred-delete processing before application teardown."
       }
     ],
@@ -2336,7 +2336,7 @@
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/transport_modes.py",
-        "sha256": "871ef183e7889a0f7150b62f1df33ed40d9fa2bfcd3a0bf24238d9e8159fcddb",
+        "sha256": "b24a20cf412d6a104d7b1055a88938331e12963b400d668f81c854183738857c",
         "role": "Owns transport-specific endpoint operations, including IPC deadlines and data/control pair availability."
       },
       {
@@ -2346,7 +2346,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
-        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f",
+        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b",
         "role": "Generic Application declaration; OpenHCS specializes its endpoint identity, launcher and runtime imports."
       },
       {
@@ -2366,7 +2366,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab",
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1",
         "role": "Owns dataset runtime state, batch construction/submission/following, accepted endpoint records and finished execution records over one client service."
       },
       {
@@ -2396,7 +2396,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
+        "sha256": "1e415f809fbfcb10a9a69a5f6b5374ab51eca73d9dcc71d3948fd309199e9dec",
         "role": "Processing-contract execution, registry-owned catalogue admission and cache semantics, and external-signature authoring exclusions."
       },
       {
@@ -2426,7 +2426,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_function_runtime.py",
-        "sha256": "5e4166d39aeb37e55adbe433d96a6e23b93d96544fc23d514375162d6d76f13d",
+        "sha256": "6e2c820b3382750c8a2ffc6577dd0d88f35f164e76b747c297eeb3b16fd7251f",
         "role": "Atomic process-local projection of persisted custom-function declarations without a copied global catalogue."
       },
       {
@@ -2471,7 +2471,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/local_function_catalog_service.py",
-        "sha256": "623380a7155df94505bc8ff6804554f36795982abfce015186f918459568aebc",
+        "sha256": "b22a5bd68e0c4dd006e03bdfda2639c3ab9903033f1499817d6df4a7269708c0",
         "role": "Rejects stale catalogue revisions and projects exact declaration-owned callable references."
       },
       {
@@ -2511,7 +2511,7 @@
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/zmq_server_browser_widget.py",
-        "sha256": "d8341e79229eced1ee1d171671764a014b3443a2a9b5dc33683194f9ec354eab",
+        "sha256": "85f35136c4809884810a2256e626e1591a6ff810a268d81123b930f831b2be06",
         "role": "Snapshot commit/emission, stale-scan discard and generic full-tree keyed state preservation."
       },
       {
@@ -2521,7 +2521,7 @@
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973",
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16",
         "role": "Projects the configured endpoint snapshot into its dedicated right-hand indicator, and routes endpoint termination to the client lifecycle owner."
       },
       {
@@ -2556,17 +2556,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/progress/runtime_tree_nodes.py",
-        "sha256": "d576de1cc36420193531ee759b2a9e7ed752ac3912dd7193bd3ff5e20baceaa1",
+        "sha256": "52410141563b551f6da259d2b68361f75dc9e89220d591547cf7ce261ed659a2",
         "role": "Declares recursive mean versus explicit tree percentage policies."
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
-        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21",
+        "sha256": "1b0311dc0fbf44c9d54c3bcbd66e45db9d2c781e88f4d3c87db222147fc5cc3e",
         "role": "GUI dispatcher/session binding and endpoint snapshot propagation to status indicator and contextual manager actions."
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab",
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1",
         "role": "Pending/admission state, compile-before-submit sequencing, artifact-id inspection guard, global config effects and terminal status polling."
       },
       {
@@ -2628,7 +2628,7 @@
       },
       {
         "path": "openhcs/mcp/installed_demo.py",
-        "sha256": "a934d0e56d57698c075913eed1c729a78b97af620612d1dd6bfd76d5d3824463",
+        "sha256": "337c8e483926d029165cc5bf13c2c922264ff619db47df84a435d92183cd52a4",
         "role": "Implements the installed workflow rehearsal with the documented deterministic fixture parameters."
       },
       {
@@ -2693,17 +2693,17 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "Immutable callable snapshot, canonical return partition, runtime-owned and overridable names, public kwargs/artifact input and dataset ABI validation."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
-        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963",
+        "sha256": "2add4d5a0cd56f33755dcf9260dd52cbfd6df080a0cc06a8971cc227ace9aa91",
         "role": "Nominal ProcessingContract family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract)."
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551",
+        "sha256": "43af964ae8ddab23e0b5545e75729f37644fdbd3ba5522edc38b19451ea3f0d6",
         "role": "Nominal ArtifactType declarations and runtime parameter type projections."
       },
       {
@@ -2713,7 +2713,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
-        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317",
+        "sha256": "4c20149b039bcf4cb5338907a8e3b1782f9431b9f96722749f95a195c3ca1179",
         "role": "Defines generic artifact relation and source/group-lineage contracts; image/object measurement relations live in array_artifacts/payload_relations.py."
       },
       {
@@ -2723,7 +2723,7 @@
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01",
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413",
         "role": "CellProfilerModule owns leaf artifact declarations and callable/invocation contract construction."
       },
       {
@@ -2743,7 +2743,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323",
+        "sha256": "7ac5cd3b397d534eb200c36177e359894890276647ceebd2bc61bbe05cafbdf1",
         "role": "Decorators that declare input, output, and execution framework roles."
       },
       {
@@ -2783,22 +2783,22 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316",
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3",
         "role": "Compiled invocation device assignment/scope and config override extraction before public kwargs validation."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
-        "sha256": "ee64c3ca752cc3e9a27a6470009022e90a1301c48578ac5e4f4a47c5db7ee024",
+        "sha256": "9e48b5817f00bd040af420e9e543c7ac50f4db5168f3e1acd1fb05026b310db9",
         "role": "Admits a shared config-parameter roster across callable patterns and rejects annotation disagreement."
       },
       {
         "path": "external/python-introspect/src/python_introspect/unified_parameter_analyzer.py",
-        "sha256": "430dfd990b180d8ab9cc4881e802d1a19ab041e6783c99a5905c694da2a471c8",
+        "sha256": "4bbafff96c165a4edae9f909b789b8f31233fcb723d0e5ae94fa00e4c8502d99",
         "role": "Consumes callable-declared and explicit parameter exclusions in shared form/catalogue analysis."
       },
       {
         "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_building.py",
-        "sha256": "b79dafe87a0f75b2c39cd8f6b484315f1fd6ac73d47239a6193ac3a802a02a95",
+        "sha256": "1a6d8c87d2c11a807860b6c0e0a2efd1244ef90a325fa585c61fde1ba02b3609",
         "role": "Builds label domains, source provenance/spatial frame and explicit plane semantics from source-image context."
       },
       {
@@ -2843,7 +2843,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/materialization/core.py",
-        "sha256": "1ce78302b25cd836bd9f77c09605c23fdb29c5b8fac28b13e6672ae93d5613b4",
+        "sha256": "df7c3f1dec77e2ab369cc6e5b67ee8b4bd7c7027c7f70ee1cdb22ae3b3fb7352",
         "role": "Registered CSV rendering and declared empty-row field/header handling."
       },
       {
@@ -2863,7 +2863,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/measurements/runtime_measurements.py",
-        "sha256": "f70a3fdbf01d34202aa53cc7bed090843be0b1264f5b74fb2d3f3abc88c38502",
+        "sha256": "9d8f0c9514a099c46cb3df8e84ffd59ef3a60473a0ebd63bf9a467a9dda0ebf6",
         "role": "MeasurementTable carries the optional runtime feature owner and validates its nominal type when supplied."
       },
       {
@@ -2930,7 +2930,7 @@
     "authority": [
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01",
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413",
         "role": "CellProfiler module registry, catalogue placement, and headless-import eligibility. Invocation-specific CellProfiler artifact contract derivation."
       },
       {
@@ -2940,7 +2940,7 @@
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2",
+        "sha256": "0ccf0909b3e5c021f1829084ca1368b8506d1ed38d407a7cd130235b5118ec2b",
         "role": "Public CellProfiler pipeline lowering and declaration-owned headless-import validation."
       },
       {
@@ -2977,12 +2977,12 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9",
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e",
         "role": "Owns typed compilation-session and dataset/path/axis request invariants."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914",
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385",
         "role": "Owns once-per-definition step/scope/provenance and invocation/artifact admission consumed by CompilationSession."
       },
       {
@@ -2992,7 +2992,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner.py",
-        "sha256": "0a9c1bce43b38ebbe2bd1c68cf4194a244ff9f71d1fe5b93dd67c1dce91454c5",
+        "sha256": "658a470ae34be2704e3e9e7928932f2cfe35afe25d15804601795ce51f04f9ef",
         "role": "Compiled source satisfaction, artifact edge, path, grouping, and plan decisions."
       },
       {
@@ -3058,7 +3058,7 @@
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38",
+        "sha256": "43c307a50d939464d21f2c3e11e3c1acab172bf75555adbf13593f90f4409708",
         "role": "Owns nominal gallery scenario identity, publication targets, representative images, copy, accessibility text, dimensions, contextual and stable-window capture targets, and derivative contracts."
       },
       {
@@ -3080,7 +3080,7 @@
   },
   {
     "path": "docs/source/development/extension_workflows.rst",
-    "source_sha256": "edbe5fd72b5f658add5c3f83e34f14c3688b28caf03eb7eb69d6ba3e8ab89163",
+    "source_sha256": "1e8af8a66012ff052624690cfef23bce212b537031fc0073654e2ef152cb6592",
     "audience": [
       "OpenHCS extension authors"
     ],
@@ -3094,7 +3094,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3104,17 +3104,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9",
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e",
         "role": "CompilationSession consumes an already resolved definition and owns typed compilation assembly."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914",
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385",
         "role": "Owns ResolvedPipelineDefinition independently of session assembly."
       },
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
-        "sha256": "ff3ff2bf3d22f3536cd8b4266c7a7f78b837f52fa1d39d3daaee49322bb0d49e",
+        "sha256": "94ae757d1e7e902d3c7bbfae4351f37f2dd57b06fc007dd2823f079ac5819512",
         "role": "Generic JSON-native singledispatch projection; caller-owned response budgets are not enforced by this recursive projection itself."
       },
       {
@@ -3129,7 +3129,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "OpenHCS callable declaration projection for input, output, and execution frameworks."
       },
       {
@@ -3154,7 +3154,7 @@
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
-        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7",
+        "sha256": "10ee844c95d38192c511ba41886ec2de95e4fda0de24fed02472c18345b50566",
         "role": "Owns the common comparison-run declaration and typed persisted lifecycle receipt."
       },
       {
@@ -3179,7 +3179,7 @@
       },
       {
         "path": "external/python-introspect/src/python_introspect/dataclass_projection.py",
-        "sha256": "baaad0518d31878f8cf98b80aece21321c5479203bdaef822107376d1eff9a8e",
+        "sha256": "7461e57c6f40c2b008a2ee3de459ac3ef1d5e0ea7c243cc6bbb5bf5b2858a818",
         "role": "Owns the generic dataclass_from_mapping reconstruction projection."
       }
     ],
@@ -3217,7 +3217,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3265,7 +3265,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3308,12 +3308,12 @@
     "authority": [
       {
         "path": "scripts/capture_media_gallery.py",
-        "sha256": "d8db8542aa3c900c99afc83dad5f9a2895fa603efabeae94a985abe0295af28c",
+        "sha256": "e7d498cf6d598ce17ebf1a037435b9e315d626c7b2af11597062a7c1c54919c2",
         "role": "Owns typed plans, native/X11 capture, fixed-rectangle recording, preflight source checks, declaration-selected fixture preparation and atomic validated derivative publication; no cross-process source-path lock exists."
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38",
+        "sha256": "43c307a50d939464d21f2c3e11e3c1acab172bf75555adbf13593f90f4409708",
         "role": "Owns the nominal gallery scenario lattice, stable-window and contextual capture targets, publication targets, derivative inventory, source evidence, card rendering, and generated release record."
       },
       {
@@ -3365,7 +3365,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_commanding.py",
-        "sha256": "7f663a6af7c2eb0319a34f2f6b9f837b744c51b0218c2eab1006f6c6274b0436",
+        "sha256": "4343bcd33d6ca7553a7dff05067ba7484e9693b4581593323600f283cadc1121",
         "role": "Concrete command/request mixins and tool-list rendering; session orchestration lives in dev_client_command_base.py."
       },
       {
@@ -3390,7 +3390,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/zmq_config.py",
-        "sha256": "6cdcd64c8e66da94047e77220a7bbf47931e47f1e2d77bb3a347aeaa4be09969",
+        "sha256": "840af46d9a9fb663c8d5c4737f3968e210cea0ecbef52a24a8406afb4a9e9cb3",
         "role": "Generic checkout execution configuration inherits submission timeout separately from short control budgets."
       },
       {
@@ -3455,7 +3455,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab",
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1",
         "role": "Validates observation-export scope/path against dataset access and rejects existing destinations before submission."
       },
       {
@@ -3490,7 +3490,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
-        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338",
+        "sha256": "686275d265f3c53fe3226a1e6a10665d39bdd3dbb95be2b510dd7000f6b7d22f",
         "role": "Snapshots watched package/resource sources, gates stale invocations and owns declared progress plus verbose diagnostics."
       },
       {
@@ -3505,17 +3505,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_command_base.py",
-        "sha256": "aca3fa99135bf98ff7d7d0f9e7b772f105cb7724d6ca6581d4fd2bc0886245fb",
+        "sha256": "7268d21a9553f6b2804ce80048e78e1c766e4bcfafb82b195e2517e5cc041d97",
         "role": "Prepares and validates one-shot calls before opening a session; applies max(requested, declaration-default) inactivity timeout."
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_wire_models.py",
-        "sha256": "8cfc2baaeee4da35b5e9971e530b943062ba305ea05a8f909176e936600bca89",
+        "sha256": "4b5dec823a14284ac1a5f9e26b241f147649321e37dd38c52b20c8e5b4da4656",
         "role": "McpDevServerSpec projects active Application import authority, selected surface and declared child environment."
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_commands/ui_workflow.py",
-        "sha256": "f3a2e03195059011ab4183cfe47e3c8a98ca1f03124eac74fb457da7e0278f05",
+        "sha256": "2e1f2ae5850b05421b8198ec6b50eaaa73532e1f4ee6a08d8f706e295ff50fc9",
         "role": "WorkflowStatePollPolicy and receipt/event-driven waiting distinguish idempotent initialization from later compile/run revisions."
       },
       {
@@ -3535,7 +3535,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
-        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f",
+        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b",
         "role": "Owns application-specific environment names, child-environment keys and import authority."
       },
       {
@@ -3580,7 +3580,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/knowledge_layout.py",
-        "sha256": "12d2c363dedfa42ba124d3d1e86a00fbf1042bf9624d9deeb693e1fba449ce87",
+        "sha256": "e84e2b8f4b0155b244a23f1b13945c8083d8176853341033eafc381961cec1f8",
         "role": "Locates the knowledge manifest and its declared sources in the source checkout or the installed package."
       },
       {
@@ -3610,7 +3610,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
-        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338",
+        "sha256": "686275d265f3c53fe3226a1e6a10665d39bdd3dbb95be2b510dd7000f6b7d22f",
         "role": "Snapshots allowlisted knowledge sources and returns stale-server results before normal capability execution."
       },
       {
@@ -3658,7 +3658,7 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, MCP Registry, and reusable Microsoft Store MSIX publication workflow.",
-        "sha256": "d894a4e2d5f648927db3b987f614af2eb224b8697765123ffe38705e34f870c5"
+        "sha256": "fe199d1b8002896cc6f17f560afed837deec2b483445b16e6632c6d38d190d8c"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
@@ -3750,10 +3750,9 @@
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
         "role": "Produces application-import and SDK-source health separately; one checker validates both exact parent/child identities.",
         "symbols": [
-          "_mcp_server_health",
-          "require_mcp_server_import_authority"
+          "_mcp_server_health"
         ],
-        "sha256": "78f80cc005c9041663f0791491e318c5ce30af262ea84293a064b20ea629c933"
+        "sha256": "3392b672272c6716b1eb8f7d29f74f377747a4380f521d5a825985370b43cbf0"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/dto/mcp.py",
@@ -3811,7 +3810,7 @@
       {
         "path": ".github/workflows/msix.yml",
         "role": "Single reusable and standalone workflow owner for self-contained MSIX construction, Smart App Control CodeIntegrity + Bio-Formats Java signature verification, artifact retention, and fail-closed Microsoft Partner Center submission.",
-        "sha256": "dc27219c1d9e15e944c72c95943767ee8766e27d03f7dc4abe7ff9b823c2af53"
+        "sha256": "dee46e1f0b6f27486e7c31554f57ee8309db7e2258345c468894e65eb74c276f"
       },
       {
         "path": "packaging/msix/store-identity.json",
@@ -3936,12 +3935,12 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
-        "sha256": "f29ac7a6fabdc8208f0aa768ee1221fe995dff9eb45a03b3e674e1f5c74883e5",
+        "sha256": "c2a1253f26c9400c4c784b816375050b2e3c0489214cb6dc665016eb4740acfd",
         "role": "Generic callable signature-analysis ownership."
       },
       {
@@ -4000,7 +3999,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/runtime_server_service.py",
-        "sha256": "63346999759164d68a1eccf47301a1158af673001041ac876093eb62c780b1ab",
+        "sha256": "65190bd78b83a03114ad4c0b292ec0e9c4c1eab89a3df2f61c460e94fc81fb7b",
         "role": "Bounded runtime-server and paused-debug inspection service."
       },
       {
@@ -4051,7 +4050,7 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323",
+        "sha256": "7ac5cd3b397d534eb200c36177e359894890276647ceebd2bc61bbe05cafbdf1",
         "role": "Memory decorator that declares pyclesperanto input, output, and execution roles."
       },
       {
@@ -4061,7 +4060,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "Compiler-visible projection of all declared callable memory roles."
       },
       {
@@ -4081,7 +4080,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193",
+        "sha256": "1e415f809fbfcb10a9a69a5f6b5374ab51eca73d9dcc71d3948fd309199e9dec",
         "role": "Merges runtime-owned parameter exclusions onto callable adapters."
       },
       {
@@ -4091,12 +4090,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316",
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3",
         "role": "Compiled invocation device assignment/scope and config override extraction before public kwargs validation."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_core_executor.py",
-        "sha256": "e39eeb796a7d023e92ecf5a48b42353a9c48b378b9d1eee7d197dd581aea2e67",
+        "sha256": "17d0060be5e507658377b1fb4e82f970e893f69152b413aa2ec55e984efe2bd8",
         "role": "Invokes the actual callable inside its compiled device scope."
       },
       {
@@ -4138,7 +4137,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15",
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -4191,12 +4190,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9",
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e",
         "role": "CompilationSession assembles typed plans from resolved declarations; ResolvedPipelineDefinition is defined separately."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914",
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385",
         "role": "Defines ResolvedPipelineDefinition and its compilation-scope/declaration invariants, separately from session assembly."
       },
       {
@@ -4227,12 +4226,12 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9",
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e",
         "role": "CompilationSession assembles typed plans from resolved declarations; ResolvedPipelineDefinition is defined separately."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914",
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385",
         "role": "Defines ResolvedPipelineDefinition and its compilation-scope/declaration invariants, separately from session assembly."
       },
       {
@@ -4247,17 +4246,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_projection.py",
-        "sha256": "9027a9ee607ea94db6e68b9cb2d9d0faf06d1edcef968f708d1bb58e2e376f31",
+        "sha256": "8fb4519537ae87b9603a887feb285137a7fc188bad82a31c51752cc957c4c3d0",
         "role": "Runtime-slice projection boundary between owned RuntimeSliceProjectableValue payloads and foreign values."
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_plane_projection.py",
-        "sha256": "dfcb7c90a249fc4c9fba2cd3e43406179bee7f363ba1f585622d2086b11429c7",
+        "sha256": "348e959ab8efe2c4bce06e480167f452394ae092f9916f567d9d6d8594fb90ce",
         "role": "RuntimeSliceProjectableValue hierarchy and RuntimePlaneAxis declarations."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7",
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90",
         "role": "Callable ABI and input/output/execution framework declaration authority."
       },
       {
@@ -4308,12 +4307,12 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_plane_projection.py",
-        "sha256": "dfcb7c90a249fc4c9fba2cd3e43406179bee7f363ba1f585622d2086b11429c7",
+        "sha256": "348e959ab8efe2c4bce06e480167f452394ae092f9916f567d9d6d8594fb90ce",
         "role": "RuntimeSliceProjectableValue hierarchy and RuntimePlaneAxis declarations."
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_projection.py",
-        "sha256": "9027a9ee607ea94db6e68b9cb2d9d0faf06d1edcef968f708d1bb58e2e376f31",
+        "sha256": "8fb4519537ae87b9603a887feb285137a7fc188bad82a31c51752cc957c4c3d0",
         "role": "RuntimeSliceProjection boundary between owned RuntimeSliceProjectableValue payloads and foreign values."
       }
     ],
@@ -4339,27 +4338,27 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f",
+        "sha256": "b7883b327096a8ef03eeef4dde8f505812bb2b21a52be14bc2d0e5fa8a4a91df",
         "role": "Defines source origins/assignments and NamedSourceBinding; selectors and source pairing/plan declarations have separate modules."
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81",
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4",
         "role": "Composes source configuration into pipeline/global/step declarations; source field definitions remain in dataset_sources/source_bindings_config.py."
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_binding_workspace.py",
-        "sha256": "62e56beb31e8bbb622507bc0c8b8b467f4a512db55bcfe057bf1b7e708bafcc6",
+        "sha256": "2858df4013d18b4ffa701a1909d014712525c01ec9ef56400c0ae68e1d369792",
         "role": "Compiled virtual source workspace materialization and binding projection strategies."
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection.py",
-        "sha256": "fc18ed143e758dafb7b32c92dd0ac5e6d035b939f1bb649bae35d3e6e39e6747",
+        "sha256": "5039538b478138947217c9dc681b3179bbd0b4e3ccabdf89edf32a4059e76534",
         "role": "VirtualWorkspaceSourceProjection mapping virtual paths to source references and provenance."
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner.py",
-        "sha256": "0a9c1bce43b38ebbe2bd1c68cf4194a244ff9f71d1fe5b93dd67c1dce91454c5",
+        "sha256": "658a470ae34be2704e3e9e7928932f2cfe35afe25d15804601795ce51f04f9ef",
         "role": "Compiled source satisfaction, artifact edge, path, grouping, and plan decisions."
       },
       {
@@ -4369,17 +4368,17 @@
       },
       {
         "path": "external/PolyStore/src/polystore/virtual_workspace.py",
-        "sha256": "4985d155dd36a97629614f3442b1685ea18a66c145fda9c9140c566a32bc089e",
+        "sha256": "7a689acfe6142cd11ced2e1416e4533a20a6d1b6b1d78e98007f13f006ff8b5f",
         "role": "PolyStore-owned SourcePixelRef and generic virtual-workspace pixel loading."
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
-        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f",
+        "sha256": "798694e3954fc0b3b257cdaf28cf35fe71f22b4cb404339ee1361685dfe6f5e4",
         "role": "Defines SourceBindingsConfig and StepSourceBindingsConfig; pipeline_config consumes these declarations rather than owning their fields."
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_binding_plans.py",
-        "sha256": "420938dbeb8d1f98996f537f6a74de48ab0fc1104aec21cc351646c2b3c13ef0",
+        "sha256": "4bfac7a00586bc75be0ad40dbc975d3eb3b5c12a0910355a3c7f06cd73acbdd2",
         "role": "Declares compiled binding/universe plans and their exact semantic fields."
       }
     ],

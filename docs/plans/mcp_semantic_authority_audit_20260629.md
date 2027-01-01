@@ -212,7 +212,7 @@ rg -n "get_agent_capability\\(\"openhcs_|tool_name: ClassVar|tool_name = \"openh
 
 2026-06-29 reinvestigation:
 
-- `AgentCapabilityDeclaration` is currently the operation-like authority for
+- `AgentCapability` is currently the operation-like authority for
   the exposed agent/MCP surface, with 79 declarations.
 - `UiBridgeOperationContractABC` is already a headless operation contract
   registry for 26 UI bridge operations.
