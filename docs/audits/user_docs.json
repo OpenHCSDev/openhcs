@@ -9345,7 +9345,7 @@
       {
         "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
         "role": "Read microscopy viewer config declarations and inherited field choices; concrete per-viewer sections are distinct from shared streaming defaults.",
-        "sha256": "a172f9919608d2a8ea8cc9e45511791d8cc9d8b1c63964232dfb53406d2bb06c"
+        "sha256": "d8b9af09969d93e89c930a8217630069b27bb237c90c009abc058cf5ba03f73a"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
