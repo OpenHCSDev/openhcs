@@ -61,7 +61,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a",
+        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c",
         "role": "Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -2151,7 +2151,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Actual OpenHCS/Microscopy activation before application use; comments are not substituted for execution order.",
-        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a"
+        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -4763,7 +4763,7 @@
       },
       {
         "path": "openhcs/__init__.py",
-        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a",
+        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c",
         "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
       },
       {
@@ -6996,7 +6996,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Retained whole current source comparison with four actual successful read calls matched byte-for-byte: configured endpoint allocation, paint/catalogue/log boundary, live desktop MCP operation, new-window identity, PNG metadata/bytes/hash and owned cleanup. The new-window check does not prove an editor class.",
-        "sha256": "3454ba2bb9098c682161bb3dd2cdf0bbb4414c9b2d38fb805844482e4b096d0a"
+        "sha256": "b10bee9cbbe32ef0a4d00a9bf1135639ab0a9dc729a0f9a107874d695f015893"
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
@@ -7996,7 +7996,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Package import activates the OpenHCS Application before importing axis/domain registrations; selected Sphinx configuration imports this package for its version.",
-        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a"
+        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -8538,7 +8538,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Activates the OpenHCS process environment and projects dependency policy before application/domain activation; not a guarantee that custom Python cannot import GPU libraries.",
-        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a"
+        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c"
       },
       {
         "path": "openhcs/utils/environment.py",
@@ -9345,7 +9345,7 @@
       {
         "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
         "role": "Read microscopy viewer config declarations and inherited field choices; concrete per-viewer sections are distinct from shared streaming defaults.",
-        "sha256": "d8b9af09969d93e89c930a8217630069b27bb237c90c009abc058cf5ba03f73a"
+        "sha256": "a172f9919608d2a8ea8cc9e45511791d8cc9d8b1c63964232dfb53406d2bb06c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",

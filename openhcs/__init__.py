@@ -36,6 +36,10 @@ import arraypipe.array_artifacts.payload_kinds  # noqa: E402, F401
 import arraypipe.array_artifacts.payload_relations  # noqa: E402, F401
 
 Microscopy.activate_entry_point()
+if "arraypipe.config.pipeline_config" in sys.modules:
+    from objectstate.lazy_factory import _inject_all_pending_fields as _flush_domain_config_fields
+
+    _flush_domain_config_fields()
 
 # Domain members that register into kernel families needing the active axis family.
 import openhcs.domains.microscopy.roi  # noqa: E402, F401

@@ -173,9 +173,12 @@ class FijiStreamingConfig(
 
 def __getattr__(name: str):
     if name.startswith("Lazy"):
-        import arraypipe.config.pipeline_config
+        import arraypipe.config.pipeline_config as _pipeline_config
         import arraypipe.config.streaming_config_base  # noqa: F401
+        from objectstate.lazy_factory import _inject_all_pending_fields
 
+        _pipeline_config.register_active_domain_config_sections()
+        _inject_all_pending_fields()
         if name in globals():
             return globals()[name]
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

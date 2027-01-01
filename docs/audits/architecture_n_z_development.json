@@ -3648,7 +3648,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a"
+        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -3719,7 +3719,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "3454ba2bb9098c682161bb3dd2cdf0bbb4414c9b2d38fb805844482e4b096d0a"
+        "sha256": "b10bee9cbbe32ef0a4d00a9bf1135639ab0a9dc729a0f9a107874d695f015893"
       },
       {
         "path": ".github/dependabot.yml",
