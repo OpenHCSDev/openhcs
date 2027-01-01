@@ -2421,7 +2421,7 @@
       },
       {
         "path": "scripts/smoke_installed_desktop.py",
-        "sha256": "cff48c4ca0587e54e7098cedf63ccba5d911f5114985b83623dca3e8145b2a12",
+        "sha256": "f12ef77b793cc5fad616e2a2fb441708bf343017e09d2789c2f42f7605b35aed",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority."
       },
       {
@@ -3648,7 +3648,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "9403a8d85641fdccaf16d5261fe6de3aa0c60eacc4ae6ff61b63154b68154f1c"
+        "sha256": "11d17bc56cae06712ffb42f67daec0ade01fcbf3835273699e03f720ca11db2a"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -3719,7 +3719,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "b10bee9cbbe32ef0a4d00a9bf1135639ab0a9dc729a0f9a107874d695f015893"
+        "sha256": "4c49e6170ec07a24de84e3b8debf659552ab86f31c869d63af9a3de0219fddcb"
       },
       {
         "path": ".github/dependabot.yml",

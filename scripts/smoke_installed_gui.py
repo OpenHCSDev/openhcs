@@ -9,12 +9,13 @@ import os
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
-from types import SimpleNamespace
 
-INSTALLED_GUI_SMOKE_TIMING = SimpleNamespace(
-    operation_timeout_seconds=600.0,
-    process_exit_grace_seconds=30.0,
-    subprocess_timeout_seconds=630.0,
+os.environ.setdefault("OPENHCS_CPU_ONLY", "true")
+
+import openhcs  # noqa: E402, F401
+from arraypipe.qt.installed_smoke import (  # noqa: E402
+    INSTALLED_GUI_SMOKE_TIMING,
+    run_installed_gui_smoke,
 )
 
 
@@ -40,9 +41,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Maximum time for painted GUI readiness and live MCP operation.",
     )
     args = parser.parse_args(argv)
-    os.environ["OPENHCS_CPU_ONLY"] = "true"
-    from arraypipe.qt.installed_smoke import run_installed_gui_smoke
-
     original_working_directory = Path.cwd()
     evidence_directory = args.evidence_directory.resolve()
     with tempfile.TemporaryDirectory(prefix="openhcs-installed-gui-") as directory:
