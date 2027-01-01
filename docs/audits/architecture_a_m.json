@@ -455,7 +455,7 @@
           "consolidate_runtime_analysis_table_output_groups",
           "consolidate_analysis_source_groups"
         ],
-        "sha256": "e226156baba4c8285ecb9a19e61b653dbf17865557867905461c4215c2466e8b"
+        "sha256": "f62e0f7b070b4a33718cd3a111f84c73f436d3541a7baba8e93a55a6993d57e9"
       },
       {
         "path": "openhcs/processing/backends/analysis/consolidate_plate_summaries.py",
@@ -4324,12 +4324,12 @@
       {
         "path": "benchmark/contracts/control.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "d5627f3fe5afc0fb15cbcbec7956bb5db18c7e2d2002fd00c3f18faa8d44efb3"
+        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6"
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5"
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",
@@ -4722,12 +4722,12 @@
       {
         "path": "benchmark/contracts/control.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "d5627f3fe5afc0fb15cbcbec7956bb5db18c7e2d2002fd00c3f18faa8d44efb3"
+        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6"
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5"
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",

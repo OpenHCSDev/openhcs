@@ -25,7 +25,7 @@ COMPARISON_SUITE_RUN_RECEIPT_SCHEMA_VERSION = (
 ComparisonSuiteRunStatus = StudioRunPhase
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SchemaVersionedContract:
     """Shared schema version field across persisted benchmark receipts."""
 
@@ -71,6 +71,7 @@ class ComparisonSuiteRun:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ComparisonSuiteRunReceipt(ComparisonSuiteRun, SchemaVersionedContract):
     """Typed, round-trippable provenance and lifecycle record for one run."""
+
     status: ComparisonSuiteRunStatus
     completed_observation_count: int
     updated_at_epoch_seconds: float

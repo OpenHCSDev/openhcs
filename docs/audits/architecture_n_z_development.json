@@ -3154,7 +3154,7 @@
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
-        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6",
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5",
         "role": "Owns the common comparison-run declaration and typed persisted lifecycle receipt."
       },
       {
@@ -3729,7 +3729,7 @@
       {
         "path": "tests/invariants/test_ci_action_pinning.py",
         "role": "Repository-wide proof that external workflow dependencies use immutable identities, context-aware validation has a pinned owner, and expression-bearing run blocks respect GitHub's hosted parser ceiling.",
-        "sha256": "ef540fdc31ce7415adf55e8a6dd16f6524cc44d833e0b94c4e778a7435ba2799"
+        "sha256": "278257570d4a4611593e22c0f9576903c29f70f054ea6ea1d1312453510fa735"
       },
       {
         "path": "packaging/installers/windows/Sign-Installer.ps1",

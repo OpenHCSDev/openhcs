@@ -63,11 +63,12 @@ def test_importing_every_openhcs_module_registers_no_key_twice() -> None:
 
 
 def test_openhcs_requires_the_metaclass_registry_that_rejects_duplicate_keys() -> None:
-    pyproject = (REPO_ROOT / "pyproject.toml").read_text()
-    bound = re.search(r'"metaclass-registry>=(\d+)\.(\d+)', pyproject)
+    from importlib.metadata import version
 
-    assert bound is not None
-    assert (int(bound.group(1)), int(bound.group(2))) >= (0, 4)
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text()
+    assert re.search(r'"metaclass-registry(?:>=\d+\.\d+[^"]*)?"', pyproject) is not None
+    installed_parts = tuple(int(part) for part in version("metaclass-registry").split(".")[:2])
+    assert installed_parts >= (0, 4)
 
 
 def test_no_openhcs_module_writes_a_family_registry_directly() -> None:

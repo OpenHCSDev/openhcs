@@ -98,12 +98,12 @@
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Owns typed run provenance, lifecycle status, exact rerun arguments, and receipt validation.",
-        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6"
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5"
       },
       {
         "path": "benchmark/contracts/control.py",
         "role": "Declares the typed benchmark inspection request and result exposed through MCP.",
-        "sha256": "d5627f3fe5afc0fb15cbcbec7956bb5db18c7e2d2002fd00c3f18faa8d44efb3"
+        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
       },
       {
         "path": "benchmark/control.py",

@@ -11,7 +11,7 @@ from benchmark.contracts.run_artifacts import (
     MeasuredPipelineRunArtifact,
     StructuredArtifactFormat,
 )
-from benchmark.contracts.run_receipt import ComparisonSuiteRunStatus, SchemaVersionedContract
+from benchmark.contracts.run_receipt import ComparisonSuiteRunStatus
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,9 +36,10 @@ class BenchmarkCaseSummary:
 
 
 @dataclass(frozen=True, slots=True)
-class BenchmarkCaseCatalog(SchemaVersionedContract):
+class BenchmarkCaseCatalog:
     """Read-only selected work; no dataset acquisition or run submission."""
 
+    schema_version: str
     manifest_path: str
     cases: tuple[BenchmarkCaseSummary, ...]
     warnings: tuple[str, ...]
@@ -81,9 +82,10 @@ class BenchmarkStructuredArtifact:
 
 
 @dataclass(frozen=True, slots=True)
-class BenchmarkRunInspection(SchemaVersionedContract):
+class BenchmarkRunInspection:
     """Agent-facing projection of benchmark progress, rerun data, and outputs."""
 
+    schema_version: str
     output_dir: str
     suite_id: str | None
     recorded_status: ComparisonSuiteRunStatus | None
@@ -101,9 +103,10 @@ class BenchmarkRunInspection(SchemaVersionedContract):
 
 
 @dataclass(frozen=True, slots=True)
-class BenchmarkRunReport(SchemaVersionedContract):
+class BenchmarkRunReport:
     """Bounded human-readable report derived from a comparison-run receipt."""
 
+    schema_version: str
     output_dir: str
     markdown: str
     warnings: tuple[str, ...]
@@ -137,9 +140,10 @@ class MeasuredSourceEvidence:
 
 
 @dataclass(frozen=True, slots=True)
-class MeasuredPipelineRunInspection(SchemaVersionedContract):
+class MeasuredPipelineRunInspection:
     """Receipt/source/job-evidence inspection; output files are not verified."""
 
+    schema_version: str
     output_dir: str
     receipt: MeasuredPipelineRunReceipt | None
     unreceipted_artifacts: tuple[MeasuredPipelineRunArtifact, ...]
@@ -153,9 +157,10 @@ class MeasuredPipelineRunInspection(SchemaVersionedContract):
 
 
 @dataclass(frozen=True, slots=True)
-class MeasuredPipelineRunReport(SchemaVersionedContract):
+class MeasuredPipelineRunReport:
     """Human-readable report derived from the same typed inspection."""
 
+    schema_version: str
     output_dir: str
     markdown: str
     warnings: tuple[str, ...]
