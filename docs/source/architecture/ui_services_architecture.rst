@@ -38,7 +38,7 @@ This boundary is deliberately one-way. OpenHCS must not copy generic form
 metadata, column-presentation preferences, responsive breakpoints, or window
 lifecycle tables. pyqt-reactive must not import OpenHCS configuration classes or
 pipeline workflows. See
-:external+objectstate:doc:`ObjectState state management <state_management>` and
+:external+objectstate:doc:`ObjectState state management <how_to/manage_scopes_and_history>` and
 :external+pyqt-reactive:doc:`pyqt-reactive parameter-form services
 <architecture/parameter_form_service_architecture>` for the reusable owners.
 

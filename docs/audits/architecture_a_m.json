@@ -1904,7 +1904,7 @@
   },
   {
     "path": "docs/source/architecture/component_configuration_framework.rst",
-    "source_sha256": "1334fb249990281c1c8e23c74b3cb2da71aaa1fed73d58ea79b0177dc5e7bfa4",
+    "source_sha256": "b7dff0acc86a30317c268c9b54efef469f8f63b578685d68c0326b6c71287848",
     "audience": [
       "OpenHCS maintainers following the extracted component-configuration URL"
     ],
@@ -2375,7 +2375,7 @@
   },
   {
     "path": "docs/source/architecture/configuration_framework.rst",
-    "source_sha256": "76255a82c6f9d5c2032ba2c31a5c5c8a08442ba463f62f65995b54e26ea74363",
+    "source_sha256": "d6a3e2c1b9365b4b206efe47fd7d81d567c867b22b12bf6adb03aea96eb6fabb",
     "audience": [
       "OpenHCS maintainers following the extracted configuration-framework URL"
     ],
@@ -2422,7 +2422,7 @@
   },
   {
     "path": "docs/source/architecture/context_system.rst",
-    "source_sha256": "dd532f01302a0aedf0ed9e42a478808557aa7a9b16554e274117e142e3fb57e8",
+    "source_sha256": "c710b503696d9016541ca91767b85a3b48adbaabd9835e478878d37774e34396",
     "audience": [
       "OpenHCS maintainers following the extracted context-system URL"
     ],
@@ -2623,7 +2623,7 @@
   },
   {
     "path": "docs/source/architecture/dynamic_dataclass_factory.rst",
-    "source_sha256": "cf60e0c66a1f0d8a4cc586619de26fcb176b38543c4f807d12f8da7a5053dc26",
+    "source_sha256": "53fc4204a222426de255a197c1d935948036099ae685a3f9595432916f7db207",
     "audience": [
       "OpenHCS maintainers following the extracted dynamic-dataclass URL"
     ],
@@ -4802,7 +4802,7 @@
       {
         "path": "benchmark/equivalence/measurement_rows.py",
         "role": "Selected dispatch and long/static-wide record projections into the shared fact model; not all row-schema/formatting algorithms. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "cbb529ad66c3c7d9b7f2b9f3bd3eae99ef1127947dc4b7288c606f1ce12792bd"
+        "sha256": "20cb7b759648007f9de436fe8e96599e8ed3afb6ce87d9f4a9a16328e0c6a322"
       },
       {
         "path": "benchmark/equivalence/object_label_measurements.py",

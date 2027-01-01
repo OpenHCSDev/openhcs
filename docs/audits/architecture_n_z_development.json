@@ -2066,7 +2066,7 @@
   },
   {
     "path": "docs/source/architecture/ui_services_architecture.rst",
-    "source_sha256": "cc42bf2729fe4b7515e57c3efb0af4c240ea4812f76b554209fe7540a5c54d24",
+    "source_sha256": "cde49836954a4361cfc30fcd8898dce7a0754e24b9cf35e5bc892652483e903a",
     "audience": [
       "OpenHCS desktop, ObjectState, and UI-service maintainers"
     ],
@@ -3693,7 +3693,7 @@
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Declares installed package/protocol checks and optional measured execution. Both stdio clients use the shared SDK lifetime owner; typed workflow completion, separate success guards and receipt identity checks remain. This is source evidence, not installed measured-path acceptance.",
-        "sha256": "b8e7a8d45a70a4bd24b10238fc29050cebdca63f2f6153f27f7c24cd2e92905e"
+        "sha256": "cb59ac451c81d036d2729ccf3343cb49f7ff90c78c50962db1f8426e3001c60c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
@@ -3719,7 +3719,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "771e67996783a3aee5adea43fd85b418dbd141815a2f5cff3a9150258f709f3e"
+        "sha256": "3454ba2bb9098c682161bb3dd2cdf0bbb4414c9b2d38fb805844482e4b096d0a"
       },
       {
         "path": ".github/dependabot.yml",

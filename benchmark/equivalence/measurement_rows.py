@@ -26,7 +26,6 @@ from arraypipe.equivalence.keys import (
 )
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 from arraypipe.equivalence.feature_projection import (
-    RuntimeMeasurementFeatureProjection,
     RuntimeLongFormMeasurementFeatureProjection,
     RuntimeMeasurementNameProjection,
 )
@@ -41,7 +40,6 @@ from arraypipe.measurements.measurement_row_values import (
     MeasurementRowObjectLabel,
     MeasurementRowObjectName,
     MeasurementRowSourceImageName,
-    measurement_row_has_long_form_measurement_fields,
 )
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -63,6 +61,64 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from types import MappingProxyType
+
+
+def _wide_form_measurement_feature_key(
+    field_name: str,
+    subject: RuntimeMeasurementSubjectKey,
+    *,
+    policy: RuntimeEquivalencePolicy,
+    qualifiers: tuple[str, ...],
+    source_name: str | None,
+    known_source_names: tuple[str, ...],
+) -> RuntimeMeasurementFeatureKey | None:
+    long_form = RuntimeLongFormMeasurementFeatureProjection(
+        field_name,
+        subject,
+        policy=policy,
+        qualifiers=qualifiers,
+        source_name=source_name,
+        known_source_names=known_source_names,
+    )
+    aggregate_key = long_form.aggregate_key()
+    if aggregate_key is not None:
+        return aggregate_key
+    feature_name, projected_source = RuntimeMeasurementNameProjection.from_feature_name(
+        field_name,
+        policy,
+        source_name,
+        known_source_names,
+    ).project()
+    if qualifiers:
+        feature_name, projected_source = RuntimeMeasurementNameProjection.from_feature_name(
+            "_".join((feature_name, *qualifiers)),
+            policy,
+            projected_source,
+            known_source_names,
+        ).project()
+    stripped_name = subject.for_subject_strip_subject_suffix_feature_name(feature_name)
+    if not stripped_name:
+        return None
+    return RuntimeMeasurementFeatureKey.from_source_qualified_feature(
+        subject,
+        stripped_name,
+        projected_source,
+        policy.measurement_dialect,
+        qualifiers=qualifiers,
+    )
+
+
+def _measurement_row_has_long_form_fields(row: Mapping[str, object]) -> bool:
+    if any(
+        field_name in row for field_name in MeasurementRowAxisField.feature_name_field_names()
+    ) and any(field_name in row for field_name in MeasurementRowValueField.field_names()):
+        return True
+    normalized_fields = frozenset(
+        normalize_runtime_identifier(str(field_name)) for field_name in row
+    )
+    return bool(
+        normalized_fields & MeasurementRowAxisField.normalized_feature_name_field_names()
+    ) and bool(normalized_fields & MeasurementRowValueField.normalized_field_names())
 from typing import Generic
 
 from benchmark.equivalence.measurement_facts import (
@@ -886,7 +942,7 @@ class RuntimeMeasurementRowMapping:
         return self.object_label() is not None
 
     def has_long_form_measurement_fields(self) -> bool:
-        return measurement_row_has_long_form_measurement_fields(self.row)
+        return _measurement_row_has_long_form_fields(self.row)
 
     def declared_value(
         self,
@@ -1691,7 +1747,7 @@ class RuntimeRowProjectionContext(RuntimeWideRowProjection):
         )
         key = self.key_cache.get(cache_key, _CACHE_MISS)
         if key is _CACHE_MISS:
-            key = RuntimeMeasurementFeatureProjection(field_name, subject, policy=self.policy, qualifiers=qualifiers, source_name=self.source_name, known_source_names=self.known_source_names).key()
+            key = _wide_form_measurement_feature_key(field_name, subject, policy=self.policy, qualifiers=qualifiers, source_name=self.source_name, known_source_names=self.known_source_names)
             self.key_cache[cache_key] = key
         return key
 

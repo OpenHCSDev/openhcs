@@ -6996,12 +6996,12 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Retained whole current source comparison with four actual successful read calls matched byte-for-byte: configured endpoint allocation, paint/catalogue/log boundary, live desktop MCP operation, new-window identity, PNG metadata/bytes/hash and owned cleanup. The new-window check does not prove an editor class.",
-        "sha256": "771e67996783a3aee5adea43fd85b418dbd141815a2f5cff3a9150258f709f3e"
+        "sha256": "3454ba2bb9098c682161bb3dd2cdf0bbb4414c9b2d38fb805844482e4b096d0a"
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Retained complete d834 helper plus complete landed cba delta compared: new StdioClientSession transport/session binding and typed DatasetListState/operation-owned completion replace prior raw row checks. Fresh full-surface benchmark checks and optional measured-mode boundary are unchanged; no execution is inferred.",
-        "sha256": "b8e7a8d45a70a4bd24b10238fc29050cebdca63f2f6153f27f7c24cd2e92905e"
+        "sha256": "cb59ac451c81d036d2729ccf3343cb49f7ff90c78c50962db1f8426e3001c60c"
       },
       {
         "path": "openhcs_desktop_contract/installation.py",

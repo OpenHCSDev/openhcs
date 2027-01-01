@@ -3,7 +3,7 @@ Context management
 
 This page moved when its generic implementation was extracted.
 :external+objectstate:doc:`ObjectState's architecture documentation
-<architecture>` owns generic configuration-context management. OpenHCS
+<explanation/dual_axis_inheritance>` owns generic configuration-context management. OpenHCS
 documents only the domain declarations, adapters, and cross-package invariants
 that compose it.
 

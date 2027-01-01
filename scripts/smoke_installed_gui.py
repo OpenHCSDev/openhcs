@@ -201,14 +201,7 @@ class InstalledGuiSnapshotEvidenceAuthority:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class InstalledFunctionCatalogSmokeResult:
-    """Evidence that the GUI-prewarmed endpoint catalogue is usable."""
-
-    resolved_function_id: str
-    resolved_import_path: str
-    revision: str
-    total: int
+from arraypipe.qt.installed_smoke import InstalledFunctionCatalogSmokeResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,41 +240,17 @@ class InstalledExecutionServerLogEvidence:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class InstalledLiveMcpSmokeResult:
-    """Typed evidence from the packaged MCP operating the live packaged GUI."""
-
-    action_status: str
-    bridge_count: int
-    bridge_port: int
-    bridge_reachable: bool
-    bridge_transport: str
-    execution_server_log: InstalledExecutionServerLogEvidence
-    function_catalog: InstalledFunctionCatalogSmokeResult
-    health_status: str
-    mcp_server_source_path: str
-    mcp_server_version: str
-    snapshots: tuple[UiWindowSnapshotResult, ...]
-    window_count_after_action: int
-    window_count_before_action: int
+from arraypipe.qt.installed_smoke import InstalledLiveMcpSmokeResult
 
 
-@dataclass(frozen=True, slots=True)
-class InstalledGuiSmokeResult:
-    """Validated installed-GUI and packaged-MCP lifecycle evidence."""
+from arraypipe.qt.installed_smoke import InstalledGuiSmokeResult as _ArrayPipeInstalledGuiSmokeResult
 
-    execution_port: int
-    execution_transport: str
-    exit_code: int
+
+@dataclass(frozen=True, kw_only=True)
+class InstalledGuiSmokeResult(_ArrayPipeInstalledGuiSmokeResult):
+    """OpenHCS GUI smoke receipt extending ArrayPipe InstalledGuiSmokeResult."""
     openhcs_version: str
     package_path: str
-    qt_platform: str
-    ready: bool
-    startup_error: str | None
-    timed_out: bool
-    visible: bool
-    live_mcp: InstalledLiveMcpSmokeResult
-
     def payload(self, *, working_directory: Path) -> dict[str, JsonValue]:
         """Project the typed result into the script's JSON boundary."""
 
@@ -668,7 +637,7 @@ def run_installed_live_mcp_smoke(
                 "Installed GUI and MCP versions diverged: "
                 f"gui={installed_version} mcp={health.application_version}"
             )
-        from arraypipe.mcp.server import require_mcp_server_import_authority
+        from arraypipe.mcp.dev_client_models import require_mcp_server_import_authority
         from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
         require_mcp_server_import_authority(health, OpenHCSRuntimeImportAuthority.current())
         server_source_path = Path(health.server_source_path).resolve()
@@ -906,9 +875,7 @@ def run_installed_gui_smoke(
                         journal=journal,
                     )
                 )
-            except (
-                Exception  # noqa: BLE001 - thread boundary reports failures
-            ) as error:
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError, AssertionError) as error:
                 result = error
             completion.completed.emit(result)
 

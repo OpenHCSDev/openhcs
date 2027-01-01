@@ -3,7 +3,7 @@ Dynamic dataclass factories
 
 This page moved when its generic implementation was extracted.
 :external+objectstate:doc:`ObjectState's architecture documentation
-<architecture>` owns generic lazy-dataclass generation and resolution. OpenHCS
+<explanation/dual_axis_inheritance>` owns generic lazy-dataclass generation and resolution. OpenHCS
 documents only the domain declarations, adapters, and cross-package invariants
 that compose it.
 

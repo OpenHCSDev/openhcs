@@ -23,7 +23,7 @@ from arraypipe.execution.input_workspace import (
     InputWorkspacePreparationResult,
 )
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
-from arraypipe.dataset_sources.source_matching import source_component_metadata_values
+from arraypipe.dataset_sources.source_matching import SourceMetadataFields
 from arraypipe.array_steps.function_step import FunctionStep
 from polystore.streaming.identity import StreamProducerIdentity
 
@@ -222,7 +222,7 @@ def _materialized_well_labels(
         {
             value
             for metadata in prepared.materialization.source_metadata.values()
-            for value in source_component_metadata_values(
+            for value in SourceMetadataFields.component_values(
                 metadata,
                 Microscopy.Well,
             )
