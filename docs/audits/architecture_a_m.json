@@ -1126,7 +1126,7 @@
       {
         "path": "openhcs/interop/cellprofiler/workspace_export.py",
         "role": "Selected source/declaration spans: render_cpa_workspace. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "13753b0807a90057f50e30962126c8f8deb3c64dfa9afcea08b574a56b4062b9"
+        "sha256": "1b9a8622f13fdb0e6c9401d9ddcd4f5aa0c070f454c88b10a8df44cf6c2ad319"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/io_and_display/export_to_database.py",
@@ -4324,17 +4324,17 @@
       {
         "path": "benchmark/contracts/control.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
+        "sha256": "d5627f3fe5afc0fb15cbcbec7956bb5db18c7e2d2002fd00c3f18faa8d44efb3"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "10ee844c95d38192c511ba41886ec2de95e4fda0de24fed02472c18345b50566"
+        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6"
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+        "sha256": "13fafd90344c375852d442fa4b401931db4a8a36feeec0fde4c1df04d27b07ee"
       },
       {
         "path": "benchmark/contracts/run_artifacts.py",
@@ -4722,17 +4722,17 @@
       {
         "path": "benchmark/contracts/control.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
+        "sha256": "d5627f3fe5afc0fb15cbcbec7956bb5db18c7e2d2002fd00c3f18faa8d44efb3"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "10ee844c95d38192c511ba41886ec2de95e4fda0de24fed02472c18345b50566"
+        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6"
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+        "sha256": "13fafd90344c375852d442fa4b401931db4a8a36feeec0fde4c1df04d27b07ee"
       },
       {
         "path": "benchmark/contracts/run_artifacts.py",
@@ -4802,7 +4802,7 @@
       {
         "path": "benchmark/equivalence/measurement_rows.py",
         "role": "Selected dispatch and long/static-wide record projections into the shared fact model; not all row-schema/formatting algorithms. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "50b49dc0fc613c507ac7eea9882f684b46a731b24a7c5e0b596aa3619c18831a"
+        "sha256": "cbb529ad66c3c7d9b7f2b9f3bd3eae99ef1127947dc4b7288c606f1ce12792bd"
       },
       {
         "path": "benchmark/equivalence/object_label_measurements.py",

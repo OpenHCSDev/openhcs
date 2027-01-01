@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.axes.component_group_scope import ComponentGroupScope
-from arraypipe.equivalence.cells import (
-    RuntimeCellSignature,
-    runtime_measurement_cell_signature,
-)
+from arraypipe.equivalence.cells import RuntimeCellSignature
 from arraypipe.equivalence.keys import RuntimeMeasurementSubjectKey
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
@@ -20,6 +17,7 @@ from arraypipe.object_labels.object_instances import ObjectInstanceKey
 
 from benchmark.equivalence.measurement_rows import (
     RuntimeMeasurementRowMapping,
+    runtime_measurement_cell_signature,
 )
 
 OBJECT_LABEL_ROW_IDENTITY_FIELD = "object_label"

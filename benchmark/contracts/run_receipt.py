@@ -10,10 +10,10 @@ import tempfile
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
-from enum import Enum
 from pathlib import Path
 from typing import Self
 
+from formbridge.remote_studio import StudioRunPhase
 from python_introspect import dataclass_from_mapping, to_jsonable
 
 
@@ -22,12 +22,14 @@ COMPARISON_SUITE_RUN_RECEIPT_SCHEMA_VERSION = (
 )
 
 
-class ComparisonSuiteRunStatus(Enum):
-    """Persisted lifecycle state for one comparison suite run."""
+ComparisonSuiteRunStatus = StudioRunPhase
 
-    RUNNING = "running"
-    FAILED = "failed"
-    COMPLETED = "completed"
+
+@dataclass(frozen=True, slots=True)
+class SchemaVersionedContract:
+    """Shared schema version field across persisted benchmark receipts."""
+
+    schema_version: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,10 +69,8 @@ class ComparisonSuiteRun:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ComparisonSuiteRunReceipt(ComparisonSuiteRun):
+class ComparisonSuiteRunReceipt(ComparisonSuiteRun, SchemaVersionedContract):
     """Typed, round-trippable provenance and lifecycle record for one run."""
-
-    schema_version: str
     status: ComparisonSuiteRunStatus
     completed_observation_count: int
     updated_at_epoch_seconds: float
@@ -81,6 +81,12 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRun):
 
     def __post_init__(self) -> None:
         ComparisonSuiteRun.__post_init__(self)
+        if self.status not in (
+            ComparisonSuiteRunStatus.RUNNING,
+            ComparisonSuiteRunStatus.FAILED,
+            ComparisonSuiteRunStatus.COMPLETED,
+        ):
+            raise ValueError(f"Unsupported comparison-suite status: {self.status!r}.")
         if self.schema_version != COMPARISON_SUITE_RUN_RECEIPT_SCHEMA_VERSION:
             raise ValueError(
                 f"Unsupported comparison-suite receipt schema: {self.schema_version!r}."

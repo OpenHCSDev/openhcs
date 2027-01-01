@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from benchmark.contracts.run_receipt import SchemaVersionedContract
+
 import json
 import re
 from collections.abc import Mapping
@@ -48,10 +50,8 @@ class MeasuredEndpointProvenance:
 
 
 @dataclass(frozen=True, slots=True)
-class MeasuredPipelineRunReceipt:
+class MeasuredPipelineRunReceipt(SchemaVersionedContract):
     """Success receipt; runtime job status remains with the execution service."""
-
-    schema_version: str
     run_id: str
     pipeline_name: str
     subject_id: str

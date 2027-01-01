@@ -200,6 +200,123 @@ class CropMask(ArtifactSidecarRole):
     name = "crop_mask"
 
 
+class CropShape(str, Enum):
+    RECTANGLE = "Rectangle"
+    ELLIPSE = "Ellipse"
+    IMAGE = "Image"
+    OBJECTS = "Objects"
+    CROPPING = "Previous cropping"
+
+    @property
+    def requires_crop_mask_sidecar(self) -> bool:
+        return self is type(self).CROPPING
+
+    def topology_input_binding_for(
+        self,
+        module_cls: type[CropModule],
+    ) -> SettingToKeywordBinding | None:
+        shape_cls = CropShape
+        if self in (shape_cls.RECTANGLE, shape_cls.ELLIPSE):
+            return None
+        if self is shape_cls.IMAGE:
+            return module_cls.mask_image_binding
+        if self is shape_cls.OBJECTS:
+            return module_cls.objects_binding
+        if self is shape_cls.CROPPING:
+            return module_cls.previous_image_binding
+        raise AssertionError(f"Unsupported Crop shape {self!r}.")
+
+    @property
+    def topology_artifact_type(self) -> type[ArtifactType] | None:
+        """Return the exact compiled artifact type required by this shape."""
+
+        shape_cls = CropShape
+        if self in (shape_cls.RECTANGLE, shape_cls.ELLIPSE):
+            return None
+        if self in (shape_cls.IMAGE, shape_cls.CROPPING):
+            return ImageArtifactType
+        if self is shape_cls.OBJECTS:
+            return ObjectLabelsArtifactType
+        raise AssertionError(f"Unsupported Crop shape {self!r}.")
+
+    def validate_topology_specs(
+        self,
+        specs: tuple[ArtifactSpec, ...],
+    ) -> None:
+        """Validate exact declared topology-input cardinality and role."""
+
+        artifact_type = self.topology_artifact_type
+        expected_count = 0 if artifact_type is None else 1
+        if len(specs) != expected_count:
+            raise ValueError(
+                f"Crop shape {self.value!r} requires {expected_count} topology "
+                f"input(s), got {tuple(spec.ref() for spec in specs)!r}."
+            )
+        if (
+            artifact_type is not None
+            and specs[0].artifact_type is not artifact_type
+        ):
+            raise TypeError(
+                f"Crop shape {self.value!r} requires "
+                f"{artifact_type.__name__}, got "
+                f"{specs[0].artifact_type.__name__}."
+            )
+
+    def mask(self, request: CropRequest, orig_image_pixels: np.ndarray) -> np.ndarray:
+        """Return a boolean crop mask for this shape mode."""
+        shape_cls = CropShape
+        if self is shape_cls.CROPPING:
+            return request.for_request_mask(orig_image_pixels)
+        if self is shape_cls.IMAGE:
+            return request.image_mask_crop(orig_image_pixels)
+        if self is shape_cls.OBJECTS:
+            return request.object_mask_crop(orig_image_pixels)
+        if self is shape_cls.RECTANGLE:
+            require_coordinate_cropping(request)
+            left, right = rectangle_pair(
+                request.left_right_rectangle_positions, "left_right_rectangle_positions"
+            )
+            top, bottom = rectangle_pair(
+                request.top_bottom_rectangle_positions, "top_bottom_rectangle_positions"
+            )
+            return rectangle_cropping(orig_image_pixels, (left, right, top, bottom))
+        if self is shape_cls.ELLIPSE:
+            require_coordinate_cropping(request)
+            return request.ellipse_mask_crop(orig_image_pixels)
+        raise NotImplementedError(f"Unsupported CellProfiler Crop shape {self.value!r}.")
+
+    def runtime_topology_inputs(
+        self,
+        values: tuple[np.ndarray | ObjectLabelValue, ...],
+    ) -> tuple[np.ndarray | None, ObjectLabelValue | None]:
+        """Bind the canonical topology sequence to its declared Crop role."""
+
+        artifact_type = self.topology_artifact_type
+        expected_count = 0 if artifact_type is None else 1
+        if len(values) != expected_count:
+            raise ValueError(
+                f"Crop shape {self.value!r} requires {expected_count} topology "
+                f"input(s), got {len(values)}."
+            )
+        if artifact_type is None:
+            return (None, None)
+        value = values[0]
+        if self is type(self).OBJECTS:
+            if not isinstance(value, ObjectLabelValue):
+                raise TypeError(
+                    f"Crop shape {self.value!r} requires ObjectLabelValue, "
+                    f"got {type(value).__name__}."
+                )
+            return (None, value)
+        if isinstance(value, ObjectLabelValue):
+            raise TypeError(
+                f"Crop shape {self.value!r} requires an image topology input, "
+                "not ObjectLabelValue."
+            )
+        return (value, None)
+
+
+
 class CropModule(
     StandardImageInputOutputSettingsMixin,
     NoObjectNameMeasurementRecordMixin,
@@ -242,120 +359,7 @@ class CropModule(
         runtime_parameter_name="topology_inputs",
     )
 
-    class Shape(str, Enum):
-        RECTANGLE = "Rectangle"
-        ELLIPSE = "Ellipse"
-        IMAGE = "Image"
-        OBJECTS = "Objects"
-        CROPPING = "Previous cropping"
-
-        @property
-        def requires_crop_mask_sidecar(self) -> bool:
-            return self is type(self).CROPPING
-
-        def topology_input_binding_for(
-            self,
-            module_cls: type[CropModule],
-        ) -> SettingToKeywordBinding | None:
-            shape_cls = CropModule.Shape
-            if self in (shape_cls.RECTANGLE, shape_cls.ELLIPSE):
-                return None
-            if self is shape_cls.IMAGE:
-                return module_cls.mask_image_binding
-            if self is shape_cls.OBJECTS:
-                return module_cls.objects_binding
-            if self is shape_cls.CROPPING:
-                return module_cls.previous_image_binding
-            raise AssertionError(f"Unsupported Crop shape {self!r}.")
-
-        @property
-        def topology_artifact_type(self) -> type[ArtifactType] | None:
-            """Return the exact compiled artifact type required by this shape."""
-
-            shape_cls = CropModule.Shape
-            if self in (shape_cls.RECTANGLE, shape_cls.ELLIPSE):
-                return None
-            if self in (shape_cls.IMAGE, shape_cls.CROPPING):
-                return ImageArtifactType
-            if self is shape_cls.OBJECTS:
-                return ObjectLabelsArtifactType
-            raise AssertionError(f"Unsupported Crop shape {self!r}.")
-
-        def validate_topology_specs(
-            self,
-            specs: tuple[ArtifactSpec, ...],
-        ) -> None:
-            """Validate exact declared topology-input cardinality and role."""
-
-            artifact_type = self.topology_artifact_type
-            expected_count = 0 if artifact_type is None else 1
-            if len(specs) != expected_count:
-                raise ValueError(
-                    f"Crop shape {self.value!r} requires {expected_count} topology "
-                    f"input(s), got {tuple(spec.ref() for spec in specs)!r}."
-                )
-            if (
-                artifact_type is not None
-                and specs[0].artifact_type is not artifact_type
-            ):
-                raise TypeError(
-                    f"Crop shape {self.value!r} requires "
-                    f"{artifact_type.__name__}, got "
-                    f"{specs[0].artifact_type.__name__}."
-                )
-
-        def mask(self, request: CropRequest, orig_image_pixels: np.ndarray) -> np.ndarray:
-            """Return a boolean crop mask for this shape mode."""
-            shape_cls = CropModule.Shape
-            if self is shape_cls.CROPPING:
-                return request.for_request_mask(orig_image_pixels)
-            if self is shape_cls.IMAGE:
-                return request.image_mask_crop(orig_image_pixels)
-            if self is shape_cls.OBJECTS:
-                return request.object_mask_crop(orig_image_pixels)
-            if self is shape_cls.RECTANGLE:
-                require_coordinate_cropping(request)
-                left, right = rectangle_pair(
-                    request.left_right_rectangle_positions, "left_right_rectangle_positions"
-                )
-                top, bottom = rectangle_pair(
-                    request.top_bottom_rectangle_positions, "top_bottom_rectangle_positions"
-                )
-                return rectangle_cropping(orig_image_pixels, (left, right, top, bottom))
-            if self is shape_cls.ELLIPSE:
-                require_coordinate_cropping(request)
-                return request.ellipse_mask_crop(orig_image_pixels)
-            raise NotImplementedError(f"Unsupported CellProfiler Crop shape {self.value!r}.")
-
-        def runtime_topology_inputs(
-            self,
-            values: tuple[np.ndarray | ObjectLabelValue, ...],
-        ) -> tuple[np.ndarray | None, ObjectLabelValue | None]:
-            """Bind the canonical topology sequence to its declared Crop role."""
-
-            artifact_type = self.topology_artifact_type
-            expected_count = 0 if artifact_type is None else 1
-            if len(values) != expected_count:
-                raise ValueError(
-                    f"Crop shape {self.value!r} requires {expected_count} topology "
-                    f"input(s), got {len(values)}."
-                )
-            if artifact_type is None:
-                return (None, None)
-            value = values[0]
-            if self is type(self).OBJECTS:
-                if not isinstance(value, ObjectLabelValue):
-                    raise TypeError(
-                        f"Crop shape {self.value!r} requires ObjectLabelValue, "
-                        f"got {type(value).__name__}."
-                    )
-                return (None, value)
-            if isinstance(value, ObjectLabelValue):
-                raise TypeError(
-                    f"Crop shape {self.value!r} requires an image topology input, "
-                    "not ObjectLabelValue."
-                )
-            return (value, None)
+    Shape = CropShape
 
     class Method(str, Enum):
         COORDINATES = "Coordinates"
@@ -385,7 +389,7 @@ class CropModule(
         SettingToKeywordBinding(
             shape_setting,
             "crop_shape",
-            cellprofiler_enum_setting_parser(Shape),
+            cellprofiler_enum_setting_parser(CropShape),
         ),
         SettingToKeywordBinding(
             method_setting,
@@ -437,10 +441,10 @@ class CropModule(
         )
 
     @classmethod
-    def shape(cls, module: ModuleBlock) -> CropModule.Shape:
-        return cls.Shape(
+    def shape(cls, module: ModuleBlock) -> CropShape:
+        return CropShape(
             optional_setting_value(module, cls.shape_setting)
-            or cls.Shape.RECTANGLE.value
+            or CropShape.RECTANGLE.value
         )
 
     @classmethod
@@ -605,7 +609,7 @@ class CropRequest:
 
     image: RuntimeArrayData
     mask_plane: np.ndarray | None = None
-    crop_shape: CropModule.Shape = CropModule.Shape.RECTANGLE
+    crop_shape: CropShape = CropShape.RECTANGLE
     cropping_method: CropModule.Method = CropModule.Method.COORDINATES
     removal_method: CropModule.RemovalMethod = CropModule.RemovalMethod.NO
     left_right_rectangle_positions: CropBoundaryPair = None
@@ -793,7 +797,7 @@ def crop_spatial_bounds(
 def crop(
     image: ImagePayload,
     topology_inputs: tuple[np.ndarray | ObjectLabelValue, ...] = (),
-    crop_shape: CropModule.Shape = CropModule.Shape.RECTANGLE,
+    crop_shape: CropShape = CropShape.RECTANGLE,
     cropping_method: CropModule.Method = CropModule.Method.COORDINATES,
     removal_method: CropModule.RemovalMethod = CropModule.RemovalMethod.NO,
     left_right_rectangle_positions: CropBoundaryPair = None,

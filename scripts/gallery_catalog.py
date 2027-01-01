@@ -45,6 +45,7 @@ from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
 from formbridge.bridge.identities import UiStableWindowIdentity
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from arraypipe.qt.windows.dual_editor_tabs import DualEditorTab
+import openhcs.application  # noqa: F401
 from openhcs.pyqt_gui.widgets.plate_manager import PlateViewerTab
 
 

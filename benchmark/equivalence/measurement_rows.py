@@ -6,12 +6,16 @@ from openhcs.core.boundary_coercion import require_instance
 
 
 from arraypipe.equivalence.cells import (
+    EmptyCellSignature,
+    NumberCellSignature,
     RuntimeCellSignature,
+    TextCellSignature,
+    canonical_scalar,
+    semantic_array_payload,
     measurement_numeric_runtime_value,
     measurement_table_cell_payload,
     runtime_cell_signature,
     runtime_measurement_cell_is_present,
-    runtime_measurement_cell_signature,
     runtime_measurement_value_is_present,
     runtime_numeric_text_value,
     runtime_value_is_mapping,
@@ -74,6 +78,33 @@ from benchmark.equivalence.measurement_facts import (
 )
 
 @lru_cache(maxsize=64)
+
+
+def runtime_measurement_cell_signature(
+    value: object,
+    policy: RuntimeEquivalencePolicy,
+) -> RuntimeCellSignature:
+    """Project one runtime measurement payload into a zero-pickle cell signature."""
+    scalar = canonical_scalar(value)
+    if scalar is None or isinstance(scalar, (str, bool, int, float)):
+        text = "" if scalar is None else str(scalar).strip()
+        numeric = runtime_numeric_text_value(text)
+        if numeric is None:
+            return EmptyCellSignature(text) if not text else TextCellSignature(text)
+        places = policy.numeric_decimal_places
+        rounded = round(float(numeric), places) if places is not None else float(numeric)
+        return NumberCellSignature(repr(0.0 if rounded == 0 else rounded))
+    array_payload = semantic_array_payload(scalar)
+    if array_payload is not None:
+        dtype, shape, digest = array_payload[1:]
+        dims = "x".join(str(axis) for axis in shape)
+        return TextCellSignature(f"array:{dtype}:{dims}:{digest}")
+    if runtime_value_is_mapping(scalar) or isinstance(scalar, (tuple, list)):
+        import hashlib, json
+        payload_json = json.dumps(measurement_table_cell_payload(scalar), sort_keys=True, default=repr)
+        digest = hashlib.blake2b(payload_json.encode("utf-8"), digest_size=32).hexdigest()
+        return TextCellSignature(f"{type(scalar).__name__}:{digest}")
+    return runtime_cell_signature(str(scalar), policy)
 
 def runtime_measurement_cell_signature_if_present(
     value: object,

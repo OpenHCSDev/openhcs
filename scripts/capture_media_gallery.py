@@ -7,6 +7,8 @@ derived media against one typed JSON manifest.
 """
 
 from __future__ import annotations
+
+from formbridge.bridge.dto import UiWidgetRect
 from openhcs.core.boundary_coercion import coerce_sequence as _expect_array
 from openhcs.core.boundary_coercion import coerce_mapping as _expect_object
 
@@ -513,13 +515,8 @@ class OutputEncoding(Enum):
         )
 
 @dataclass(frozen=True)
-class Crop:
+class Crop(UiWidgetRect):
     """A rectangular crop in source pixels."""
-
-    x: int
-    y: int
-    width: int
-    height: int
 
     def __post_init__(self) -> None:
         if self.x < 0 or self.y < 0:

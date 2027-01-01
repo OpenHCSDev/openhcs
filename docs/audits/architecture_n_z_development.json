@@ -3058,7 +3058,7 @@
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "sha256": "43c307a50d939464d21f2c3e11e3c1acab172bf75555adbf13593f90f4409708",
+        "sha256": "fd8ecb6bd92cfa3e47bf90277cfab00c06a3ae086026877f45b27c4b822284db",
         "role": "Owns nominal gallery scenario identity, publication targets, representative images, copy, accessibility text, dimensions, contextual and stable-window capture targets, and derivative contracts."
       },
       {
@@ -3154,12 +3154,12 @@
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
-        "sha256": "10ee844c95d38192c511ba41886ec2de95e4fda0de24fed02472c18345b50566",
+        "sha256": "cb366140166dcfe3195b22add2ecd404164b86dda7cd09ec7eeb0e37f90974f6",
         "role": "Owns the common comparison-run declaration and typed persisted lifecycle receipt."
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",
-        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a",
+        "sha256": "13fafd90344c375852d442fa4b401931db4a8a36feeec0fde4c1df04d27b07ee",
         "role": "Completed measured-pipeline receipt schema/provenance; live execution status remains with the runtime service."
       },
       {
@@ -3308,12 +3308,12 @@
     "authority": [
       {
         "path": "scripts/capture_media_gallery.py",
-        "sha256": "e7d498cf6d598ce17ebf1a037435b9e315d626c7b2af11597062a7c1c54919c2",
+        "sha256": "9a2ad013be5a49894f916a80d923332edae5e02e486eb138b57990295922a44e",
         "role": "Owns typed plans, native/X11 capture, fixed-rectangle recording, preflight source checks, declaration-selected fixture preparation and atomic validated derivative publication; no cross-process source-path lock exists."
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "sha256": "43c307a50d939464d21f2c3e11e3c1acab172bf75555adbf13593f90f4409708",
+        "sha256": "fd8ecb6bd92cfa3e47bf90277cfab00c06a3ae086026877f45b27c4b822284db",
         "role": "Owns the nominal gallery scenario lattice, stable-window and contextual capture targets, publication targets, derivative inventory, source evidence, card rendering, and generated release record."
       },
       {
@@ -3688,7 +3688,7 @@
       {
         "path": ".github/workflows/docs.yml",
         "role": "Independently validates every workflow with a pinned and checksum-verified context-aware actionlint release before building documentation.",
-        "sha256": "c8aaf13254806a72209a7dda5ffcc8a1c5394cfc0990b1bff1a00063bcf007ba"
+        "sha256": "1db172d6ff8ecd1e6938856d570e7b1235af9f06210e58b22fba8ad32dc50a75"
       },
       {
         "path": "scripts/smoke_installed_mcp.py",

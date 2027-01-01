@@ -76,6 +76,10 @@ class RelateObjectsDistanceParentInputRelation(ArtifactSpecRelation):
     target_artifact_type = ObjectLabelsArtifactType
 
 
+class RelateObjectsChildMeanFeatureMarker(RuntimeMeasurementFeatureSemanticMarker):
+    """Semantic marker for a RelateObjects aggregate over child measurements."""
+
+
 @dataclass(frozen=True, slots=True)
 class RelateObjectsChildMeanMeasurementFeature(RuntimeMeasurementFeatureDeclaration):
     """Nominal identity encoded by a ``Mean_<child>_<feature>`` name."""
@@ -121,10 +125,6 @@ class RelateObjectsChildMeanMeasurementFeature(RuntimeMeasurementFeatureDeclarat
             child_object_name=parts[0],
             child_feature_name="_".join(parts[1:]),
         )
-
-
-class RelateObjectsChildMeanFeatureMarker(RuntimeMeasurementFeatureSemanticMarker):
-    """Semantic marker for a RelateObjects aggregate over child measurements."""
 
 
 class RelateObjectsModule(

@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openhcs.processing.backends.cellprofiler.io_and_display.export_to_database import (
+        ExportToDatabaseModule,
+    )
+
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
