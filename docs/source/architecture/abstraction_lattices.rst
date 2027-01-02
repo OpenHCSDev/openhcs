@@ -86,7 +86,7 @@ Strategy selection mixins
   nearest nominal type, or most-derived matching context. Leaves own
   specialisation; consumers make one call through the root.
 
-``AgentCapabilityDeclaration``
+``AgentCapability``
   ArrayPipe owns the capability root and generic MCP binding. OpenHCS adds
   microscopy capabilities, such as synthetic-plate generation. Tool identity,
   contracts, effects, security facts, and surface availability belong to that

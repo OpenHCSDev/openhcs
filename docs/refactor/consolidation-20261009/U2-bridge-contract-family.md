@@ -1,7 +1,7 @@
 # U2: The UI-bridge contract family derives its gateways
 
 **Head audited:** `openhcs` `main` at `df687fc68` (#1187, U1 merged). **Rules:** [00-RULES.md](00-RULES.md). **Step 4.**
-**Architecture:** [04-ARCHITECTURE.md](04-ARCHITECTURE.md), "The UI: one session interface, thin renderers", row U2. *Builds:* the `UiBridgeOperation` family (one class per operation: request, result, failure answer, feature tag), one generic `invoke` per gateway kind, one `UiBridgeService.invoke`, capabilities derived from `operation`, one `UiActionProvider` base. *Uses:* `AutoRegisterMeta`, `AgentCapabilityDeclaration`, U1's `Session` events and `SessionView`.
+**Architecture:** [04-ARCHITECTURE.md](04-ARCHITECTURE.md), "The UI: one session interface, thin renderers", row U2. *Builds:* the `UiBridgeOperation` family (one class per operation: request, result, failure answer, feature tag), one generic `invoke` per gateway kind, one `UiBridgeService.invoke`, capabilities derived from `operation`, one `UiActionProvider` base. *Uses:* `AutoRegisterMeta`, `AgentCapability`, U1's `Session` events and `SessionView`.
 
 ## What is wrong
 
@@ -64,7 +64,7 @@ class UiBridgeOperation(ABC, metaclass=AutoRegisterMeta):     # registry key: wi
     def call(cls, service, connection, request): ...           # default: service.gateway.invoke
 class UiBridgeGatewayABC:   def invoke(self, connection, operation, request): ...
 class UiBridgeService:      def invoke(self, operation, request=None, connection=...): ...
-class UiBridgeCapability(AgentCapabilityDeclaration):
+class UiBridgeCapability(AgentCapability):
     operation: ClassVar[type[UiBridgeOperation]]               # input, output, invocation derived
 class UiActionProvider(ABC):                                   # catalog, guards, results once
     def action_ids(self); def describe(self, action_id); def dispatch(self, action, request)

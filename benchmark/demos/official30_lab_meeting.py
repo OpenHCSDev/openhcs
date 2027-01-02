@@ -23,7 +23,7 @@ from arraypipe.execution.input_workspace import (
     InputWorkspacePreparationResult,
 )
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
-from arraypipe.dataset_sources.source_matching import source_component_metadata_values
+from arraypipe.dataset_sources.source_matching import SourceMetadataFields
 from arraypipe.array_steps.function_step import FunctionStep
 from polystore.streaming.identity import StreamProducerIdentity
 
@@ -55,7 +55,7 @@ OFFICIAL30_MANIFEST_PATH = (
 
 
 @dataclass(frozen=True, slots=True)
-class Official30PresentationDeclaration:
+class Official30Presentation:
     """Typed serialization owner for one manifest-declared visual target."""
 
     output_kind: str
@@ -64,7 +64,7 @@ class Official30PresentationDeclaration:
     step_name: str
 
     @classmethod
-    def from_payload(cls, payload: JSONValue) -> "Official30PresentationDeclaration":
+    def from_payload(cls, payload: JSONValue) -> 'Official30Presentation':
         """Validate and type one manifest presentation object."""
         if not isinstance(payload, Mapping):
             raise ValueError("Official30 lab-meeting presentation must be an object.")
@@ -106,20 +106,20 @@ class Official30PresentationDeclaration:
 
 
 @dataclass(frozen=True, slots=True)
-class Official30LabMeetingDeclaration:
+class Official30LabMeeting:
     """Typed Official30 benchmark case plus its optional demo extension."""
 
     comparison_case: CellProfilerComparisonCase
     title: str
     biological_question: str
-    presentation: Official30PresentationDeclaration
+    presentation: Official30Presentation
 
     @classmethod
     def from_payload(
         cls,
         comparison_case: CellProfilerComparisonCase,
         payload: JSONValue,
-    ) -> "Official30LabMeetingDeclaration":
+    ) -> 'Official30LabMeeting':
         """Validate one manifest extension against its typed benchmark case."""
         if not isinstance(payload, Mapping):
             raise ValueError(
@@ -137,11 +137,11 @@ class Official30LabMeetingDeclaration:
             comparison_case=comparison_case,
             title=_required_text(payload, "title"),
             biological_question=_required_text(payload, "biological_question"),
-            presentation=Official30PresentationDeclaration.from_payload(presentation),
+            presentation=Official30Presentation.from_payload(presentation),
         )
 
 
-def _manifest_declarations() -> tuple[Official30LabMeetingDeclaration, ...]:
+def _manifest_declarations() -> tuple[Official30LabMeeting, ...]:
     """Load typed benchmark cases and their validated demo extensions."""
     comparison_cases = load_comparison_cases(OFFICIAL30_MANIFEST_PATH)
     manifest = ComparisonManifest.load(
@@ -155,7 +155,7 @@ def _manifest_declarations() -> tuple[Official30LabMeetingDeclaration, ...]:
     if not isinstance(raw_cases, Sequence) or isinstance(raw_cases, (str, bytes)):
         raise ValueError("Official30 manifest cases must be a sequence.")
 
-    declarations: list[Official30LabMeetingDeclaration] = []
+    declarations: list[Official30LabMeeting] = []
     for raw_case, comparison_case in zip(
         raw_cases,
         comparison_cases,
@@ -175,7 +175,7 @@ def _manifest_declarations() -> tuple[Official30LabMeetingDeclaration, ...]:
         if "lab_meeting_demo" not in case_payload:
             continue
         declarations.append(
-            Official30LabMeetingDeclaration.from_payload(
+            Official30LabMeeting.from_payload(
                 comparison_case,
                 case_payload["lab_meeting_demo"],
             )
@@ -222,7 +222,7 @@ def _materialized_well_labels(
         {
             value
             for metadata in prepared.materialization.source_metadata.values()
-            for value in source_component_metadata_values(
+            for value in SourceMetadataFields.component_values(
                 metadata,
                 Microscopy.Well,
             )

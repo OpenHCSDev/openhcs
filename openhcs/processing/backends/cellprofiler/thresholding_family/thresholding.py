@@ -11,7 +11,7 @@ from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.memory.decorators import processing_prepare
 from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -298,7 +298,7 @@ class ThresholdModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpecRelation, ...]:
         """Declare that Threshold measurements are qualified by its image output."""

@@ -19,7 +19,7 @@ from arraypipe.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
 from arraypipe.array_steps.function_runtime import (
@@ -445,7 +445,7 @@ class FilterObjectsModule(
             module: ModuleBlock,
             measurement_artifact_name: str,
             artifact_inputs: ArtifactSpecCollection,
-            step_context: ArtifactDeclarationStepContext,
+            step_context: ArtifactStepContext,
             *,
             module_type: type[FilterObjectsModule],
         ) -> tuple[ArtifactSpec, ...]:

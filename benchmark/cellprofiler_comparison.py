@@ -28,7 +28,7 @@ from benchmark.contracts.comparison_manifest import ComparisonManifest
 from benchmark.contracts.metric import MetricCollector
 from benchmark.contracts.run_artifacts import ComparisonRunArtifact
 from benchmark.contracts.run_receipt import (
-    ComparisonSuiteRunDeclaration,
+    ComparisonSuiteRun,
     ComparisonSuiteRunReceipt,
     ComparisonSuiteRunStatus,
 )
@@ -401,7 +401,7 @@ class ComparisonMetricPolicy:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ComparisonSuiteRunContext(ComparisonSuiteRunDeclaration):
+class ComparisonSuiteRunContext(ComparisonSuiteRun):
     """Shared execution/provenance context for one comparison suite run."""
 
     openhcs_global_config: GlobalPipelineConfig

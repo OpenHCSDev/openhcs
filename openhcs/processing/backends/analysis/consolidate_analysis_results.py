@@ -456,35 +456,6 @@ def consolidate_analysis_table_source(
 ## Greenfield: materialization is writer-driven (no custom materializers).
 
 
-@numpy_func
-@artifact_outputs(
-    ("consolidated_results", MaterializationSpec(CsvOptions(filename_suffix=".csv")))
-)
-def consolidate_analysis_results_pipeline(
-    image_stack: np.ndarray,
-    results_directory: DatasetInputDirectory,
-    analysis_consolidation_config: AnalysisConsolidationConfig,
-    plate_metadata_config: PlateMetadataConfig,
-) -> tuple[np.ndarray, pd.DataFrame]:
-    """
-    Pipeline-compatible version of consolidate_analysis_results.
-
-    This function can be used as a FunctionStep in OpenHCS pipelines.
-
-    Args:
-        results_directory: Plate-relative directory containing the analysis CSV
-            files to combine into one well-level summary.
-    """
-    # Call the main consolidation function
-    summary_df = consolidate_analysis_results(
-        results_directory=results_directory,
-        analysis_consolidation_config=analysis_consolidation_config,
-        plate_metadata_config=plate_metadata_config,
-        output_path=None,  # Will be handled by materialization
-    )
-
-    return image_stack, summary_df
-
 
 def consolidate_results_directories(
     results_dirs: list[Path],
@@ -606,7 +577,7 @@ def consolidate_analysis_source_groups(
             successful_dirs.append(results_dir.name)
             summary_tables.append(summary_df)
 
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             logger.exception("Failed to consolidate %s", results_dir)
             failed_dirs.append((results_dir.name, str(exc)))
 
@@ -629,8 +600,38 @@ def consolidate_analysis_source_groups(
             )
             logger.info("Global summary created: %s", global_summary_path)
 
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             logger.exception("Failed to create global summary")
             failed_dirs.append((plate_path.name, str(exc)))
 
     return successful_dirs, failed_dirs
+
+
+@numpy_func
+@artifact_outputs(
+    ("consolidated_results", MaterializationSpec(CsvOptions(filename_suffix=".csv")))
+)
+def consolidate_analysis_results_pipeline(
+    image_stack: np.ndarray,
+    results_directory: DatasetInputDirectory,
+    analysis_consolidation_config: AnalysisConsolidationConfig,
+    plate_metadata_config: PlateMetadataConfig,
+) -> tuple[np.ndarray, pd.DataFrame]:
+    """
+    Pipeline-compatible version of consolidate_analysis_results.
+
+    This function can be used as a FunctionStep in OpenHCS pipelines.
+
+    Args:
+        results_directory: Plate-relative directory containing the analysis CSV
+            files to combine into one well-level summary.
+    """
+    # Call the main consolidation function
+    summary_df = consolidate_analysis_results(
+        results_directory=results_directory,
+        analysis_consolidation_config=analysis_consolidation_config,
+        plate_metadata_config=plate_metadata_config,
+        output_path=None,  # Will be handled by materialization
+    )
+
+    return image_stack, summary_df

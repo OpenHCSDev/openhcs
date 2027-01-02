@@ -112,7 +112,7 @@ Minimum evidence for each implementation:
 
 ```bash
 rg -n "getattr\\(|hasattr\\(|\\.get\\(\"|\\bin \\{\" openhcs/mcp openhcs/agent
-rg -n "SourceBindingOrigin|ArtifactSidecarRole|CallableContract|CompiledStepPlan|AgentCapabilityDeclaration|public_operation" openhcs/mcp openhcs/agent
+rg -n "SourceBindingOrigin|ArtifactSidecarRole|CallableContract|CompiledStepPlan|AgentCapability|public_operation" openhcs/mcp openhcs/agent
 ```
 
 The first command is a triage list, not an automatic failure. Each match must be

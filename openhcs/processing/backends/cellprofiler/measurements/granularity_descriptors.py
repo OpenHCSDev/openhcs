@@ -13,7 +13,7 @@ from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
-from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptor
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import FieldsColumnarRows
@@ -29,7 +29,7 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_image_ser
 
 
 @dataclass(frozen=True, slots=True)
-class GranularitySpectrumDescriptor:
+class GranularitySpectrumDescriptor(RuntimeMeasurementIndexedDescriptor, RuntimeMeasurementIndexedDescriptorEquivalence):
     """Nominal identity of one CellProfiler granularity spectrum index."""
 
     spectrum_index: int
@@ -50,22 +50,13 @@ class GranularitySpectrumDescriptor:
         if not source_image_name:
             raise ValueError("Granularity source image name cannot be empty.")
         return (
-            f"{GranularitySpectrumDescriptorDeclaration.feature_name(self)}"
+            f"{GranularitySpectrumDescriptor.feature_name(self)}"
             f"_{source_image_name}"
         )
-
-
-class GranularitySpectrumDescriptorDeclaration(
-    RuntimeMeasurementIndexedDescriptorDeclaration,
-    RuntimeMeasurementIndexedDescriptorEquivalence,
-):
-    """Parse and render exact MeasureGranularity spectrum identities."""
-
     declaration_key = "cellprofiler_granularity_spectrum"
     feature_category = "Granularity"
     _row_field_pattern = re.compile(r"gs([1-9][0-9]*)\Z")
     _feature_name_pattern = re.compile(r"Granularity_([1-9][0-9]*)\Z", re.I)
-
     @classmethod
     def from_measurement_row_field_name(
         cls,
@@ -76,7 +67,6 @@ class GranularitySpectrumDescriptorDeclaration(
         if match is None:
             return None
         return GranularitySpectrumDescriptor(int(match.group(1)))
-
     @classmethod
     def from_feature_name(
         cls,
@@ -87,7 +77,6 @@ class GranularitySpectrumDescriptorDeclaration(
         if match is None:
             return None
         return GranularitySpectrumDescriptor(int(match.group(1)))
-
     @classmethod
     def feature_name(cls, descriptor: object) -> str:
         """Render one unqualified native CellProfiler granularity feature name."""
@@ -96,7 +85,6 @@ class GranularitySpectrumDescriptorDeclaration(
                 f"{cls.__name__}.feature_name requires GranularitySpectrumDescriptor."
             )
         return f"{cls.feature_category}_{descriptor.spectrum_index}"
-
     @classmethod
     def indexed_suffix_token_width(
         cls,
@@ -105,7 +93,6 @@ class GranularitySpectrumDescriptorDeclaration(
         """Keep the native index before source identity, not as an export suffix."""
         del feature_tokens
         return None
-
     @classmethod
     def descriptor_values_equivalent(
         cls,

@@ -190,7 +190,7 @@ Authority Selection
 
 For each candidate group, identify the authority before coding:
 
-* Tool identity and descriptions: ``AgentCapabilityDeclaration`` registry.
+* Tool identity and descriptions: ``AgentCapability`` registry.
 * Input schema and defaults: request DTO dataclass fields or
   ``Request.from_fields`` signatures.
 * Enum/string coercion: the request DTO or the domain type that owns the enum.
@@ -247,7 +247,7 @@ One clean MCP batch usually has these steps:
    coercion.
 2. Add one generated binding family if the structural pattern repeats.
 3. Add concrete binding declarations keyed by existing
-   ``AgentCapabilityDeclaration`` classes.
+   ``AgentCapability`` classes.
 4. Register the binding family once in ``build_server``.
 5. Use AST to verify old ``openhcs_*`` wrapper definitions are gone and no
    duplicate tool names remain.
@@ -338,7 +338,7 @@ Current MCP Cleanup Loop
 The MCP capability and dev-client cleanup uses the same loop, with concrete
 authority gates:
 
-* ``AgentCapabilityDeclaration`` owns MCP tool identity, CLI command metadata,
+* ``AgentCapability`` owns MCP tool identity, CLI command metadata,
   input contract, and output contract.
 * ``McpDevCommandSpec`` owns only CLI presentation mechanics: parser shape,
   renderer selection, and custom multi-call workflows.
@@ -519,7 +519,7 @@ For MCP binding work, a good handoff is concrete:
 .. code-block:: text
 
    inventory: classes inheriting McpUiRequestToolBindingABC
-   authority: AgentCapabilityDeclaration.connection_request_invocation
+   authority: AgentCapability.connection_request_invocation
    generated: default-timeout UI requests with DTO input contracts
    explicit: command-timeout mutations and payload-projecting tools
    gate: removed class names absent; generated declarations match expected names

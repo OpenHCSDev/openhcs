@@ -51,7 +51,7 @@ that submission, then add only benchmark-specific observation, repetition and
 comparison policy. Its receipt should derive execution identity, outputs,
 phase timings and provenance from the submission and completed runtime result;
 it must not copy runtime job state into a second benchmark status enum. The existing
-`ComparisonSuiteRunDeclaration`/`Receipt` remains a specialised multi-case
+`ComparisonSuiteRun`/`Receipt` remains a specialised multi-case
 comparison-suite aggregate: native-reference paths and speedup targets do not
 belong in the generic single-pipeline contract. Likewise, legacy log parsing
 in `benchmark/progress.py` is diagnostic history, not the new status authority.

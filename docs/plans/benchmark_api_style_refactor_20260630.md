@@ -26,7 +26,7 @@ Use these current OpenHCS patterns as the target:
 
 Concrete source examples:
 
-- `openhcs.agent.capabilities.AgentCapabilityDeclaration`
+- `openhcs.agent.capabilities.AgentCapability`
 - `openhcs.agent.capabilities.AgentCapabilitySpec`
 - `openhcs.agent.capabilities.AgentCapabilityNamespace`
 - `openhcs.mcp.dev_client_commanding.GeneratedMcpDevCommandProfile`

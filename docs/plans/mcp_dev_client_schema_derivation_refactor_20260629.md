@@ -41,7 +41,7 @@ commands reference capability declarations.
 For single-tool commands:
 
 ```python
-class ListKnowledgeDocumentsCapability(AgentCapabilityDeclaration):
+class ListKnowledgeDocumentsCapability(AgentCapability):
     name = "openhcs_list_knowledge_documents"
     cli_command = "knowledge"
 
@@ -73,7 +73,7 @@ Avoid renderer lookup by raw tool-name strings.
 ## Deterministic Steps
 
 1. Add capability references to command specs.
-   - Add `capability: ClassVar[type[AgentCapabilityDeclaration]]` to
+   - Add `capability: ClassVar[type[AgentCapability]]` to
      `SingleToolCommandSpec`.
    - Delete `tool_name` from all single-tool command leaves.
    - Derive calls from `self.capability.name`.
@@ -332,7 +332,7 @@ Verified tests:
 
 2026-06-29 capability-owned CLI command metadata:
 
-- Added `cli_command` and `cli_aliases` to `AgentCapabilityDeclaration` and
+- Added `cli_command` and `cli_aliases` to `AgentCapability` and
   `AgentCapabilitySpec`.
 - Moved the 51 capability-backed dev-client command names and 6 alias tuples
   onto the matching capability declarations.

@@ -22,7 +22,7 @@ from arraypipe.authoring.ui_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
     GlobalConfigWindowIdentity,
-    PipelineEditorStateSurfaceIdentityDeclaration,
+    PipelineEditorStateSurfaceIdentity,
 )
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
 from arraypipe.mcp.dev_client_wire_models import (
@@ -109,7 +109,7 @@ from arraypipe.qt.windows.live_measurements_window import (
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.domains.microscopy.axes import Microscopy
-from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
+from formbridge.bridge.identities import UiStableWindowIdentity
 
 _BASELINE_EDITED_REVERTED_ROSTER: tuple[str, ...] = ('baseline', 'edited', 'reverted')
 
@@ -993,7 +993,7 @@ def managed_window_action_target(
         )
     target_scope_ids = matches[0].target_scope_ids
     window_scopes = frozenset(
-        UiStableWindowIdentityDeclaration.manager_scopes_for_window_id(window_id)
+        UiStableWindowIdentity.manager_scopes_for_window_id(window_id)
     )
     advertised_targets = [
         scope_id
@@ -2988,7 +2988,7 @@ def pipeline_step_scope_id(ctx: RunContext, step_index: int) -> str:
         "inspect_pipeline_editor_state",
         mcp_cmd(
             UiGetStateSurfaceCapability.cli_command,
-            PipelineEditorStateSurfaceIdentityDeclaration.require_value(),
+            PipelineEditorStateSurfaceIdentity.require_value(),
             "--selection-mode",
             "all",
             descriptor=ctx.descriptor_path,

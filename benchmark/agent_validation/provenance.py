@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from benchmark.agent_validation.declarations import ValidationTaskDeclaration
+from benchmark.agent_validation.declarations import ValidationTask
 from benchmark.agent_validation import tasks as _task_declarations  # noqa: F401
 
 
@@ -28,7 +28,7 @@ def verify_upstream_checkout(checkout: Path) -> tuple[ProvenanceVerification, ..
     """Verify notebooks and check cells without executing upstream code."""
 
     results = []
-    for declaration in ValidationTaskDeclaration.declarations():
+    for declaration in ValidationTask.declarations():
         path = checkout / declaration.source.notebook_path
         notebook_bytes = path.read_bytes()
         notebook = json.loads(notebook_bytes)

@@ -13,7 +13,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range, first-party dependencies, optional installation surfaces, console commands and project links. Current project/dependency/extra/script blocks were compared, including runtime SDK floor 0.50.13; independent build floor is unchanged.",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d"
       },
       {
         "path": ".gitmodules",
@@ -38,12 +38,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Owns ResolvedPipelineDefinition and CompilationSession used during compile-time validation and plan construction.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Declares the generic registered ArtifactType family and shared strategy hooks. Concrete array image/object/measurement/table kinds are declared in the separately pinned array_artifacts/payload_kinds.py.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+        "sha256": "43af964ae8ddab23e0b5545e75729f37644fdbd3ba5522edc38b19451ea3f0d6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/plans.py",
@@ -53,17 +53,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Declares the DatasetSource contract shared by registered microscope and storage source implementations.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "sha256": "eff8adddb8965da3b3262b0b5dc01d55d2253d5bedb7c2f5985a53d66da9cda9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Declares the generic axis family and processing-axis contracts; concrete microscopy axes are pinned separately.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "sha256": "11814341e1c1bccd74742fa16cf3a8d02eaccafc40fe92601378d9a1875fcd09"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Selected callable registry discovery, contract and cache declarations behind the function catalog. Endpoint and hosted catalog projections have separate scoped authorities; this is not every registry implementation or callable execution.",
-        "sha256": "9c2138b2a819ab0140bb544b7298103101b3ef676ff31668f03863e92bca3193"
+        "sha256": "1e415f809fbfcb10a9a69a5f6b5374ab51eca73d9dcc71d3948fd309199e9dec"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_streaming_service.py",
@@ -83,7 +83,7 @@
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Owns lowering CellProfiler cppipe modules into ordinary OpenHCS pipeline declarations.",
-        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2"
+        "sha256": "0ccf0909b3e5c021f1829084ca1368b8506d1ed38d407a7cd130235b5118ec2b"
       },
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
@@ -98,7 +98,7 @@
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Owns typed run provenance, lifecycle status, exact rerun arguments, and receipt validation.",
-        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5"
       },
       {
         "path": "benchmark/contracts/control.py",
@@ -128,7 +128,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/materialization/core.py",
         "role": "TIFF slice-metadata policies plus complete materialization_outputs/prepare_materialization entry points. Not the entire module or every writer.",
-        "sha256": "1ce78302b25cd836bd9f77c09605c23fdb29c5b8fac28b13e6672ae93d5613b4"
+        "sha256": "df7c3f1dec77e2ab369cc6e5b67ee8b4bd7c7027c7f70ee1cdb22ae3b3fb7352"
       },
       {
         "path": "external/arraypipe/src/arraypipe/materialization/materialization_authorities.py",
@@ -193,7 +193,7 @@
       {
         "path": "benchmark/mcp_extension.py",
         "role": "Entire benchmark capability extension: expert declarations, typed DTOs/shared service, read-only inspections and separate mutating finalizer.",
-        "sha256": "739db8624fb588b7d2bfc2a50e34943fb347fe55b9877e78f3a3ea6d0def9f8e"
+        "sha256": "dae78f6a071cabeee68c343fe187d3d7ad311dc235eb4fd54d74f1aeb5406472"
       },
       {
         "path": "scripts/install_omero_deps.py",
@@ -208,7 +208,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
         "role": "Entire shared capability imports, dataset/viewer/session declarations, profile filters, derived operation capabilities and registry projection/lookup. Imported authoring/knowledge/UI leaf bodies not all read.",
-        "sha256": "fcd704a330b0d8a9a7c3591159d84deaf714459acc5eb63332657f6c7011de8f"
+        "sha256": "43b1b17410f8745292bfc2edebfd85dd8e4eeeb86092f23a09098a5b2726c3a5"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/function_catalog_capabilities.py",
@@ -218,7 +218,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/capability_declarations.py",
         "role": "Complete LocalCapabilitySurfaceProfile and AgentCapabilityRegistry including dataclass decorator; family/declaration/transport-selection internals remain scoped separately.",
-        "sha256": "4b8e4e801bcd951eeb8e984f6e93c5d5d8a85d9486a6fceec21354ba3dca48c4"
+        "sha256": "36264d9b97a8bb718e93473d76a063ca1b652034cbf374e665bc8fef2182e7e7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
@@ -228,12 +228,12 @@
       {
         "path": "external/ObjectState/src/objectstate/dual_axis_resolver.py",
         "role": "Entire module: default/MRO/context-layer precedence, None inheritance, per-stack value+provenance cache.",
-        "sha256": "32749cecc995b175e82bca6a6392a1e1262d250ad47802470e02aebe30372dbd"
+        "sha256": "45fbc3135f82b5f124090cc44b3baa31493b492c2f77e826456374a7b3e7d08e"
       },
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
         "role": "The config_context body installs and resets the scoped context stack, including live/saved globals and explicit masking.",
-        "sha256": "89a6d677c883975f2023f25aae6a16a274294f3a4993350f22391b19b0affc22"
+        "sha256": "652b336ed5b7c9727289c8df6a7fb333be8c5622880b7f1413763fc50e16aa2f"
       },
       {
         "path": "openhcs/runtime/viewer/napari_display_settings.py",
@@ -263,7 +263,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/local_function_catalog_service.py",
         "role": "Selected local catalog, search, ranking and projection bodies; local-versus-hosted ownership is declared by the separately pinned contexts.",
-        "sha256": "623380a7155df94505bc8ff6804554f36795982abfce015186f918459568aebc"
+        "sha256": "b22a5bd68e0c4dd006e03bdfda2639c3ab9903033f1499817d6df4a7269708c0"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
@@ -283,7 +283,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_function_runtime.py",
         "role": "Complete dataclass CustomFunctionSourceNamespace, including decorator; nominal revision identity, helper lexical pickle qualification and source-current guard. Other publication/store classes not newly read.",
-        "sha256": "5e4166d39aeb37e55adbe433d96a6e23b93d96544fc23d514375162d6d76f13d"
+        "sha256": "6e2c820b3382750c8a2ffc6577dd0d88f35f164e76b747c297eeb3b16fd7251f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/function_catalog_server.py",
@@ -308,7 +308,7 @@
       {
         "path": "external/formbridge/pyproject.toml",
         "role": "Declares toolkit-neutral base dependencies and an optional Qt dependency surface.",
-        "sha256": "b4471280ae7e43e330867a9569eb784a26094a90fc9cd9811101c98a4dc03f41"
+        "sha256": "acb73d8831884eb2cc19074637010608b4f3dc25f9a24a8e548ee0234d8ba588"
       },
       {
         "path": "packaging/installers/macos/install-openhcs.sh",

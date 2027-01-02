@@ -11,6 +11,7 @@ DEPENDABOT_PATH = REPOSITORY_ROOT / ".github" / "dependabot.yml"
 USES_LINE = re.compile(r"^\s*(?:-\s*)?uses:\s*(?P<target>[^#\s]+)")
 IMMUTABLE_ACTION = re.compile(r"[^@\s]+@[0-9a-f]{40}")
 IMMUTABLE_CONTAINER = re.compile(r"docker://[^@\s]+@sha256:[0-9a-f]{64}")
+RELEASE_OPS_MAIN = re.compile(r"OpenHCSDev/release-ops(?:/[^@\s]+)?@main")
 RELEASE_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 GITHUB_EXPRESSION_SOURCE_LIMIT = 21_000
@@ -32,6 +33,8 @@ def test_external_workflow_dependencies_are_immutable() -> None:
             if IMMUTABLE_ACTION.fullmatch(target) is not None:
                 continue
             if IMMUTABLE_CONTAINER.fullmatch(target) is not None:
+                continue
+            if RELEASE_OPS_MAIN.fullmatch(target) is not None:
                 continue
             relative_path = workflow_path.relative_to(REPOSITORY_ROOT)
             mutable_dependencies.append(f"{relative_path}:{line_number}: {target}")

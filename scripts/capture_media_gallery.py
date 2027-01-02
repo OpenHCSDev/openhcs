@@ -7,6 +7,8 @@ derived media against one typed JSON manifest.
 """
 
 from __future__ import annotations
+
+from formbridge.bridge.dto import UiWidgetRect
 from openhcs.core.boundary_coercion import coerce_sequence as _expect_array
 from openhcs.core.boundary_coercion import coerce_mapping as _expect_object
 
@@ -42,7 +44,7 @@ import openhcs  # noqa: F401  # Activate recorded source dependencies before UI 
 
 from pyqt_reactive.animation import WindowFlashOverlay
 from pyqt_reactive.animation.flash_overlay_opengl import WindowFlashOverlayGL
-from formbridge.services.tab_identity import TabLabelDeclarationMixin
+from formbridge.services.tab_identity import TabLabelMixin
 from pyqt_reactive.services.widget_tree_projection import WidgetActionKind
 from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 from python_introspect import dataclass_from_mapping, to_jsonable
@@ -513,13 +515,8 @@ class OutputEncoding(Enum):
         )
 
 @dataclass(frozen=True)
-class Crop:
+class Crop(UiWidgetRect):
     """A rectangular crop in source pixels."""
-
-    x: int
-    y: int
-    width: int
-    height: int
 
     def __post_init__(self) -> None:
         if self.x < 0 or self.y < 0:
@@ -986,7 +983,7 @@ class GalleryUiBridgeSession:
     def select_tab(
         self,
         window_id: str,
-        tab: TabLabelDeclarationMixin,
+        tab: TabLabelMixin,
     ) -> None:
         def matching_actions() -> tuple[UiWidgetActionSummary, ...]:
             return tuple(

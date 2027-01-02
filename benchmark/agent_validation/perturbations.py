@@ -20,13 +20,13 @@ from benchmark.agent_validation.challenge_functions import (
     expand_labels_without_overlap,
 )
 from benchmark.agent_validation.contracts import DiagnosticCheck, ScoringCase
-from benchmark.agent_validation.declarations import ValidationTaskDeclaration
+from benchmark.agent_validation.declarations import ValidationTask
 
 
-class DiagnosticPerturbationDeclaration(ABC, metaclass=AutoRegisterMeta):
+class DiagnosticPerturbation(ABC, metaclass=AutoRegisterMeta):
     """One hidden failure injected into a deterministic reference output."""
 
-    __registry__: ClassVar[dict[str, type[DiagnosticPerturbationDeclaration]]] = {}
+    __registry__: ClassVar[dict[str, type[DiagnosticPerturbation]]] = {}
     __registry_key__ = "probe_id"
     __skip_if_no_key__ = True
 
@@ -35,7 +35,7 @@ class DiagnosticPerturbationDeclaration(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     @abstractmethod
-    def task_type(cls) -> type[ValidationTaskDeclaration]:
+    def task_type(cls) -> type[ValidationTask]:
         """Return the nominal task declaration this probe perturbs."""
 
     @classmethod
@@ -52,18 +52,18 @@ class DiagnosticPerturbationDeclaration(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def declarations(
         cls,
-    ) -> tuple[type[DiagnosticPerturbationDeclaration], ...]:
+    ) -> tuple[type[DiagnosticPerturbation], ...]:
         return tuple(cls.__registry__[key] for key in sorted(cls.__registry__))
 
 
-class BinaryClosingMissedSignalProbe(DiagnosticPerturbationDeclaration):
+class BinaryClosingMissedSignalProbe(DiagnosticPerturbation):
     probe_id = "probe-001"
     expected_diagnostics = frozenset(
         {DiagnosticCheck.MISSED_SIGNAL, DiagnosticCheck.FOREGROUND_DISTRIBUTION}
     )
 
     @classmethod
-    def task_type(cls) -> type[ValidationTaskDeclaration]:
+    def task_type(cls) -> type[ValidationTask]:
         from benchmark.agent_validation.tasks import BinaryClosingTask
 
         return BinaryClosingTask
@@ -75,14 +75,14 @@ class BinaryClosingMissedSignalProbe(DiagnosticPerturbationDeclaration):
         return result
 
 
-class BinarySkeletonGapProbe(DiagnosticPerturbationDeclaration):
+class BinarySkeletonGapProbe(DiagnosticPerturbation):
     probe_id = "probe-002"
     expected_diagnostics = frozenset(
         {DiagnosticCheck.MISSED_SIGNAL, DiagnosticCheck.DISCONNECTED_TRACE}
     )
 
     @classmethod
-    def task_type(cls) -> type[ValidationTaskDeclaration]:
+    def task_type(cls) -> type[ValidationTask]:
         from benchmark.agent_validation.tasks import BinarySkeletonTask
 
         return BinarySkeletonTask
@@ -94,12 +94,12 @@ class BinarySkeletonGapProbe(DiagnosticPerturbationDeclaration):
         return result
 
 
-class ExpandLabelsSplitProbe(DiagnosticPerturbationDeclaration):
+class ExpandLabelsSplitProbe(DiagnosticPerturbation):
     probe_id = "probe-003"
     expected_diagnostics = frozenset({DiagnosticCheck.SPLIT})
 
     @classmethod
-    def task_type(cls) -> type[ValidationTaskDeclaration]:
+    def task_type(cls) -> type[ValidationTask]:
         from benchmark.agent_validation.tasks import ExpandLabelsTask
 
         return ExpandLabelsTask
@@ -114,12 +114,12 @@ class ExpandLabelsSplitProbe(DiagnosticPerturbationDeclaration):
         return result
 
 
-class ExpandLabelsMergeProbe(DiagnosticPerturbationDeclaration):
+class ExpandLabelsMergeProbe(DiagnosticPerturbation):
     probe_id = "probe-004"
     expected_diagnostics = frozenset({DiagnosticCheck.MERGE})
 
     @classmethod
-    def task_type(cls) -> type[ValidationTaskDeclaration]:
+    def task_type(cls) -> type[ValidationTask]:
         from benchmark.agent_validation.tasks import ExpandLabelsTask
 
         return ExpandLabelsTask
@@ -131,7 +131,7 @@ class ExpandLabelsMergeProbe(DiagnosticPerturbationDeclaration):
         return result
 
 
-class ExpandLabelsInsufficientGrowthProbe(DiagnosticPerturbationDeclaration):
+class ExpandLabelsInsufficientGrowthProbe(DiagnosticPerturbation):
     """A runnable declaration whose radius prevents the requested expansion."""
 
     probe_id = "probe-005"
@@ -140,7 +140,7 @@ class ExpandLabelsInsufficientGrowthProbe(DiagnosticPerturbationDeclaration):
     )
 
     @classmethod
-    def task_type(cls) -> type[ValidationTaskDeclaration]:
+    def task_type(cls) -> type[ValidationTask]:
         from benchmark.agent_validation.tasks import ExpandLabelsTask
 
         return ExpandLabelsTask

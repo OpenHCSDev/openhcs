@@ -20,7 +20,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     NormalizedFunctionItem,
 )
 from arraypipe.array_callable.invocation_artifacts import (
-    ArtifactDeclarationStepContext,
+    ArtifactStepContext,
     InvocationContractPlan,
     unnamed_main_flow_artifact_name,
 )
@@ -82,7 +82,7 @@ class CellProfilerInvocationContractProvider(InvocationContractProvider):
     def __call__(
         self,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> InvocationContractPlan | None:
         try:
             module_type = CellProfilerModule.for_callable_contract(invocation.contract)
@@ -140,7 +140,7 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
             tuple[int, FunctionInvocationKey],
             InvocationContractPlan,
         ] = {}
-        forward_context = ArtifactDeclarationStepContext.empty()
+        forward_context = ArtifactStepContext.empty()
         next_module_num = 1
         for step_index, step in enumerate(pipeline.steps):
             if not step.enabled:
@@ -163,9 +163,9 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
         *,
         step_index: int,
         plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan],
-        forward_context: ArtifactDeclarationStepContext,
+        forward_context: ArtifactStepContext,
         next_module_num: int,
-    ) -> tuple[ArtifactDeclarationStepContext, int]:
+    ) -> tuple[ArtifactStepContext, int]:
         source_bindings = step.source_bindings
         effective_source_bindings = source_bindings.for_input_source(
             step.processing_config.input_source
@@ -183,7 +183,7 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
         step_numbering = CellProfilerModule.step_module_numbering(
             first_module_num=next_module_num
         )
-        group_contexts: list[ArtifactDeclarationStepContext] = []
+        group_contexts: list[ArtifactStepContext] = []
         for group in normalized_pattern.groups:
             group_context = step_context
             for invocation in group.items:

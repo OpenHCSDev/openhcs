@@ -22,8 +22,8 @@ from arraypipe.qt.services.ui_bridge_dataset_manager import (
     LiveMeasurementsStateSurfaceProvider,
     live_measurements_state_identity,
 )
-from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
-from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
+from formbridge.bridge.contracts import UiOwnedStateSurface
+from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentity
 from objectstate import get_live_global_config
 from pyqt_reactive.services.system_monitor_actions import SystemMonitorExtraAction
 from PySide6.QtGui import QAction
@@ -439,8 +439,8 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
     session_class = OpenHCSSession
 
     UI_STATE_SURFACE_DECLARATIONS = (
-        UiOwnedStateSurfaceDeclaration(
-            identity=UiLiveOverviewStateSurfaceIdentityDeclaration,
+        UiOwnedStateSurface(
+            identity=UiLiveOverviewStateSurfaceIdentity,
             title="UI live overview",
             payload_schema="openhcs.ui.live_overview_state.v1",
         ),

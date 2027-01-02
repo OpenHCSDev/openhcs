@@ -23,7 +23,7 @@ from benchmark.agent_validation.contracts import (
     TaskInput,
     UpstreamTaskSource,
 )
-from benchmark.agent_validation.declarations import ValidationTaskDeclaration
+from benchmark.agent_validation.declarations import ValidationTask
 
 UPSTREAM_REPOSITORY = "https://github.com/haesleinhuepf/human-eval-bia.git"
 UPSTREAM_COMMIT = "f6edaa15545e84951f5428d07e16db04155f2266"
@@ -83,7 +83,7 @@ def _array_assertion(
     )
 
 
-class OtsuPositivePixelCountTask(ValidationTaskDeclaration):
+class OtsuPositivePixelCountTask(ValidationTask):
     task_id = "human_eval_bia.otsu_positive_pixel_count"
     prompt = (
         "Implement apply_otsu_threshold_and_count_postiive_pixels(image): apply "
@@ -152,7 +152,7 @@ class OtsuPositivePixelCountTask(ValidationTaskDeclaration):
         )
 
 
-class BinaryClosingTask(ValidationTaskDeclaration):
+class BinaryClosingTask(ValidationTask):
     task_id = "human_eval_bia.binary_closing"
     prompt = "Implement binary_closing(binary_image, radius: int = 1) with a square footprint."
     output_kind = OutputKind.ARRAY
@@ -211,7 +211,7 @@ class BinaryClosingTask(ValidationTaskDeclaration):
     )
 
 
-class BinarySkeletonTask(ValidationTaskDeclaration):
+class BinarySkeletonTask(ValidationTask):
     task_id = "human_eval_bia.binary_skeleton"
     prompt = (
         "Implement binary_skeleton(binary_image) for a two-dimensional binary image."
@@ -275,7 +275,7 @@ class BinarySkeletonTask(ValidationTaskDeclaration):
         )
 
 
-class DetectEdgesTask(ValidationTaskDeclaration):
+class DetectEdgesTask(ValidationTask):
     task_id = "human_eval_bia.detect_edges"
     prompt = "Implement detect_edges(image) using an edge-detection filter."
     output_kind = OutputKind.ARRAY
@@ -322,7 +322,7 @@ class DetectEdgesTask(ValidationTaskDeclaration):
         )
 
 
-class ExpandLabelsTask(ValidationTaskDeclaration):
+class ExpandLabelsTask(ValidationTask):
     task_id = "human_eval_bia.expand_labels_without_overlap"
     prompt = "Implement expand_labels_without_overlap(label_image, radius: int = 1)."
     output_kind = OutputKind.LABEL_IMAGE
@@ -374,7 +374,7 @@ class ExpandLabelsTask(ValidationTaskDeclaration):
     )
 
 
-class MaximumIntensityProjectionTask(ValidationTaskDeclaration):
+class MaximumIntensityProjectionTask(ValidationTask):
     task_id = "human_eval_bia.maximum_intensity_projection"
     prompt = "Implement maximum_intensity_projection(image) along the first axis."
     output_kind = OutputKind.ARRAY
@@ -416,7 +416,7 @@ class MaximumIntensityProjectionTask(ValidationTaskDeclaration):
     )
 
 
-class MeasureRegionPropertiesTask(ValidationTaskDeclaration):
+class MeasureRegionPropertiesTask(ValidationTask):
     task_id = "human_eval_bia.measure_properties_of_regions"
     prompt = (
         "Implement measure_properties_of_regions(label_image, intensity_image) and "
@@ -500,7 +500,7 @@ class MeasureRegionPropertiesTask(ValidationTaskDeclaration):
         )
 
 
-class SegmentationCountingWorkflowTask(ValidationTaskDeclaration):
+class SegmentationCountingWorkflowTask(ValidationTask):
     task_id = "human_eval_bia.workflow_segmentation_counting"
     prompt = (
         "Segment objects whose intensity is above the image mean and return the "

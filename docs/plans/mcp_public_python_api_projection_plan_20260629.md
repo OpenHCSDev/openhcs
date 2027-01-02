@@ -27,7 +27,7 @@ review agents. It intentionally avoids PyQt imports.
 
 The current implementation has real generic infrastructure:
 
-- `AgentCapabilityDeclaration(ABC, metaclass=AutoRegisterMeta)` is the current
+- `AgentCapability(ABC, metaclass=AutoRegisterMeta)` is the current
   declaration authority for 79 agent-facing capabilities.
 - `AgentCapabilitySpec` is a DTO projection, not the registration authority.
 - `McpDevCommandSpec` and generated command profiles project CLI commands from
@@ -41,7 +41,7 @@ The current implementation has real generic infrastructure:
 Implementation dry run from this checkout:
 
 ```text
-AgentCapabilityDeclaration registry: 79 declarations
+AgentCapability registry: 79 declarations
 UI bridge operation contracts: 26 operations
 MCP explicit binding leaves: 7
 MCP generated binding families: 9
@@ -261,7 +261,7 @@ projection -> prove no duplicate authority was added.
 
 The current generic center is still capability/MCP-shaped:
 
-- `AgentCapabilityDeclaration` owns tool/resource/prompt identity, CLI metadata,
+- `AgentCapability` owns tool/resource/prompt identity, CLI metadata,
   invocation slots, output contracts, and exposition metadata in one class.
 - `openhcs.mcp.server` still has nine generated binding families selected by
   MCP transport shape.
@@ -311,7 +311,7 @@ Do not add a parallel operation registry.
 
 Refactor the current capability declaration system so the declaration is the
 public operation authority. If a rename is worth doing, use a mechanical AST
-rename from `AgentCapabilityDeclaration` to an operation-root name only after
+rename from `AgentCapability` to an operation-root name only after
 the behavior is already correct. Until then, the current class can remain the
 registry owner, but the code and docs should treat it as the public operation
 declaration, and `AgentCapabilitySpec` should remain only a capability-list DTO
@@ -509,7 +509,7 @@ The existing MCP plan set remains useful, but its authority changes:
 ## Implementation Order
 
 1. Add a public operation registry accessor in `openhcs.agent`.
-   - It may initially return `AgentCapabilityDeclaration.__registry__.values()`.
+   - It may initially return `AgentCapability.__registry__.values()`.
    - It must be documented as the public operation authority.
    - It must not create a second registry.
 
@@ -547,7 +547,7 @@ The existing MCP plan set remains useful, but its authority changes:
 Run these before implementation and after each batch:
 
 ```bash
-rg -n "AgentCapabilityDeclaration|agent_capability_declarations|CapabilityCliConnectionProfile" openhcs/mcp openhcs/agent
+rg -n "AgentCapability|agent_capability_declarations|CapabilityCliConnectionProfile" openhcs/mcp openhcs/agent
 rg -n "GeneratedMcp.*ToolBinding|Mcp.*ToolBindingABC" openhcs/mcp/server.py
 rg -n "if .*capability|if .*declaration|isinstance\\(.*Agent.*Invocation" openhcs/mcp openhcs/agent
 rg -n "openhcs_[a-z0-9_]+" openhcs/mcp openhcs/agent/services openhcs/agent/dto

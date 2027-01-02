@@ -15,7 +15,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     FunctionPatternSyntax,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.dataset_sources.source_bindings_config import (
     SourceBindingsConfig,
@@ -74,7 +74,7 @@ class _ParsedTargetUnit(_LoweredModuleConfigFields):
     behavior_kwargs: dict[str, object]
     compile_kwargs: dict[str, object]
     identity_kwargs: dict[str, object]
-    context: ArtifactDeclarationStepContext
+    context: ArtifactStepContext
     output_producers: tuple[ArtifactProducer, ...]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -82,7 +82,7 @@ class _LoweredModuleBatch(_LoweredModuleConfigFields):
     """One module batch lowered by the sole pattern-shape owner."""
 
     function_pattern: FunctionPatternSyntax
-    accepted_context: ArtifactDeclarationStepContext
+    accepted_context: ArtifactStepContext
     next_module_num: int
 
 def _public_step_source_bindings(
@@ -99,7 +99,7 @@ def _public_kwargs_for_target(
     units: tuple[_ParsedTargetUnit, ...],
     *,
     candidate_group_keys: tuple[str, ...],
-    step_context: ArtifactDeclarationStepContext,
+    step_context: ArtifactStepContext,
 ) -> dict[str, object] | None:
     """Analyze or project exact identities through their owning bindings."""
 
@@ -253,7 +253,7 @@ def _lower_module_batch(
     module_type: type[CellProfilerModule],
     units: tuple[_ParsedTargetUnit, ...],
     *,
-    step_context: ArtifactDeclarationStepContext,
+    step_context: ArtifactStepContext,
     first_module_num: int,
 ) -> _LoweredModuleBatch | None:
     """Lower one adjacent same-module run when exact contracts prove it safe."""
@@ -448,7 +448,7 @@ def _lower_module_batch(
         return (grouped_units[invocation_key.position],)
 
     public_next_module_num = first_module_num
-    group_contexts: list[ArtifactDeclarationStepContext] = []
+    group_contexts: list[ArtifactStepContext] = []
     public_invocation_blocks = []
     for group in normalized_public_pattern.groups:
         group_context = reconstruction_context
@@ -738,7 +738,7 @@ def _parsed_pipeline_declaration(
     ProcessingConfig,
     PipelineConfig,
     StepSourceBindingsConfig,
-    ArtifactDeclarationStepContext,
+    ArtifactStepContext,
     tuple[_ParsedTargetUnit, ...],
 ]:
     """Resolve one module sequence through the importer contract graph once."""
@@ -770,7 +770,7 @@ def _parsed_pipeline_declaration(
             f"StepSourceBindingsConfig, got {type(step_source_bindings).__name__}."
         )
 
-    forward_context = ArtifactDeclarationStepContext().with_source_binding_scope(
+    forward_context = ArtifactStepContext().with_source_binding_scope(
         source_bindings=step_source_bindings,
         group_by=Ungrouped,
         input_source=ReadPipelineStart,
@@ -838,7 +838,7 @@ def _parsed_target_units(
     executable_modules: list[tuple[type[CellProfilerModule], ModuleBlock]],
     *,
     binder: SettingsBinder,
-    step_context: ArtifactDeclarationStepContext,
+    step_context: ArtifactStepContext,
     inherited_processing_config: ProcessingConfig,
 ) -> tuple[_ParsedTargetUnit, ...]:
     """Build the parsed target graph once in exact module order."""

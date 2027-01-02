@@ -10,10 +10,10 @@ import tempfile
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
-from enum import Enum
 from pathlib import Path
 from typing import Self
 
+from formbridge.remote_studio import StudioRunPhase
 from python_introspect import dataclass_from_mapping, to_jsonable
 
 
@@ -22,16 +22,18 @@ COMPARISON_SUITE_RUN_RECEIPT_SCHEMA_VERSION = (
 )
 
 
-class ComparisonSuiteRunStatus(Enum):
-    """Persisted lifecycle state for one comparison suite run."""
+ComparisonSuiteRunStatus = StudioRunPhase
 
-    RUNNING = "running"
-    FAILED = "failed"
-    COMPLETED = "completed"
+
+@dataclass(frozen=True)
+class SchemaVersionedContract:
+    """Shared schema version field across persisted benchmark receipts."""
+
+    schema_version: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ComparisonSuiteRunDeclaration:
+class ComparisonSuiteRun:
     """Stable execution declaration shared by runtime context and receipt."""
 
     suite_id: str
@@ -67,10 +69,9 @@ class ComparisonSuiteRunDeclaration:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
+class ComparisonSuiteRunReceipt(ComparisonSuiteRun, SchemaVersionedContract):
     """Typed, round-trippable provenance and lifecycle record for one run."""
 
-    schema_version: str
     status: ComparisonSuiteRunStatus
     completed_observation_count: int
     updated_at_epoch_seconds: float
@@ -80,7 +81,13 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
     processor: str
 
     def __post_init__(self) -> None:
-        ComparisonSuiteRunDeclaration.__post_init__(self)
+        ComparisonSuiteRun.__post_init__(self)
+        if self.status not in (
+            ComparisonSuiteRunStatus.RUNNING,
+            ComparisonSuiteRunStatus.FAILED,
+            ComparisonSuiteRunStatus.COMPLETED,
+        ):
+            raise ValueError(f"Unsupported comparison-suite status: {self.status!r}.")
         if self.schema_version != COMPARISON_SUITE_RUN_RECEIPT_SCHEMA_VERSION:
             raise ValueError(
                 f"Unsupported comparison-suite receipt schema: {self.schema_version!r}."
@@ -104,7 +111,7 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
     @classmethod
     def from_declaration(
         cls,
-        declaration: ComparisonSuiteRunDeclaration,
+        declaration: ComparisonSuiteRun,
         *,
         status: ComparisonSuiteRunStatus,
         completed_observation_count: int,
@@ -114,7 +121,7 @@ class ComparisonSuiteRunReceipt(ComparisonSuiteRunDeclaration):
 
         declaration_values = {
             declared_field.name: getattr(declaration, declared_field.name)
-            for declared_field in fields(ComparisonSuiteRunDeclaration)
+            for declared_field in fields(ComparisonSuiteRun)
         }
         return cls(
             **declaration_values,

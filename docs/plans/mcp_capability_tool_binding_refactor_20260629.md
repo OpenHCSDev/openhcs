@@ -65,7 +65,7 @@ Required properties:
    - Keep this in `openhcs/agent/capabilities.py` or a sibling module such as
      `openhcs/agent/capability_declarations.py`.
    - Use `AutoRegisterMeta` only if declarations become one class per
-     capability. Otherwise, a tuple of typed `AgentCapabilityDeclaration`
+     capability. Otherwise, a tuple of typed `AgentCapability`
      instances is acceptable because the capability registry itself is the
      intended agent API authority.
    - Do not create a parallel enum of capability names.

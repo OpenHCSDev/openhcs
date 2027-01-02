@@ -13,7 +13,7 @@ from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
 from arraypipe.array_callable.callable_decorators import creates_payload_axis
 from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
@@ -305,7 +305,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         binding: SettingToKeywordBinding,
         name: str,
         artifact_inputs: ArtifactSpecCollection,

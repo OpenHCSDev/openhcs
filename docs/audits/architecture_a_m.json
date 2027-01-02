@@ -16,7 +16,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
         "role": "ArrayPipe supplies the shared dataset-manager integration inherited by the OpenHCS desktop.",
-        "sha256": "056a19455ffa994aba6940c75ea5d78f05a562a3387a74f830c8d84001e688c6"
+        "sha256": "9f69b877ef4b90829d68cdbbcf0a66d44d6622e0468c0dfce649e0e7d277f0dd"
       }
     ],
     "findings": [
@@ -65,7 +65,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
         "role": "DatasetBrowserWindow builds the shared browser widget and joins dataset-manager selection.",
-        "sha256": "d04ebcd3fd083c04a519b24e75ba682405a160177248337478e5512ef7f7e5e0"
+        "sha256": "4dbf5e2c3009e3df931bc2a88dfb2d3e80402ccc540ef8f9d4153a9ea8589081"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/dialogs/function_selector_dialog.py",
@@ -80,7 +80,7 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "OpenHCS ImageBrowserWindow specializes only the application window identity.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
@@ -105,7 +105,7 @@
   },
   {
     "path": "docs/source/architecture/abstraction_lattices.rst",
-    "source_sha256": "66aa5d311861b5725f485a1830a6f845de8a8da2171392270ef4903d02c6dccd",
+    "source_sha256": "934cb92f0895a2c1d465bf3655853c7a20ba5905b2ca4714ff6296ceef880801",
     "audience": [
       "OpenHCS maintainers",
       "extension authors",
@@ -190,7 +190,7 @@
           "CellProfilerModule.require_available_artifact_input",
           "CellProfilerModule.artifact_contract_inputs"
         ],
-        "sha256": "e8d6468277155490e229ab6459d75c0f41bea528806c7a82af65992de7e074fa"
+        "sha256": "2f4d0c004af6b19e1e70e97045d041dd830d63ccc842d7df949224ccce432752"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
@@ -220,7 +220,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
         "role": "Declares source filters/planes/metadata/grouping and freezes binding declarations into a compiled plan; declaration header included.",
-        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f"
+        "sha256": "798694e3954fc0b3b257cdaf28cf35fe71f22b4cb404339ee1361685dfe6f5e4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_plane_projection.py",
@@ -243,11 +243,11 @@
         "role": "Capability identity/contracts/effects/exposure and transport-owned instruction strategy declarations.",
         "symbols": [
           "CapabilityTransport",
-          "AgentCapabilityDeclaration",
+          "AgentCapability",
           "LocalStdioCapabilityTransportSemantics.server_instructions",
           "HostedHttpCapabilityTransportSemantics.server_instructions"
         ],
-        "sha256": "71bad1d8c5ecfee2f848d532690d817a199d853225382fde11e5df3702738d1e"
+        "sha256": "7812352348ad866ab872cd2fbd44cb4c71206f6dff86c2328deccc0d1b186d32"
       },
       {
         "path": "openhcs/agent/capabilities.py",
@@ -267,7 +267,7 @@
           "import_cellprofiler_pipeline",
           "_lower_module_batch"
         ],
-        "sha256": "677311c290c8a3c47927a216fc4a7ca088cbc0da18886241fbd348c27be181bd"
+        "sha256": "15c8989e56ba451c401144ab22544cbb6e5dcb3cbacafe809c0de89a1061ec78"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_settings.py",
@@ -299,12 +299,12 @@
         "symbols": [
           "ArtifactSpecRelation"
         ],
-        "sha256": "43cc9f9dbecf8c77163944b70a2fd9a337b0952c0e835f2c251a7a5897b255de"
+        "sha256": "60ed9111e5ccb70805dae311edfa3f0f7b147fb177f3b0cb1763a79129cb0942"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
         "role": "SourceAssignmentBase declares alias, source selector/origin and assigned component identity with validation; declaration header included.",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
+        "sha256": "b7883b327096a8ef03eeef4dde8f505812bb2b21a52be14bc2d0e5fa8a4a91df"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
@@ -312,7 +312,7 @@
         "symbols": [
           "build_server"
         ],
-        "sha256": "5bb090e2d7a4439e186439e129bc58057df52baf1ca61f975b43585de410d846"
+        "sha256": "49fba293c609e7df8c9b57764e5112064772c53c4d69000c0b11d66683ee39a1"
       },
       {
         "path": "openhcs/interop/cellprofiler/compile_time_contracts.py",
@@ -321,7 +321,7 @@
           "CellProfilerInvocationContractProvider",
           "CellProfilerInvocationContractProviderFactory"
         ],
-        "sha256": "7c410ce93b9a5c7aa30cd08256ab8648cf87641a8e1dddb3115c297c36ee4d3a"
+        "sha256": "8f1b804a669e19a3ef8c4e8c2f437948219e97f69bb4b7cacc2d3e7eec81f3be"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
@@ -455,7 +455,7 @@
           "consolidate_runtime_analysis_table_output_groups",
           "consolidate_analysis_source_groups"
         ],
-        "sha256": "e226156baba4c8285ecb9a19e61b653dbf17865557867905461c4215c2466e8b"
+        "sha256": "f62e0f7b070b4a33718cd3a111f84c73f436d3541a7baba8e93a55a6993d57e9"
       },
       {
         "path": "openhcs/processing/backends/analysis/consolidate_plate_summaries.py",
@@ -629,12 +629,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Selected declaration/consumer spans: ArtifactType, NominalPayloadKind, SpecialArtifactType, NamedTypedArtifact.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+        "sha256": "43af964ae8ddab23e0b5545e75729f37644fdbd3ba5522edc38b19451ea3f0d6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
         "role": "Selected declaration/consumer spans: ArtifactSpecRelation, ArtifactSidecarSourceRelation, ArtifactSourceContextSourceRelation, GroupScopeSourceMixin, ArtifactGroupScopeSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation, InputGroupLineageSourceRelation, AssembledStackGroupLineageSourceRelation.",
-        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
+        "sha256": "4c20149b039bcf4cb5338907a8e3b1782f9431b9f96722749f95a195c3ca1179"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_relations.py",
@@ -649,7 +649,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/measurements/runtime_measurements.py",
         "role": "Selected declaration/consumer spans: MeasurementTable.",
-        "sha256": "f70a3fdbf01d34202aa53cc7bed090843be0b1264f5b74fb2d3f3abc88c38502"
+        "sha256": "9d8f0c9514a099c46cb3df8e84ffd59ef3a60473a0ebd63bf9a467a9dda0ebf6"
       },
       {
         "path": "openhcs/interop/cellprofiler/runtime/adapter.py",
@@ -659,7 +659,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Selected declaration/consumer spans: CallableContract.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
@@ -669,17 +669,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
         "role": "Selected declaration/consumer spans: AutomaticArtifactOutputMaterializationStrategy, materialization_for_artifact, artifact_producers_for_outputs, ArtifactConsumer, ArtifactGraph, extract_artifact_declarations.",
-        "sha256": "ee64c3ca752cc3e9a27a6470009022e90a1301c48578ac5e4f4a47c5db7ee024"
+        "sha256": "9e48b5817f00bd040af420e9e543c7ac50f4db5168f3e1acd1fb05026b310db9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/invocation_artifacts.py",
         "role": "Selected declaration/consumer spans: pipeline_input_artifacts, unnamed_main_flow_artifact_name, ArtifactDeclarationStepContext, InvocationContractPlan.",
-        "sha256": "50ae6460515f4e34dd1712871dfcc55280dc8b40fa5308d3232e8178eec9bae8"
+        "sha256": "226e0baeda878b09e36bd349ed05d163ba830717930ab4e04e2ba383f223c60c"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/invocation_contract_providers.py",
         "role": "Selected declaration/consumer spans: callable_contract_artifact_declarations, InvocationContractProvider, InvocationContractProviderFactory, MainFlowArtifactContractProvider, CompositeInvocationContractProvider, compile_time_parameter_names, normalize_authoring_kwargs, provider_for_pipeline.",
-        "sha256": "dbedee8c55f4f02b1dbc02729ac60cec461c839a7a0821baf9029d4f3d254ae5"
+        "sha256": "930629a5877e59b11e8663677099e9c7da0a0a48059c8c952cdfa413544b16da"
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/main_flow_specs.py",
@@ -689,12 +689,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_artifact_stage.py",
         "role": "Selected declaration/consumer spans: PathPlannerArtifactStage.",
-        "sha256": "0e4220d0775a6a7be9d5a6e6448b6f12ea392d6104ab8ba492fca8a378a3c076"
+        "sha256": "1e426732f2b77d08adda754bb0110f272c0bccba781204c04b3deab2503e291a"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner.py",
         "role": "Selected declaration/consumer spans: PathPlanner.",
-        "sha256": "0a9c1bce43b38ebbe2bd1c68cf4194a244ff9f71d1fe5b93dd67c1dce91454c5"
+        "sha256": "658a470ae34be2704e3e9e7928932f2cfe35afe25d15804601795ce51f04f9ef"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_syntax.py",
@@ -704,7 +704,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
         "role": "Selected declaration/consumer spans: MainFlowInputProjection, InvocationArtifactInputEdgePlan, CompiledMetadataArtifactInputEdgePlan, CompiledFunctionInvocation.",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/input_source.py",
@@ -719,12 +719,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/materialization/core.py",
         "role": "Selected declaration/consumer spans: prepare_materialization.",
-        "sha256": "1ce78302b25cd836bd9f77c09605c23fdb29c5b8fac28b13e6672ae93d5613b4"
+        "sha256": "df7c3f1dec77e2ab369cc6e5b67ee8b4bd7c7027c7f70ee1cdb22ae3b3fb7352"
       },
       {
         "path": "external/arraypipe/src/arraypipe/materialization/contracts.py",
         "role": "Selected declaration/consumer spans: MaterializationTargetIdentityFields, MaterializationContext, WriterSpec, MaterializationSpec.",
-        "sha256": "86ee44e9873d25b5af729822a25c100df07906d662dfd24e255144595f4de447"
+        "sha256": "a5d07fddc3af5bf6321b847e1b06afdfc21dfb93f7b05217592ff769078f8564"
       },
       {
         "path": "external/arraypipe/src/arraypipe/materialization/materialization_authorities.py",
@@ -789,12 +789,12 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "Selected declaration/consumer spans: CellProfilerModule.",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01"
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413"
       },
       {
         "path": "openhcs/interop/cellprofiler/compile_time_contracts.py",
         "role": "Selected declaration/consumer spans: CellProfilerInvocationContractProvider, CellProfilerInvocationContractProviderFactory.",
-        "sha256": "5103f41ca1f1b7e58a7030fc1c5118911e202e3ef209898297107211603285a2"
+        "sha256": "c9d1353420cceee1e56c673ac6b67770a5d65e2c902167a933221f3d02d36924"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
@@ -804,7 +804,7 @@
       {
         "path": "openhcs/interop/cellprofiler/settings_binder.py",
         "role": "Selected declaration/consumer spans: SettingToKeywordBinding.",
-        "sha256": "3d77ef59a1c05df73d421817f16a051ec56aafa6ababcf446d103d467f64a641"
+        "sha256": "cb352902145cb8d377841baf55d685e58317d46019bfd1c745ec34a56e9bf5a7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/util/artifact_key_selection.py",
@@ -839,7 +839,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_core_executor.py",
         "role": "Selected declaration/consumer spans: _save_artifact_value.",
-        "sha256": "e39eeb796a7d023e92ecf5a48b42353a9c48b378b9d1eee7d197dd581aea2e67"
+        "sha256": "17d0060be5e507658377b1fb4e82f970e893f69152b413aa2ec55e984efe2bd8"
       },
       {
         "path": "external/arraypipe/src/arraypipe/payload/image_payload_artifact_ops.py",
@@ -849,7 +849,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_projection.py",
         "role": "Selected declaration/consumer spans: RuntimeSliceProjection.",
-        "sha256": "9027a9ee607ea94db6e68b9cb2d9d0faf06d1edcef968f708d1bb58e2e376f31"
+        "sha256": "8fb4519537ae87b9603a887feb285137a7fc188bad82a31c51752cc957c4c3d0"
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/source_image_identity.py",
@@ -874,12 +874,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/pattern_discovery.py",
         "role": "Selected declaration/consumer spans: PatternDiscoveryEngine.",
-        "sha256": "2f55ba8fb98e5fa2cfbe33b3f2e0a7043c883375a9bbba0d9e20286898604bb1"
+        "sha256": "ce3733c6a047d64fdcaf48be4e3d7d4174220c1b763ab52ab041a9dea5c36144"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Selected declaration/consumer spans: StepMaterializationConfig.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "openhcs/processing/backends/analysis/multi_template_matching_ops.py",
@@ -929,7 +929,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
         "role": "Selected batch workflow owners: Session. Exact selected source scope, not whole-module/runtime acceptance.",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab"
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1"
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/compilation.py",
@@ -979,7 +979,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
         "role": "Selected batch workflow owners: ArrayPipeMainWindow. Exact selected source scope, not whole-module/runtime acceptance.",
-        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21"
+        "sha256": "1b0311dc0fbf44c9d54c3bcbd66e45db9d2c781e88f4d3c87db222147fc5cc3e"
       },
       {
         "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
@@ -989,7 +989,7 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Selected batch workflow owners: OpenHCSMainWindow. Exact selected source scope, not whole-module/runtime acceptance.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16"
       },
       {
         "path": "openhcs/authoring/session/openhcs_session.py",
@@ -1031,12 +1031,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Selected source/declaration spans: ArtifactType, NominalPayloadKind, SpecialArtifactType, NamedTypedArtifact. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+        "sha256": "43af964ae8ddab23e0b5545e75729f37644fdbd3ba5522edc38b19451ea3f0d6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
         "role": "Selected source/declaration spans: ArtifactSpecRelation, ArtifactSidecarSourceRelation, ArtifactSourceContextSourceRelation, GroupScopeSourceMixin, ArtifactGroupScopeSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation, InputGroupLineageSourceRelation, AssembledStackGroupLineageSourceRelation. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
+        "sha256": "4c20149b039bcf4cb5338907a8e3b1782f9431b9f96722749f95a195c3ca1179"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_relations.py",
@@ -1051,7 +1051,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/measurements/runtime_measurements.py",
         "role": "Selected source/declaration spans: MeasurementTable. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "f70a3fdbf01d34202aa53cc7bed090843be0b1264f5b74fb2d3f3abc88c38502"
+        "sha256": "9d8f0c9514a099c46cb3df8e84ffd59ef3a60473a0ebd63bf9a467a9dda0ebf6"
       },
       {
         "path": "openhcs/interop/cellprofiler/runtime/adapter.py",
@@ -1061,7 +1061,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Selected source/declaration spans: CallableContract. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
@@ -1071,12 +1071,12 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "Selected source/declaration spans: CellProfilerModule, _module_lookup_key, _declared_lookup_keys, _CELLPROFILER_BACKEND_PACKAGE, _CELLPROFILER_MODULE_REGISTRY, _CELLPROFILER_MODULE_REGISTRY_CONFIG. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01"
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413"
       },
       {
         "path": "openhcs/interop/cellprofiler/compile_time_contracts.py",
         "role": "Selected source/declaration spans: CellProfilerInvocationContractProvider, CellProfilerInvocationContractProviderFactory. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "5103f41ca1f1b7e58a7030fc1c5118911e202e3ef209898297107211603285a2"
+        "sha256": "c9d1353420cceee1e56c673ac6b67770a5d65e2c902167a933221f3d02d36924"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
@@ -1086,7 +1086,7 @@
       {
         "path": "openhcs/interop/cellprofiler/settings_binder.py",
         "role": "Selected source/declaration spans: SettingToKeywordBinding, SettingsBinder. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "3d77ef59a1c05df73d421817f16a051ec56aafa6ababcf446d103d467f64a641"
+        "sha256": "cb352902145cb8d377841baf55d685e58317d46019bfd1c745ec34a56e9bf5a7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/util/artifact_key_selection.py",
@@ -1101,7 +1101,7 @@
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Selected source/declaration spans: _parse_pipeline_file, import_cellprofiler_pipeline, _public_pipeline, _parsed_pipeline_declaration, _public_step_source_bindings, _public_kwargs_for_target, _lower_module_batch, cellprofiler_terminal_artifact_specs, _pipeline_processing_config, _parsed_target_units. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2"
+        "sha256": "0ccf0909b3e5c021f1829084ca1368b8506d1ed38d407a7cd130235b5118ec2b"
       },
       {
         "path": "openhcs/processing/backends/numpy_runtime.py",
@@ -1126,12 +1126,12 @@
       {
         "path": "openhcs/interop/cellprofiler/workspace_export.py",
         "role": "Selected source/declaration spans: render_cpa_workspace. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "13753b0807a90057f50e30962126c8f8deb3c64dfa9afcea08b574a56b4062b9"
+        "sha256": "1b9a8622f13fdb0e6c9401d9ddcd4f5aa0c070f454c88b10a8df44cf6c2ad319"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/io_and_display/export_to_database.py",
         "role": "Selected source/declaration spans: ExportToDatabaseModule, export_to_database, _parse_sqlite_database_type, _parse_overwrite_mode. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "19c12c3415b9a30d24a3561a717926088b9cc541e699ef83e4695f1d9815c62d"
+        "sha256": "573cc30c9c1dfbc81bd46089a8e6bcbc4bf22d3bc398cbe0d81a345d7a26e57e"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/shared/label_geometry.py",
@@ -1161,12 +1161,12 @@
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
         "role": "Selected source/declaration spans: NonExecutableCellProfilerModule, SourceSetupCellProfilerModule. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
+        "sha256": "6bcc02c705dded5abbbab18fc752225b10f4b4482a61f3cc8eccedd67fb23b92"
       },
       {
         "path": "external/arraypipe/src/arraypipe/callable/catalog_declarations.py",
         "role": "Selected source/declaration spans: FunctionCatalogDeclaration, _CatalogDeclarationSourceSelection. Source-only; not complete leaf/runtime acceptance.",
-        "sha256": "cd46df78d86281885acc3cb4dfa9f793c4dc66304b746c63381b594d51898d57"
+        "sha256": "ef6c0056d0e96503dc095ff21019608ef084afb85d1af86db53c143fc9f40822"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/shared/infrastructure.py",
@@ -1236,7 +1236,7 @@
           "FunctionStepTransportAuthority.normalize_pipeline",
           "FunctionStepTransportAuthority.normalize_step"
         ],
-        "sha256": "16aff5df74cf0b4d646f80d2f8501a5b1574edc9cb39212a93ecfbb49b260a2d"
+        "sha256": "f32bf114cbc0100c1b9cbb83a425bcf066f051161ed862b96360b122f44b6281"
       },
       {
         "path": "external/pycodify/src/pycodify/documents.py",
@@ -1247,7 +1247,7 @@
           "SourceDocument.body",
           "SourceDocument.to_source"
         ],
-        "sha256": "1d7738711269bfd80c9a499864924d7f4d74c35ae98408900703797b6a7d1493"
+        "sha256": "61321a4b5f52237d0c08551261f3dd6e159104f2ef60faf2b015621c87181434"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/ui_agent_bridge.py",
@@ -1299,7 +1299,7 @@
           "_converted_field_value",
           "mutate_object_state_field"
         ],
-        "sha256": "8246d94c356c82603c04504688ffe027743f931ae01f379b1f697a21c7f9aeeb"
+        "sha256": "ef4b5169f0b2e055c0a74f6457cb1940c2edb72cb5813952635d341857a9fbf1"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/in_process.py",
@@ -1422,7 +1422,7 @@
         "symbols": [
           "ApplicationUiBridgeApplication"
         ],
-        "sha256": "27a21245556cbc07c01ee455fdc6907ac7f1ff829f78d82000607eeeedfc8dc6"
+        "sha256": "3f1ea76061926ea1ab6990df14cd686ea5533b223fbe1c16e3b83264a6aa9cc5"
       },
       {
         "path": "external/formbridge/src/formbridge/services/window_code_document.py",
@@ -1555,7 +1555,7 @@
         "symbols": [
           "Session.set_pipeline_document"
         ],
-        "sha256": "6aecc4b325c566ed79ac5ae68d03fef832d06cff129240ce4e6474e16d9a7c78"
+        "sha256": "0eae3d752f332805b6d7c311600dfc9f75841c74cbb76ad9587310986a3a7b81"
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
@@ -1569,7 +1569,6 @@
         "path": "external/ObjectState/src/objectstate/codegen.py",
         "role": "Both lazy formatters read raw field storage. Full mode writes init fields, including None; clean mode uses default/explicit-field rules, and factory-made LazyDataclass omits raw None. It does not render resolved inheritance as concrete overrides.",
         "symbols": [
-          "_set_field_names",
           "lazy_dataclass_carries_values",
           "raw_values_equal",
           "field_needs_source",
@@ -1577,7 +1576,7 @@
           "LazyResolutionFormatter",
           "LazyDataclassFormatter"
         ],
-        "sha256": "03de91729f204647b3e5e3439f8e7c0793cf7362c17cd7c4de8bc2b04219b668"
+        "sha256": "e7bd4a716e1f169c608a38f46c265b4493fdb94357b85e94452d6236a693ef2b"
       },
       {
         "path": "external/ObjectState/src/objectstate/field_access.py",
@@ -1627,7 +1626,7 @@
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
         "role": "Enum/annotation-choice labels derive from the annotation. Transparent wrappers are followed; mixed unions have no single enum. String enum values and non-string member names are deliberately distinguished. The version-gated TypeAliasType wrapper union recognizes native and backported aliases; four enum helper bodies are unchanged. Source comparison only, not native/backported alias runtime acceptance.",
-        "sha256": "32b692707164c1c3cc7ae6a68c257aadaa2e36b0e1cec571aa0393e997344bb6"
+        "sha256": "7b895c5ea0cb7965e5b8f37e93c9920954e1bf94f34667a498a0a6257cfe8726"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
@@ -1739,7 +1738,7 @@
           "_WidgetFieldSemanticContext.for_descriptor",
           "UiWindowProjectionService.summaries"
         ],
-        "sha256": "ac94b5b9d703eb29de588cb0d31c55d10340738e535c3f92c3fef0f6f2ca8c87"
+        "sha256": "059d495fd648f6e1692e095fbf566d13a7e1509dd9495f6fb78dc2404ae2fb53"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/dto/ui_bridge.py",
@@ -1827,12 +1826,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
         "role": "Declares ResolvedPipelineDefinition; it is not defined by the compile-session module.",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Declares CompilationSession.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
@@ -1874,12 +1873,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
         "role": "Declares the resolved pipeline definition named by this transition.",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Declares the compile-session type.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
@@ -1905,7 +1904,7 @@
   },
   {
     "path": "docs/source/architecture/component_configuration_framework.rst",
-    "source_sha256": "1334fb249990281c1c8e23c74b3cb2da71aaa1fed73d58ea79b0177dc5e7bfa4",
+    "source_sha256": "b7dff0acc86a30317c268c9b54efef469f8f63b578685d68c0326b6c71287848",
     "audience": [
       "OpenHCS maintainers following the extracted component-configuration URL"
     ],
@@ -1915,12 +1914,12 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Owns generic lazy dataclass creation and resolution.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "sha256": "bae0461db71495943549cfdd03e28bd1a48960d758f9a7743062c875424e56ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Owns the generic pipeline configuration hierarchy.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
@@ -1957,7 +1956,7 @@
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
         "role": "Owns callable/signature analysis.",
-        "sha256": "f29ac7a6fabdc8208f0aa768ee1221fe995dff9eb45a03b3e674e1f5c74883e5"
+        "sha256": "c2a1253f26c9400c4c784b816375050b2e3c0489214cb6dc665016eb4740acfd"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -1972,7 +1971,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Owns generic Axis and AxisFamily declarations.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "sha256": "11814341e1c1bccd74742fa16cf3a8d02eaccafc40fe92601378d9a1875fcd09"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
@@ -2008,17 +2007,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_boundaries.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: _AxisDeclarationChoices, AxisChoices, VariableAxisChoices, GroupingChoices. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "d8b34c5fa4b62dc38503da529b9d1871ec55125be260727ff24028998069284b"
+        "sha256": "27a2df10d41b4d67e442e40cc8c905ce87a346139fb382de38b0657cd1ac59c7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: PartitionAxis, StackAxis, DefaultVariable, AxisFamily. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "sha256": "11814341e1c1bccd74742fa16cf3a8d02eaccafc40fe92601378d9a1875fcd09"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: ProcessingConfig, SequentialProcessingConfig. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
@@ -2033,7 +2032,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/components/parser_metaprogramming.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: FilenameParseResult, GenericFilenameParser. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "3853e106df858a537c60907cc66804862112670bb6efc897f65beda5f8f2e3e7"
+        "sha256": "f69688dfce169d99f30ecac59389e3e2285b6a7412e00940f2164040a2ba0f19"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/metadata_component_values.py",
@@ -2053,7 +2052,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: ResolvedPipelineDefinition. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
@@ -2063,7 +2062,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: PipelineOrchestrator, _pipeline_compilation_coordinator_open_axis_compiler, _pipeline_compilation_coordinator_compile_axis_value, _pipeline_compilation_coordinator_compile_sequential_axis_contexts. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
@@ -2093,7 +2092,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/execution_result.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: RuntimeContextObservation, RuntimeExecutionObservation, RuntimeObservationMode, MergeAllRuntimeRecords, MergeDatasetInputRecords, OmitRuntimeRecords. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "200a5e58f2645879d858ef352f685966241a2cb386f87d9f4ef8b512c514ab44"
+        "sha256": "6326ebe79756c7e435c721295c8a6811b802d8bc43f26d5cb58dd3c2833c9de7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
@@ -2113,7 +2112,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
         "role": "Selected component declaration/assembly/group/lifetime owners: PathPlannerExecutionGroups. Bounded source comparison, not whole-module or runtime acceptance.",
-        "sha256": "6500e42bbbe364ed75014e610e388e81932fff29f23005e780dcd4f9ee8fa2d9"
+        "sha256": "c3fc48d0067d804d00fc788fb93658f14c19de7d6e0367f8e258c114128d29bf"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
@@ -2143,7 +2142,7 @@
   },
   {
     "path": "docs/source/architecture/component_validation_system.rst",
-    "source_sha256": "e139d553dfb9d6f4cc19d546137e4c09968bde6f5c41dba5574ce322c067cb20",
+    "source_sha256": "1d1664c1390803a283c5a90ccc119192b74f6594278f71e243adf5fce1142109",
     "audience": [
       "OpenHCS configuration and compiler maintainers"
     ],
@@ -2153,7 +2152,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Owns family name decoding and Ungrouped declaration.",
-        "sha256": "057b6285c271f8a3ac5f532c8519c80002b0f88bbd35cc3ea20abc35bc6456cc",
+        "sha256": "0e5075c4fd0f7adf582459b269ee543f3c50db3390e51a2691b1edc90f2a72cd",
         "symbols": [
           "AxisFamily.variable_axes",
           "AxisFamily.named",
@@ -2171,7 +2170,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/component_validation.py",
         "role": "ValidationResult.validate_step/validate_dict_pattern_keys own family and grouping validation; there is no GenericValidator owner.",
-        "sha256": "54b96a803b9c3fddceca34161a08b07b4ce3a57b10d8a678e4a876934c868abc",
+        "sha256": "72fea0a4c1a514f114a6078d998c853621d5ab259eebda3063704f238cbd638a",
         "symbols": [
           "ValidationResult"
         ]
@@ -2251,12 +2250,12 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: resolve_lazy_configurations_for_serialization. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "sha256": "bae0461db71495943549cfdd03e28bd1a48960d758f9a7743062c875424e56ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: FunctionStepTransportAuthority. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "85ad57adc44d549a9d46a03adc1959af5a897f6e648871ddbc4e102f30e68eab"
+        "sha256": "e8ac11d847eff5ea5be4140b005701e37a578f2848e36771dccbc2feabf96879"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_executor_resources.py",
@@ -2271,7 +2270,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: pipeline_compilation_coordinator_compile_pipelines, PipelineOrchestrator. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
@@ -2306,7 +2305,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/execution_result.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: RuntimeContextObservation, RuntimeExecutionObservation, RuntimeObservationMode, MergeAllRuntimeRecords, MergeDatasetInputRecords, OmitRuntimeRecords. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "200a5e58f2645879d858ef352f685966241a2cb386f87d9f4ef8b512c514ab44"
+        "sha256": "6326ebe79756c7e435c721295c8a6811b802d8bc43f26d5cb58dd3c2833c9de7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
@@ -2321,7 +2320,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: MultiprocessingStartMethod, ProcessingConfig, SequentialProcessingConfig. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
@@ -2351,7 +2350,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: PartitionAxis, StackAxis, DefaultVariable, AxisFamily. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "sha256": "11814341e1c1bccd74742fa16cf3a8d02eaccafc40fe92601378d9a1875fcd09"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
@@ -2376,7 +2375,7 @@
   },
   {
     "path": "docs/source/architecture/configuration_framework.rst",
-    "source_sha256": "76255a82c6f9d5c2032ba2c31a5c5c8a08442ba463f62f65995b54e26ea74363",
+    "source_sha256": "d6a3e2c1b9365b4b206efe47fd7d81d567c867b22b12bf6adb03aea96eb6fabb",
     "audience": [
       "OpenHCS maintainers following the extracted configuration-framework URL"
     ],
@@ -2386,17 +2385,17 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Owns generic lazy configuration generation.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "sha256": "bae0461db71495943549cfdd03e28bd1a48960d758f9a7743062c875424e56ed"
       },
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
         "role": "Owns scoped configuration context resolution.",
-        "sha256": "89a6d677c883975f2023f25aae6a16a274294f3a4993350f22391b19b0affc22"
+        "sha256": "652b336ed5b7c9727289c8df6a7fb333be8c5622880b7f1413763fc50e16aa2f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Owns the generic global/pipeline/step hierarchy.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
@@ -2423,7 +2422,7 @@
   },
   {
     "path": "docs/source/architecture/context_system.rst",
-    "source_sha256": "dd532f01302a0aedf0ed9e42a478808557aa7a9b16554e274117e142e3fb57e8",
+    "source_sha256": "c710b503696d9016541ca91767b85a3b48adbaabd9835e478878d37774e34396",
     "audience": [
       "OpenHCS maintainers following the extracted context-system URL"
     ],
@@ -2433,12 +2432,12 @@
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
         "role": "Owns generic scoped context resolution.",
-        "sha256": "89a6d677c883975f2023f25aae6a16a274294f3a4993350f22391b19b0affc22"
+        "sha256": "652b336ed5b7c9727289c8df6a7fb333be8c5622880b7f1413763fc50e16aa2f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Consumes resolved configuration in one compile session.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e"
       }
     ],
     "findings": [
@@ -2544,12 +2543,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
         "role": "ArrayPipeWindowCreationAuthority owns concrete ObjectState-backed config/step/function factories and registration.",
-        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28"
+        "sha256": "81ad14a3714bd7ddd11ff69a1bb7e535d46c4747fd490e7f73945f946c29ba19"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
         "role": "ManagedFloatingWindow owns application main-window parentage; ManagedChildCleanupWindow owns composed-child close cleanup.",
-        "sha256": "d04ebcd3fd083c04a519b24e75ba682405a160177248337478e5512ef7f7e5e0"
+        "sha256": "4dbf5e2c3009e3df931bc2a88dfb2d3e80402ccc540ef8f9d4153a9ea8589081"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
@@ -2559,12 +2558,12 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Binds the product browser identity and actual extra synthetic-plate action callback.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
         "role": "Owns shared application window/document identities.",
-        "sha256": "f71746a847cba207148504484c94cba2b33ff623ac5648c218c539e490c07d59"
+        "sha256": "b41743cfd59ddcd7e1ecbeca6e36754acfac0e8a10ca9146c793e8a5fcf6aeb8"
       },
       {
         "path": "openhcs/agent/ui_bridge_identities.py",
@@ -2599,7 +2598,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
         "role": "Owns normalized pattern execution and invocation input edges.",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_normalization.py",
@@ -2624,7 +2623,7 @@
   },
   {
     "path": "docs/source/architecture/dynamic_dataclass_factory.rst",
-    "source_sha256": "cf60e0c66a1f0d8a4cc586619de26fcb176b38543c4f807d12f8da7a5053dc26",
+    "source_sha256": "53fc4204a222426de255a197c1d935948036099ae685a3f9595432916f7db207",
     "audience": [
       "OpenHCS maintainers following the extracted dynamic-dataclass URL"
     ],
@@ -2634,7 +2633,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Owns generated lazy dataclass creation, inheritance and resolution.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "sha256": "bae0461db71495943549cfdd03e28bd1a48960d758f9a7743062c875424e56ed"
       }
     ],
     "findings": [
@@ -2795,17 +2794,17 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d"
       },
       {
         "path": "external/ObjectState/README.md",
         "role": "Selected ownership/source scopes: <state restore/history documentation>, <lazy/context/code ownership documentation>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "99696c6522bd741c18def35396facd00c30a31d3089ff1016881b1cdd0229088"
+        "sha256": "645bfbb8279cb79526d3ddf5f9604724e371659a98913b3e2fd26c742d7ad1ca"
       },
       {
         "path": "external/pyqt-reactive/pyproject.toml",
         "role": "Selected ownership/source scopes: <PySide6 package dependency metadata>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "dbe06bfa07e4804affb9a11549b3d33a7db10a47ebe230d87328892c99c454af"
+        "sha256": "f1ebc8066bd7212f2282aa8e50c39ff22f18a4d82bc70db93e0579b6a62cb7a9"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",
@@ -2820,12 +2819,12 @@
       {
         "path": "external/ObjectState/src/objectstate/object_state.py",
         "role": "Selected ownership/source scopes: ObjectState. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "d3ed482761974f19b4ba5e176ddcb64949e0d7bb96cd1808ca4485adbce72c23"
+        "sha256": "a8674706e431ddfd80a668d1287058d99b58c3e05aa2001f4fe7ba8d7f498ead"
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Selected ownership/source scopes: Application. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "99292d1e560e633fe096e6d6c88d275d2af314c677535cd8dfe43e3b18908d3f"
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2840,7 +2839,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Selected ownership/source scopes: GlobalPipelineConfig, ProcessingConfig, register_active_domain_config_sections, ZarrConfig, TiffConfig. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
@@ -2855,17 +2854,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Selected ownership/source scopes: CompilationSession. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
         "role": "Selected ownership/source scopes: ResolvedPipelineDefinition. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+        "sha256": "795de6abaa2b3d4819b518dff623eb0f4a16e437d5e1b1b00f6173920d8ea385"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected ownership/source scopes: _pipeline_compilation_coordinator_resolve_pipeline_once, pipeline_compilation_coordinator_compile_pipelines. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
@@ -2875,7 +2874,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Selected ownership/source scopes: auto_create_decorator, _inject_all_pending_fields. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "sha256": "bae0461db71495943549cfdd03e28bd1a48960d758f9a7743062c875424e56ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
@@ -2895,7 +2894,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Selected ownership/source scopes: VolumetricToSliceContract. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "7b2a8e73b5cedfdc4be1e31facde6ce396c57fea89eaf48e1586da166ad60963"
+        "sha256": "2add4d5a0cd56f33755dcf9260dd52cbfd6df080a0cc06a8971cc227ace9aa91"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
@@ -2905,7 +2904,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Selected ownership/source scopes: memory_types, _create_memory_decorator, __getattr__. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+        "sha256": "7ac5cd3b397d534eb200c36177e359894890276647ceebd2bc61bbe05cafbdf1"
       },
       {
         "path": "external/arraybridge/src/arraybridge/converters.py",
@@ -2935,7 +2934,7 @@
       {
         "path": "external/pycodify/src/pycodify/documents.py",
         "role": "Selected ownership/source scopes: SourceDocument. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "9dc82c2edadb62ee976ddaa0fffc7bea5813e1fcc40755942e072517acf92de7"
+        "sha256": "d50863b15994449acec2f0bcf522d2742b8fb0b844e82b92b2038b4942b666f3"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/dto.py",
@@ -2945,7 +2944,7 @@
       {
         "path": "external/formbridge/src/formbridge/bridge/object_state.py",
         "role": "Selected ownership/source scopes: ObjectStateFieldSemanticProjection, _converted_field_value, mutate_object_state_field. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
+        "sha256": "2ae495a8bb0de22ce0835d7a57ed5389519bbb5850cc8284f12f99c31fa9d23b"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/in_process.py",
@@ -2990,7 +2989,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_application.py",
         "role": "Selected ownership/source scopes: ApplicationUiBridgeApplication. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "986109c942076c0058075c8b99c005f7ae1279fe1bccf8d7723e6e1433d9ce69"
+        "sha256": "01e6967871d968a393eb4d70bee0e94a99ffb3b5bdfb75e34128e457ba755418"
       },
       {
         "path": "external/formbridge/src/formbridge/services/window_code_document.py",
@@ -3035,12 +3034,12 @@
       {
         "path": "external/ObjectState/src/objectstate/codegen.py",
         "role": "Selected ownership/source scopes: _set_field_names, lazy_dataclass_carries_values, raw_values_equal, field_needs_source, _field_default, LazyResolutionFormatter, LazyDataclassFormatter. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "f1cbf33ad9abb451c025752fe15b574c770ef5dcea8261fc38017bbc196fa93c"
+        "sha256": "d6c69a1ce52447dab48dc7fd76a66314752150a1bdead784b63e7a4b4c1efea5"
       },
       {
         "path": "external/ObjectState/src/objectstate/field_access.py",
         "role": "Selected ownership/source scopes: DataclassFieldAccess. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "b4a48aaeddc7471b7f5ace4a20d926af25601458c15e312e38b03046b0a9777e"
+        "sha256": "a2d323086d2cf741915ae0876aaeab3434029a22670b60483a360d9c1318c73b"
       },
       {
         "path": "external/pycodify/src/pycodify/core.py",
@@ -3055,12 +3054,12 @@
       {
         "path": "external/formbridge/src/formbridge/bridge/contracts.py",
         "role": "Selected ownership/source scopes: UiCodeDocumentProviderABC. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "3537ef59ed2e129de8908aa2523f1c5ea04c814408962d3851ba881c8c48c04f"
+        "sha256": "67ff8260cd96b736cc892edfbcdae0f1a05dbc8fa00ee4cab8651ca580d3cefe"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
         "role": "Selected ownership/source scopes: _WidgetFieldSemanticContext, UiWindowProjectionService. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "88f4da502959f2ae4f2986516cac5e832ff8febb08764d6bb31d00bc2d4e47c1"
+        "sha256": "46e7443f9cf00ae426ca6a52fceb0aef464468f8411b5c1e8593116db6214087"
       },
       {
         "path": "external/PolyStore/src/polystore/filemanager.py",
@@ -3125,7 +3124,7 @@
       {
         "path": "external/PolyStore/src/polystore/config.py",
         "role": "Selected ownership/source scopes: ZarrCompressor, ZarrChunkStrategy, TiffCompression, TiffPhotometric, TiffPlanarConfig, TiffConfig, ZarrConfig, tiff_write_batches. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "9bebe47d2603d9a9edd7409c026542e4da4d63bad369d57c20ac0343ffb5f6c6"
+        "sha256": "86690ae7f787bf48df4f09c0f41657e6cb47edb691f6ce453d999b12291a12df"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
@@ -3208,7 +3207,7 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "Selected integration ownership/source scopes: CellProfilerModule, _module_lookup_key, _declared_lookup_keys, _CELLPROFILER_BACKEND_PACKAGE, _CELLPROFILER_MODULE_REGISTRY, _CELLPROFILER_MODULE_REGISTRY_CONFIG. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "6cec49adac2d841b4a7638e0435b4b8f548c28dba7ed6b163473f14244dffb01"
+        "sha256": "2ae6c33c3e0db0335d21a870f3f41edec53ff269f4a4d6a5c17432645b7c5413"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
@@ -3218,12 +3217,12 @@
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Selected integration ownership/source scopes: _parse_pipeline_file, import_cellprofiler_pipeline, _public_pipeline, _parsed_pipeline_declaration, _public_step_source_bindings, _public_kwargs_for_target, _lower_module_batch, cellprofiler_terminal_artifact_specs, _pipeline_processing_config, _parsed_target_units. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2"
+        "sha256": "0ccf0909b3e5c021f1829084ca1368b8506d1ed38d407a7cd130235b5118ec2b"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
         "role": "Selected integration ownership/source scopes: NonExecutableCellProfilerModule, SourceSetupCellProfilerModule. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
+        "sha256": "6bcc02c705dded5abbbab18fc752225b10f4b4482a61f3cc8eccedd67fb23b92"
       },
       {
         "path": "external/zmqruntime/README.md",
@@ -3283,17 +3282,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Selected integration ownership/source scopes: DatasetSource. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "sha256": "eff8adddb8965da3b3262b0b5dc01d55d2253d5bedb7c2f5985a53d66da9cda9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
         "role": "Selected integration ownership/source scopes: SourceBindingsConfig. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f"
+        "sha256": "798694e3954fc0b3b257cdaf28cf35fe71f22b4cb404339ee1361685dfe6f5e4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/discovery.py",
         "role": "Selected integration ownership/source scopes: load_domain_extensions, _discover_kernel_and_domain, domain_registry_config, discover_domain_registries. Source boundary, not live integration or whole-package implementation acceptance.",
-        "sha256": "c8232148ce054a3371310a851925fcefc1060c93e3f82e4f319037f27256a2cc"
+        "sha256": "f4af65c4f36b2a1910c6f454c0e6943579826944acad1787efdf4c18f6650655"
       },
       {
         "path": "external/PolyStore/src/polystore/base.py",
@@ -3492,7 +3491,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
         "role": "Owns compiled pattern execution and input-edge semantics.",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_normalization.py",
@@ -3527,7 +3526,7 @@
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
         "role": "Owns generic wrapped callable/parameter signature analysis.",
-        "sha256": "f29ac7a6fabdc8208f0aa768ee1221fe995dff9eb45a03b3e674e1f5c74883e5"
+        "sha256": "c2a1253f26c9400c4c784b816375050b2e3c0489214cb6dc665016eb4740acfd"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -3537,7 +3536,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Owns bound processing/runtime/artifact and memory callable contracts.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90"
       }
     ],
     "findings": [
@@ -3626,7 +3625,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CallableContract, CallableProjection. Exact source scope, not whole-module/GPU/runtime acceptance.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/launch.py",
@@ -3651,12 +3650,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
         "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CompiledFunctionInvocation. Exact source scope, not whole-module/GPU/runtime acceptance.",
-        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+        "sha256": "183bd9462f0ef453d9d84d396411a7739369469d06c1abe8e311bd63af8012a3"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_core_executor.py",
         "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: FunctionCoreExecutor. Exact source scope, not whole-module/GPU/runtime acceptance.",
-        "sha256": "e39eeb796a7d023e92ecf5a48b42353a9c48b378b9d1eee7d197dd581aea2e67"
+        "sha256": "17d0060be5e507658377b1fb4e82f970e893f69152b413aa2ec55e984efe2bd8"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
@@ -3686,7 +3685,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: memory_types, _create_memory_decorator, __getattr__. Exact source scope, not whole-module/GPU/runtime acceptance.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+        "sha256": "7ac5cd3b397d534eb200c36177e359894890276647ceebd2bc61bbe05cafbdf1"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_runners.py",
@@ -3766,7 +3765,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "The kernel Application declares product identity, runtime import authority, transport and application extension packages. This ownership review does not run those launches.",
-        "sha256": "620b39e10286866cc275b3728262d0647988fbcf0dfbf4baddf26e98c5a7f9dd",
+        "sha256": "885d9bd73283aa5c8647d8e98799fffe5125e9d757a84fae94ba63b7bcb57acd",
         "symbols": [
           "Application"
         ]
@@ -3790,7 +3789,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "The generic root and processing config live in ArrayPipe; active domains contribute config sections. Variable components, grouping and input source have separate declared meanings. PipelineConfig is generated rather than a static class statement.",
-        "sha256": "a0aa29be3c95247f4bd027076d294ccf409e7207bd16c77f78f002f671bea024",
+        "sha256": "284d89e5d594808e5ea14903b5bf7ee15847278ee7715c625a4a54150795e471",
         "symbols": [
           "GlobalPipelineConfig",
           "ProcessingConfig",
@@ -3827,7 +3826,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
         "role": "Resolved saved steps retain scope/provenance and admit occurrence contracts before axis fanout. This is not a second author declaration language.",
-        "sha256": "1fbff012c1b8461a2269bdbe02e6c16c250c8071a1442b2cdf9e2ed8b15e567a",
+        "sha256": "3695df85245598a59b4e9d8b54f09728aabdf9cf8423c8134a14824914435787",
         "symbols": [
           "ResolvedPipelineDefinition"
         ]
@@ -4013,7 +4012,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
         "role": "The actual UI-save callback persists config then invokes main_window.set_ui_config; exceptions remain errors, not claimed successful application.",
-        "sha256": "5e5866b0eab20eccfc4ff3a6a01a86d395f333dd9feb3f7f0408e102c562bb64",
+        "sha256": "b264160fbf0cc373e75c217d37b490155ecc6e6b40d5f506e44177c34669ee59",
         "symbols": [
           "ArrayPipeWindowCreationAuthority.create_global_config_window"
         ]
@@ -4124,7 +4123,7 @@
   },
   {
     "path": "docs/source/architecture/mcp_distribution.rst",
-    "source_sha256": "3b7568ce20a7b3825c6d344e1ffc59e56df0d06e7118123d81c4b169392e9242",
+    "source_sha256": "2c1458000d6139bd004a825780bef1ae76284ebc1045b2a82d99e3e0f08bee3a",
     "audience": [
       "OpenHCS MCP maintainers",
       "packaging and hosted-deployment integrators"
@@ -4160,7 +4159,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_application.py",
         "role": "Selected MCP ownership/source scopes: ApplicationUiBridgeApplication. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "986109c942076c0058075c8b99c005f7ae1279fe1bccf8d7723e6e1433d9ce69"
+        "sha256": "01e6967871d968a393eb4d70bee0e94a99ffb3b5bdfb75e34128e457ba755418"
       },
       {
         "path": "openhcs/agent/ui_bridge_application.py",
@@ -4170,7 +4169,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/capability_declarations.py",
         "role": "Selected MCP ownership/source scopes: CapabilityTransport, LocalCapabilitySurfaceProfile, FullLocalCapabilitySurfaceProfile, AgentCapabilitySurfaceSelection, AgentCapabilityDeclarationMeta, AgentCapabilityDeclaration, ProgressAcknowledgedCapability, MainThreadProgressCapability, AgentCapabilityInvocation, AgentServiceInvocation, AgentRequestInputMixin, AgentFromFieldsInputMixin, AgentDataclassInputMixin, agent_capability_declarations. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "4b8e4e801bcd951eeb8e984f6e93c5d5d8a85d9486a6fceec21354ba3dca48c4"
+        "sha256": "36264d9b97a8bb718e93473d76a063ca1b652034cbf374e665bc8fef2182e7e7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_sessions.py",
@@ -4185,7 +4184,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_command_base.py",
         "role": "Selected MCP ownership/source scopes: McpDevCommandSpec. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "aca3fa99135bf98ff7d7d0f9e7b772f105cb7724d6ca6581d4fd2bc0886245fb"
+        "sha256": "7268d21a9553f6b2804ce80048e78e1c766e4bcfafb82b195e2517e5cc041d97"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/dev_client_transport.py",
@@ -4205,7 +4204,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
         "role": "Selected MCP ownership/source scopes: WorkflowGroupCapabilitySurfaceMixin, DesktopLocalCapabilitySurfaceProfile, AuthoringLocalCapabilitySurfaceProfile, CoreLocalCapabilitySurfaceProfile, get_capability_registry, SessionCapability, _session_operation_capability, _capability_groups, get_agent_capability. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "fcd704a330b0d8a9a7c3591159d84deaf714459acc5eb63332657f6c7011de8f"
+        "sha256": "43b1b17410f8745292bfc2edebfd85dd8e4eeeb86092f23a09098a5b2726c3a5"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
@@ -4215,7 +4214,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
         "role": "Selected MCP ownership/source scopes: Session. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab"
+        "sha256": "29a21eccbabe9b0d0261bd34240d5bea4edb17c8d0f00486824a80df20e104f1"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/dto/viewer_window_control_request.py",
@@ -4225,17 +4224,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/capability_invocations.py",
         "role": "Selected MCP ownership/source scopes: SessionOperationInvocation. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "4f55ee73ccee6e60276796a8aaa22cb85682aa74c2fa5d9b6647b0145f3f7d56"
+        "sha256": "fb2915b55fcea41873a3ff5dfa6925022ed5a508f18f1e9d4d93d2a882fcc0a7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
         "role": "Selected MCP ownership/source scopes: McpCapabilityBinder, McpViewerConnectionToolFields, McpViewerConnectionToolArgs, McpUiBridgeConnectionRequest, UiBridgeConnectionToolArgs, build_server, McpSourceSnapshot, _deduplicate_source_paths, _package_python_source_paths, _required_mcp_source_mtime_ns, _mcp_server_current_source_mtime_ns, _mcp_server_stale_source_paths, _mcp_server_recovery_status, _mcp_server_process_generation_changed_since_import, _mcp_server_missing_packaged_resource_paths, _mcp_server_health, <imported source and installation generation wiring>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338"
+        "sha256": "686275d265f3c53fe3226a1e6a10665d39bdd3dbb95be2b510dd7000f6b7d22f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server_tool_helpers.py",
         "role": "Selected MCP ownership/source scopes: _mcp_tool_annotations, _mcp_tool_meta, _mcp_tool_result_contract, _await_with_declared_progress, _report_progress_if_available, _verbose_blocking_operation_diagnostics. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "cc62fc0d2149298d72f6ef73bc82b1e2799428c8de3f91157e76d2c0518438f6"
+        "sha256": "1d56fad19d5adb5de7152cd28739a4e1eb17ffd7363fddc156faaba44b837b90"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/control_timeout.py",
@@ -4300,7 +4299,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/config/config_document.py",
         "role": "Selected MCP ownership/source scopes: ConfigDocument, config_document_header, parse_config_document, render_config_document, project_config_dataclass_field, _require_config_type, _dataclass_field_default. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "c69c170cacbd1a51a2449bd726b71975f696c6ca65892833e7f9f2242e9f9678"
+        "sha256": "76c9dd3d5b9c93c13be10c07c53b1714a63b189c935ddc71a62c198a68693d7f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/config.py",
@@ -4330,12 +4329,12 @@
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5"
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+        "sha256": "13fafd90344c375852d442fa4b401931db4a8a36feeec0fde4c1df04d27b07ee"
       },
       {
         "path": "benchmark/contracts/run_artifacts.py",
@@ -4355,7 +4354,7 @@
       {
         "path": "benchmark/mcp_extension.py",
         "role": "Selected MCP ownership/source scopes: <complete module read>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "739db8624fb588b7d2bfc2a50e34943fb347fe55b9877e78f3a3ea6d0def9f8e"
+        "sha256": "dae78f6a071cabeee68c343fe187d3d7ad311dc235eb4fd54d74f1aeb5406472"
       },
       {
         "path": "benchmark/control_service.py",
@@ -4365,7 +4364,7 @@
       {
         "path": "benchmark/cellprofiler_comparison.py",
         "role": "Selected MCP ownership/source scopes: load_comparison_cases, select_comparison_cases, run_comparison_suite, require_new_comparison_output_root, append_observations_jsonl, write_suite_metadata. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "199d4572b4f373f1cbac4589b50d3fa9e32c85b2b32b70334207bc54013b13b7"
+        "sha256": "48e0ad691b0539f2d8d122566e9b5f56f8b0a53c066e1191eaf1d9cc5d4d218e"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -4380,12 +4379,12 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "d7666cac6b856a9fbee661a00054777aa044538896f79002b4b8521e820c3e15"
+        "sha256": "2aa67bb4393789818640ea8e0a6c65d924e1276976258f9155196b68acd26e3d"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
         "role": "Selected MCP ownership/source scopes: _active_app, _audit_logger, create_hosted_invocation_observer, hosted_tool_security_schemes, create_hosted_fastmcp_type, create_http_fastmcp_factory, hosted_capability_registry, register_public_http_routes, build_http_server, _build_parser, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "07c86b70786d1822f026b1d53c8452c8e0ba6917eeb6bd6ae728ca9082f3ddcb"
+        "sha256": "90a069cbb2873d778c066dfc1f6ce4e814442f91843d30c6cc6b953245f80baf"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http_auth.py",
@@ -4420,7 +4419,7 @@
       {
         "path": "scripts/render_installer_contract.py",
         "role": "Selected MCP ownership/source scopes: BrandProductDeclaration, ProjectInstallDeclarations, render_contract, main. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "c39312106951ac81d65b48124de59854b26fc492f8ca47d8056dd4fbb3d64848"
+        "sha256": "991f6433b6e5400415ab32f2be83262172eb867fc8d15be4ca8637b5d903ca04"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -4455,7 +4454,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/config_declarations.py",
         "role": "Selected MCP ownership/source scopes: AgentConfigDeclaration, GlobalPipelineAgentConfigDeclaration, PipelineAgentConfigDeclaration, FunctionStepAgentConfigDeclaration, agent_config_declarations, agent_config_class_from_request, agent_config_declaration_from_request. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "0059e8b55dc41a878694eb38d79f6286d111f9c465d147f8a8f00f3957911e26"
+        "sha256": "47d9f6de5c645dd5c3ff8da992bc23082bb1a5153af5806a6d6e041e033a85aa"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/config_schema_inspection.py",
@@ -4480,7 +4479,7 @@
       {
         "path": "openhcs/agent/profile.py",
         "role": "Selected MCP ownership/source scopes: OpenHCSAgentProfile, UiAgentConfigDeclaration. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "798235bdc404c270508955d3d16774e8ff21dfb7a113229bfca71b58480276fb"
+        "sha256": "51b12ab0c2a0a7422749a03e8e34c85d1e476634a860e0043615a1e4f3005b1c"
       },
       {
         "path": "openhcs_desktop_contract/update_plan.py",
@@ -4520,17 +4519,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/steps/abstract.py",
         "role": "Selected MCP ownership/source scopes: AbstractStep. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "406b54e16fcf541645b4a923589821a0cae6e6a750dc6ef9b62e492ca9904655"
+        "sha256": "81ca9ddf14edd5cc51e5ef7994476d7f29830291878008f501b09d5c3d3e3d2a"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/default_authoring_sections.py",
         "role": "Selected MCP ownership/source scopes: FirstUseWorkflowContext, FirstUseAuthoringContext, FirstUseOrientationSection. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "9bf5e093172b9cd295179be2a82002e121415b425d3ac0357fd31bdfcc4430fd"
+        "sha256": "cad7eb42f28649dd0955382b4b37ff6f717c467d70d5b8320e2babd3b8253af3"
       },
       {
         "path": "openhcs/agent/services/llm_context_service.py",
         "role": "Selected MCP ownership/source scopes: FirstUseAuthoringContext, UiVisibleWorkflowAuthoringContext, DomainExpertAssistedSetupAuthoringContext, FolderOnboardingAuthoringContext, OpenHCSFirstUseOrientationSection. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "4674d92625dd67020d83981eb93cc5873c5d2783602fe98ac7efd04d8419f8d2"
+        "sha256": "2aa9e55675b8c35162379e02a49b29821595d3c8710eb2238ab3ead13a465380"
       },
       {
         "path": "setup.py",
@@ -4580,17 +4579,17 @@
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
         "role": "Selected MCP ownership/source scopes: ArrayPipeWindowCreationAuthority, register_arraypipe_window_handlers, pipeline_scope_window_id, global_config_window_scope_id. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28"
+        "sha256": "81ad14a3714bd7ddd11ff69a1bb7e535d46c4747fd490e7f73945f946c29ba19"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
         "role": "Selected MCP ownership/source scopes: ManagedFloatingWindow, ManagedChildCleanupWindow, UiConfigListeningWindow. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "d04ebcd3fd083c04a519b24e75ba682405a160177248337478e5512ef7f7e5e0"
+        "sha256": "4dbf5e2c3009e3df931bc2a88dfb2d3e80402ccc540ef8f9d4153a9ea8589081"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
         "role": "Selected MCP ownership/source scopes: MainWindowWidgetIdentity, GlobalConfigWindowIdentity, DatasetListWidgetIdentity, PipelineEditorWidgetIdentity, DatasetBrowserWindowIdentity. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "f71746a847cba207148504484c94cba2b33ff623ac5648c218c539e490c07d59"
+        "sha256": "b41743cfd59ddcd7e1ecbeca6e36754acfac0e8a10ca9146c793e8a5fcf6aeb8"
       },
       {
         "path": "openhcs/agent/ui_bridge_identities.py",
@@ -4600,7 +4599,7 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Selected MCP ownership/source scopes: ImageBrowserWindow, OpenHCSMainWindow. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "sha256": "0e781ad1cb13b0b2a5e0357eeeb20e7097a5bc1927f17efdd895e062d2b29a16"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_documents.py",
@@ -4610,7 +4609,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/knowledge_layout.py",
         "role": "Selected MCP ownership/source scopes: KnowledgeLayout. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "12d2c363dedfa42ba124d3d1e86a00fbf1042bf9624d9deeb693e1fba449ce87"
+        "sha256": "e84e2b8f4b0155b244a23f1b13945c8083d8176853341033eafc381961cec1f8"
       },
       {
         "path": "openhcs/application/knowledge_layout.py",
@@ -4670,7 +4669,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
         "role": "Selected MCP ownership/source scopes: WindowProjectionTarget, _unsupported_navigation_target_error, EmbeddedWindowRoute, ManagedWindowRoute, _ItemViewIndexResolution, _widget_path_from_id, _direct_child_widgets, _widget_at_path, _descriptor_at_path, _item_view_index_at_path, _invoke_widget_action, _invoke_projector_widget_action, _invoke_item_widget_action, _resolve_widget_action_kind, _widget_action_guard_error, _action_kind_unavailable_error, _widget_action_invoke_error, UiWindowProjectionService. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "88f4da502959f2ae4f2986516cac5e832ff8febb08764d6bb31d00bc2d4e47c1"
+        "sha256": "46e7443f9cf00ae426ca6a52fceb0aef464468f8411b5c1e8593116db6214087"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
@@ -4728,12 +4727,12 @@
       {
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
+        "sha256": "836405b7e195a0c6eeef974861ff1656de3e8ed8308daecc6853c30aa86a2db5"
       },
       {
         "path": "benchmark/contracts/measured_run_receipt.py",
         "role": "Read complete selected contract/declaration/control module including bounds, ownership, error paths and delegated calls; not all callee implementations or any execution result. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "1fd4fc2b8eb903d1b388da5f0a8d6909f6a16523c43e3b00ffd2f4ed47d63d5a"
+        "sha256": "13fafd90344c375852d442fa4b401931db4a8a36feeec0fde4c1df04d27b07ee"
       },
       {
         "path": "benchmark/contracts/run_artifacts.py",
@@ -4753,7 +4752,7 @@
       {
         "path": "benchmark/cellprofiler_comparison.py",
         "role": "Read manifest loading/selection and complete suite admission/write sequence. Nonempty output rejects; initial receipt claims exclusively before observations; append uses a mode. Scientific leaf execution/metrics not run or qualified. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "199d4572b4f373f1cbac4589b50d3fa9e32c85b2b32b70334207bc54013b13b7"
+        "sha256": "48e0ad691b0539f2d8d122566e9b5f56f8b0a53c066e1191eaf1d9cc5d4d218e"
       },
       {
         "path": "benchmark/openhcs_measured_run.py",
@@ -4783,12 +4782,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/measurements/measurement_dialect.py",
         "role": "Selected qualifier/source encoding and alias declaration hooks; no whole dialect-class review. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "da00af2908b080db10fa9cb967b2f34ac625e4be59d5228e0ee8a7667930cbc5"
+        "sha256": "3382788be3a14e4ae63a352eb33cf78c692425c114dd47ee3a24cda6381632be"
       },
       {
         "path": "external/arraypipe/src/arraypipe/equivalence/cells.py",
         "role": "Read signature family and presence projections own missing-value classification. No cryptographic property of payload digests assessed. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "889e254756342442951249fe43db09919b366362d5b04813e8f8b8ceb422f3aa"
+        "sha256": "04d8f8150360a8842a96f08da2b55de139252e4e1d2a13b86caa3557374ef347"
       },
       {
         "path": "external/arraypipe/src/arraypipe/equivalence/measurement_feature_semantics.py",
@@ -4798,12 +4797,12 @@
       {
         "path": "openhcs/interop/cellprofiler/measurement_dialect.py",
         "role": "Selected CP policy subclass/factory and dialect binding only; not whole descriptor/dialect classes. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "a4763c1d260abb201453aaa90f621bb597c04d471e83c8bf3a7700bc4c0c942c"
+        "sha256": "221b9cc8ec88ccec75dd2334bd5b032080ecffabb071ad5cd923ebef5f7feabd"
       },
       {
         "path": "benchmark/equivalence/measurement_rows.py",
         "role": "Selected dispatch and long/static-wide record projections into the shared fact model; not all row-schema/formatting algorithms. Exact bounded source scope, not whole-module or execution acceptance.",
-        "sha256": "50b49dc0fc613c507ac7eea9882f684b46a731b24a7c5e0b596aa3619c18831a"
+        "sha256": "20cb7b759648007f9de436fe8e96599e8ed3afb6ce87d9f4a9a16328e0c6a322"
       },
       {
         "path": "benchmark/equivalence/object_label_measurements.py",
@@ -4879,7 +4878,7 @@
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Owns memory metadata decorators.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+        "sha256": "7ac5cd3b397d534eb200c36177e359894890276647ceebd2bc61bbe05cafbdf1"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
@@ -4894,7 +4893,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Owns bound callable memory contract projection.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+        "sha256": "b6ab142706497fd79eeed2cd7b8365ab3434ae0931f0d8449fabd9127303bc90"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
@@ -4954,7 +4953,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: DatasetSourceChoice, AutoDetectedSource, _RegisteredChoices, DatasetSourceChoices, ProjectsDeclaredSourceBindingsDatasetSource, ImagesRootDatasetSource, DiskOnlyDatasetSource, DatasetSource, SourceSelectionRole, FormatSpecificSource, BroadStoreSource, DeclaredFileSource, NoLocalMetadataSourceRole, RemoteServiceSource, PreparedWorkspaceSource, <DatasetSource bases registry and fields>. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
+        "sha256": "eff8adddb8965da3b3262b0b5dc01d55d2253d5bedb7c2f5985a53d66da9cda9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/source/workspace_format.py",
@@ -4969,7 +4968,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: <GlobalPipelineConfig dataset_source declaration>, <generated PipelineConfig note>. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/metadata_component_values.py",
@@ -4984,7 +4983,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: AxisFamily. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "sha256": "11814341e1c1bccd74742fa16cf3a8d02eaccafc40fe92601378d9a1875fcd09"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
@@ -4994,12 +4993,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: SourceBindingsConfig. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f"
+        "sha256": "798694e3954fc0b3b257cdaf28cf35fe71f22b4cb404339ee1361685dfe6f5e4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: SourceAssignmentBase. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
+        "sha256": "b7883b327096a8ef03eeef4dde8f505812bb2b21a52be14bc2d0e5fa8a4a91df"
       },
       {
         "path": "external/PolyStore/src/polystore/base.py",
@@ -5014,7 +5013,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/discovery.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: load_domain_extensions, _discover_kernel_and_domain, domain_registry_config, discover_domain_registries. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "c8232148ce054a3371310a851925fcefc1060c93e3f82e4f319037f27256a2cc"
+        "sha256": "f4af65c4f36b2a1910c6f454c0e6943579826944acad1787efdf4c18f6650655"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
@@ -5044,12 +5043,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: PipelineOrchestrator. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: <CompilationSession projection owner fields>, CompilationSession. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "sha256": "9f229f999db6d124f641dddfe337448103fe2b318fbdf22085a1d5cd201b286e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
@@ -5059,12 +5058,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_artifact_stage.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: PathPlannerArtifactStage. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "0e4220d0775a6a7be9d5a6e6448b6f12ea392d6104ab8ba492fca8a378a3c076"
+        "sha256": "1e426732f2b77d08adda754bb0110f272c0bccba781204c04b3deab2503e291a"
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_binding_plans.py",
         "role": "Selected source-selection, metadata, projection and replay ownership: CompiledSourceUniversePlan. Source-only scope, not whole-package/decoder execution acceptance.",
-        "sha256": "420938dbeb8d1f98996f537f6a74de48ab0fc1104aec21cc351646c2b3c13ef0"
+        "sha256": "4bfac7a00586bc75be0ad40dbc975d3eb3b5c12a0910355a3c7f06cd73acbdd2"
       }
     ],
     "findings": [
@@ -5096,12 +5095,12 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: resolve_lazy_configurations_for_serialization. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "sha256": "bae0461db71495943549cfdd03e28bd1a48960d758f9a7743062c875424e56ed"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: FunctionStepTransportAuthority. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "85ad57adc44d549a9d46a03adc1959af5a897f6e648871ddbc4e102f30e68eab"
+        "sha256": "e8ac11d847eff5ea5be4140b005701e37a578f2848e36771dccbc2feabf96879"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_executor_resources.py",
@@ -5116,7 +5115,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: pipeline_compilation_coordinator_compile_pipelines, PipelineOrchestrator. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "e98551893fdadc13d64ebe855ac99af1eb6ce6b2795346788a69840bdbdf101b"
+        "sha256": "8d1e2bf711d7d949e94a6efaa5b378e218aea423f72b4d0a512669f19bb4eb38"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
@@ -5151,7 +5150,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/execution_result.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: RuntimeContextObservation, RuntimeExecutionObservation, RuntimeObservationMode, MergeAllRuntimeRecords, MergeDatasetInputRecords, OmitRuntimeRecords. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "200a5e58f2645879d858ef352f685966241a2cb386f87d9f4ef8b512c514ab44"
+        "sha256": "6326ebe79756c7e435c721295c8a6811b802d8bc43f26d5cb58dd3c2833c9de7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
@@ -5166,7 +5165,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: MultiprocessingStartMethod, ProcessingConfig, SequentialProcessingConfig. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "sha256": "484ab17c7c5097890a95a9ddd1c90104d48644a8c0dfec7285e239c6726b5df4"
       },
       {
         "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
@@ -5196,7 +5195,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: PartitionAxis, StackAxis, DefaultVariable, AxisFamily. Source boundary, not universal serialization or runtime acceptance.",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "sha256": "11814341e1c1bccd74742fa16cf3a8d02eaccafc40fe92601378d9a1875fcd09"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",

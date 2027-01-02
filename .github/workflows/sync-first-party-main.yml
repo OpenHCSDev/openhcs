@@ -52,7 +52,7 @@ jobs:
 
       - name: Install release metadata dependencies
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" packaging requests "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" packaging requests "git+https://github.com/OpenHCSDev/release-ops@main"
 
       - name: Inspect topological origin/main plan
         env:

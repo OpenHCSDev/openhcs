@@ -22,10 +22,10 @@ from benchmark.agent_validation.contracts import (
 )
 
 
-class ValidationTaskDeclaration(ABC, metaclass=AutoRegisterMeta):
+class ValidationTask(ABC, metaclass=AutoRegisterMeta):
     """Single authority for one public prompt and its hidden scorer."""
 
-    __registry__: ClassVar[dict[str, type["ValidationTaskDeclaration"]]] = {}
+    __registry__: ClassVar[dict[str, type['ValidationTask']]] = {}
     __registry_key__ = "task_id"
     __skip_if_no_key__ = True
 
@@ -40,13 +40,13 @@ class ValidationTaskDeclaration(ABC, metaclass=AutoRegisterMeta):
     dsl_instruction: ClassVar[str]
 
     @classmethod
-    def declarations(cls) -> tuple[type["ValidationTaskDeclaration"], ...]:
+    def declarations(cls) -> tuple[type['ValidationTask'], ...]:
         """Return registered tasks in stable semantic-id order."""
 
         return tuple(cls.__registry__[key] for key in sorted(cls.__registry__))
 
     @classmethod
-    def get(cls, task_id: str) -> type["ValidationTaskDeclaration"]:
+    def get(cls, task_id: str) -> type['ValidationTask']:
         """Resolve one exact task id from the declaration registry."""
 
         try:

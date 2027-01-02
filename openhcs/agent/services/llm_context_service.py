@@ -22,7 +22,7 @@ from arraypipe.agent.services.default_authoring_sections import (
 )
 from arraypipe.authoring.session.operations.datasets import ShowLiveResults
 from arraypipe.dataset_sources.source import DatasetSource
-from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
+from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentity
 
 import openhcs.agent.capabilities  # noqa: F401  (registers OpenHCS capabilities referenced by sections)
 from dataclasses import replace
@@ -951,7 +951,7 @@ class UiVisibleWorkflowStepsSection(
 - ObjectState is the UI state authority; code documents are live typed pycodified projections over UI-reflected objects with revision tokens, not standalone scripts.
 - This route takes precedence over headless folder onboarding whenever the user asks to open, inspect, or continue work in the desktop. Plate inspection remains diagnostic evidence and must not become a parallel UI setup path.
 - Discover or verify the UI bridge with {agent_capabilities.ui_list_bridges.name} and {agent_capabilities.ui_bridge_status.name}; when multiple bridges exist, pin the descriptor/connection rather than guessing.
-- Read {UiLiveOverviewStateSurfaceIdentityDeclaration.require_value()} first for the current ObjectState token, revision, snapshot, windows, statuses, and operations contributed by registered UI providers.
+- Read {UiLiveOverviewStateSurfaceIdentity.require_value()} first for the current ObjectState token, revision, snapshot, windows, statuses, and operations contributed by registered UI providers.
 - Read the PlateManager state surface with {agent_capabilities.ui_list_state_surfaces.name} and {agent_capabilities.ui_get_state_surface.name}; the selected/source/output rows are the UI authority for visible workflows.
 - The declared {ShowLiveResults.operation_id!r} action relates the Plate Manager state to its widget-owned quantitative-results surface through `related_state_surface_ids`. Follow that declared relation after a quantitative run, then read the returned surface_id for bounded table rows, full row counts, artifact location, object/source identity, execution/axis provenance, and truncation flags. Do not select a surface by title matching. This is retained result data, not a mirror of dialog tabs or table cells.
 - Read, validate, and apply the PlateManager code document with {agent_capabilities.ui_list_code_documents.name}, {agent_capabilities.ui_get_code_document.name}, {agent_capabilities.ui_validate_code_document.name}, and {agent_capabilities.ui_apply_code_document.name}.

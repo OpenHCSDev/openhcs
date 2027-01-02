@@ -17,7 +17,7 @@ disposable worktree `/tmp/openhcs-benchmark-mcp-20260916`.
 | Which settings govern one comparison run? | `ComparisonSuiteRunContext` | case runner and `suite_metadata.json` | The metadata writer manually mirrors six context fields and omits status, expected work, manifest identity, and rerun invocation. |
 | What progress has completed? | append-only `observations.jsonl` plus the run context's expected case/repeat count | CSV summaries | There is no agent-facing projection.  The separate log parser is not needed for comparison-suite progress. |
 | Where are result artifacts? | Files written below the selected output directory | plotting and audit scripts | Filenames are repeated at call sites and agents must know repository scripts.  The control surface can derive the current artifact set from the directory rather than add another list. |
-| Which MCP tools exist? | `AgentCapabilityDeclaration.__registry__` | FastMCP generated bindings and capability registry | No benchmark capability is declared. |
+| Which MCP tools exist? | `AgentCapability.__registry__` | FastMCP generated bindings and capability registry | No benchmark capability is declared. |
 
 ### Concrete surface inventory
 
@@ -77,7 +77,7 @@ available from the append-only observation artifact.
    run receipt and progress from append-only observations, and discovers
    structured files from the directory.  Lifecycle and artifact identities
    remain enums until the existing MCP JSON projection edge.
-5. Declare one expert, local-only `AgentCapabilityDeclaration` for that request.
+5. Declare one expert, local-only `AgentCapability` for that request.
    Existing generated MCP dataclass-request binding must expose it; no MCP
    server registration branch is added.
 6. Prove run-receipt behavior, artifact/progress inspection, registry discovery,

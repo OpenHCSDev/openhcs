@@ -64,7 +64,7 @@ class CellProfilerArtifactBindingSummary(RepeatedRuntimeParameterBindingFields):
     parameter_name: str
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerModuleDeclarationSummary:
+class CellProfilerModuleSummary:
     module_name: str
     declaration_class: str
     validated: bool
@@ -77,7 +77,7 @@ class CellProfilerModuleDeclarationSummary:
 class CellProfilerFunctionRuntimeContractSummary(FunctionRuntimeContractSummary):
     """Runtime contract summary specialized for CellProfiler-backed callables."""
 
-    cellprofiler_module: CellProfilerModuleDeclarationSummary
+    cellprofiler_module: CellProfilerModuleSummary
 
 def _runtime_contract_summary(
     func: Callable, contract: CallableContract | None = None
@@ -110,8 +110,8 @@ def _runtime_contract_summary(
 
 def _cellprofiler_module_summary(
     module_type: type[CellProfilerModule],
-) -> CellProfilerModuleDeclarationSummary:
-    return CellProfilerModuleDeclarationSummary(
+) -> CellProfilerModuleSummary:
+    return CellProfilerModuleSummary(
         module_name=module_type.require_module_name(),
         declaration_class=f"{module_type.__module__}.{module_type.__qualname__}",
         validated=bool(module_type.validated),

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77.0", "wheel", "arraypipe>=0.51.1"]
+requires = ["setuptools>=77.0", "wheel", "arraypipe"]
 build-backend = "setuptools.build_meta"
 
 [tool.black]
@@ -54,7 +54,7 @@ dependencies = [
     "PyWavelets>=1.6.0",
     # Reviewed JAX BaSiCPy fork, not upstream basicpy 2.x's PyTorch API.
     # Modern JAX has no Intel macOS wheels; preserve that desktop's core install.
-    "openhcs-basicpy>=1.3.1; platform_system != 'Darwin' or platform_machine != 'x86_64'",
+    "openhcs-basicpy; platform_system != 'Darwin' or platform_machine != 'x86_64'",
     "pandas>=2.3.1",
     "openpyxl>=3.1.0",
     "xlsxwriter>=3.2.0",
@@ -102,16 +102,16 @@ dependencies = [
     "psutil>=5.9.0",
 
     # External dependencies (PyPI versions for production builds)
-    "zmqruntime>=0.8.1",
-    "pycodify>=0.2.1",
-    "objectstate>=5.0.7",
-    "python-introspect>=0.5.3",
-    "metaclass-registry>=0.5.6",
-    "arraybridge>=0.5.4",
-    "polystore>=0.7.0",
-    "formbridge>=0.4.0",
-    "arraypipe[mcp,qt]>=0.51.1",
-    "pyqt-reactive>=0.11.0",
+    "zmqruntime",
+    "pycodify",
+    "objectstate",
+    "python-introspect",
+    "metaclass-registry",
+    "arraybridge",
+    "polystore",
+    "formbridge",
+    "arraypipe[mcp,qt]",
+    "pyqt-reactive",
 ]
 
 [project.optional-dependencies]
@@ -164,7 +164,7 @@ napari = [
 
 # Fiji/ImageJ integration
 fiji = [
-    "polystore[bioformats]>=0.7.0",
+    "polystore[bioformats]",
 ]
 
 # Model Context Protocol server
@@ -181,14 +181,14 @@ mcp-http = [
 
 # Bio-Formats HCS reader integration
 bioformats = [
-    "polystore[bioformats]>=0.7.0",
+    "polystore[bioformats]",
 ]
 
 # All visualization tools (napari + fiji)
 viz = [
     "napari>=0.7.1",
     "napari-crop>=0.1.12",
-    "polystore[bioformats]>=0.7.0",
+    "polystore[bioformats]",
 ]
 
 # OMERO integration dependencies
@@ -272,7 +272,7 @@ all = [
     # Viz
     "napari>=0.7.1",
     "napari-crop>=0.1.12",
-    "polystore[bioformats]>=0.7.0",
+    "polystore[bioformats]",
 
     # MCP
     # Keep this aligned with the dedicated mcp extra above.

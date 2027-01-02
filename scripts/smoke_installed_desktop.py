@@ -17,7 +17,8 @@ from pathlib import Path
 from openhcs_desktop_contract.installation import DesktopInstallerSchemaVersion
 from packaging.requirements import Requirement
 
-from scripts.smoke_installed_gui import INSTALLED_GUI_SMOKE_TIMING
+_GUI_SMOKE_OPERATION_TIMEOUT_SECONDS = 600.0
+_GUI_SMOKE_SUBPROCESS_TIMEOUT_SECONDS = 630.0
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 INSTALLED_GUI_SMOKE_PATH = Path(__file__).with_name("smoke_installed_gui.py")
@@ -402,11 +403,11 @@ def _smoke_installed_gui(
             "--evidence-directory",
             str(resolved_evidence_directory),
             "--timeout-seconds",
-            str(INSTALLED_GUI_SMOKE_TIMING.operation_timeout_seconds),
+            str(_GUI_SMOKE_OPERATION_TIMEOUT_SECONDS),
         ],
         cwd=install_root,
         environment=environment,
-        timeout_seconds=INSTALLED_GUI_SMOKE_TIMING.subprocess_timeout_seconds,
+        timeout_seconds=_GUI_SMOKE_SUBPROCESS_TIMEOUT_SECONDS,
     )
     payload = json.loads(completed.stdout)
     if not payload.get("ready") or not payload.get("visible"):

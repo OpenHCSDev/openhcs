@@ -14,7 +14,7 @@ This is the correct-maintenance standard applied one level up. When the kernel n
 - `RuntimePlaneAxis` and its strategy family (`core/runtime_plane_projection.py:46-140`). Runtime stores are keyed by `axis_id` (`runtime_stores.py:668`). The slice projection, alignment, array and tabular payload families. The `ComponentSelector`/`MetadataSelector`/`SourceSelector` selectors.
 - PURE_2D/PURE_3D already mean "per slice of the declared stack axis" and "the whole stack" (`funcstep_contract_validator.py:1202`).
 - The `ArtifactType` family (`artifacts.py:97`), object labels, relationships and measurements. These have zero axis-member references.
-- Declaration-driven authoring: MCP tools from `AgentCapabilityDeclaration`, config windows from dataclasses over ObjectState, step forms from signatures, component pickers injected into pyqt-reactive.
+- Declaration-driven authoring: MCP tools from `AgentCapability`, config windows from dataclasses over ObjectState, step forms from signatures, component pickers injected into pyqt-reactive.
 - Viewer render paths: `ViewerComponentLayout` and the Fiji C/Z/T mapping by declared mode. `fiji_viewer_server.py` has no `AllComponents` reference.
 - `component_group_scope` and the execution server ask for the parallel axis by role (`is_multiprocessing_axis()`, `MULTIPROCESSING_AXIS`).
 
@@ -206,7 +206,7 @@ Then the kernel moves to its own repository and distribution, and OpenHCS depend
 **Target:**
 
 ```python
-class SessionOperation(AgentCapabilityDeclaration):   # one declaration: MCP tool, Qt button, gateway
+class SessionOperation(AgentCapability):   # one declaration: MCP tool, Qt button, gateway
     request: ClassVar[type]; result: ClassVar[type]
     def available(self, session: "Session") -> AgentError | None: ...
     def run(self, session: "Session", request): ...

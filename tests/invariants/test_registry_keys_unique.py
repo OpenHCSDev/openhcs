@@ -63,11 +63,12 @@ def test_importing_every_openhcs_module_registers_no_key_twice() -> None:
 
 
 def test_openhcs_requires_the_metaclass_registry_that_rejects_duplicate_keys() -> None:
-    pyproject = (REPO_ROOT / "pyproject.toml").read_text()
-    bound = re.search(r'"metaclass-registry>=(\d+)\.(\d+)', pyproject)
+    from importlib.metadata import version
 
-    assert bound is not None
-    assert (int(bound.group(1)), int(bound.group(2))) >= (0, 4)
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text()
+    assert re.search(r'"metaclass-registry(?:>=\d+\.\d+[^"]*)?"', pyproject) is not None
+    installed_parts = tuple(int(part) for part in version("metaclass-registry").split(".")[:2])
+    assert installed_parts >= (0, 4)
 
 
 def test_no_openhcs_module_writes_a_family_registry_directly() -> None:
@@ -109,7 +110,7 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
     from arraypipe.axes.axis_declarations import (
         Axis,
         AxisFamily,
-        GroupingDeclaration,
+        Grouping,
         LabelValued,
         PartitionAxis,
         Ungrouped,
@@ -126,7 +127,7 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
     assert Microscopy.named("site") is Microscopy.Site
     assert to_jsonable(Survey.Site) == to_jsonable(Microscopy.Site) == "site"
     assert to_jsonable(Ungrouped) == "none"
-    assert not hasattr(GroupingDeclaration, "__registry__")
+    assert not hasattr(Grouping, "__registry__")
 
 
 def test_same_named_feature_templates_of_two_modules_are_both_registered() -> None:

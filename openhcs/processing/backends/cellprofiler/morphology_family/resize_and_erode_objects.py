@@ -19,9 +19,8 @@ from arraypipe.object_labels.relationship_payload_strategies import (
     object_label_parent_child_payload,
 )
 from arraypipe.object_labels.runtime_object_label_domains import (
-    ExplicitObjectLabelDomainDeclaration,
     ObjectLabelDomain,
-    PresentObjectLabelIdsDomainDeclaration,
+    PresentObjectLabelIdsDomain,
 )
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -255,7 +254,7 @@ def erode_objects(
     eroded_value = object_label_value_with_dense_labels(
         source_labels,
         eroded,
-        domain_declaration=ExplicitObjectLabelDomainDeclaration(
+        domain_declaration=ObjectLabelDomain(
             ObjectLabelDomain(declared_object_ids=output_labels)
         ),
     )
@@ -284,7 +283,7 @@ def _finalize_resized_labels(
     source_labels: ObjectLabelValue,
     resized_labels: np.ndarray,
     stats: ResizeObjectsStats | ResizeObjects3DStats,
-    domain_declaration: PresentObjectLabelIdsDomainDeclaration | ExplicitObjectLabelDomainDeclaration,
+    domain_declaration: PresentObjectLabelIdsDomain | ObjectLabelDomain,
 ) -> tuple[
     np.ndarray,
     DataclassMeasurementColumnarRows,
@@ -366,7 +365,7 @@ def resize_objects(
         source_labels,
         resized_labels,
         stats,
-        PresentObjectLabelIdsDomainDeclaration(),
+        PresentObjectLabelIdsDomain(),
     )
 
 
@@ -426,7 +425,7 @@ def resize_objects_3d(
         source_labels,
         resized_labels,
         stats,
-        ExplicitObjectLabelDomainDeclaration(
+        ObjectLabelDomain(
             ObjectLabelDomain(declared_object_ids=output_ids)
         ),
     )

@@ -30,7 +30,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
 from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
 from arraypipe.measurements.runtime_measurements import MeasurementScope
@@ -277,7 +277,7 @@ class ArtifactExportModule(DirectCallableCellProfilerModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
         artifact_outputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
@@ -383,7 +383,7 @@ class MeasurementArtifactOutputModule(CellProfilerModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpecRelation, ...]:
         """Preserve all dependencies while inheriting the invocation domain."""
@@ -419,7 +419,7 @@ class MeasurementArtifactOutputModule(CellProfilerModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         inherited_outputs = super().artifact_contract_outputs(
@@ -467,7 +467,7 @@ class ImageMeasurementInputModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         """Bind measured object sets to exactly the selected input image contexts."""
@@ -493,7 +493,7 @@ class ImageMeasurementInputModule(
         cls,
         callable_contract: CallableContract,
         *,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> type[InputSource]:
         """Keep original measurement images alongside produced image subjects."""
         produced_refs = frozenset(
@@ -517,7 +517,7 @@ class ImageMeasurementInputModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpecRelation, ...]:
         """Declare exact image subjects for image-scoped measurements."""
@@ -572,7 +572,7 @@ class ObjectMeasurementArtifactOutputModule(MeasurementArtifactOutputModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpecRelation, ...]:
         """Declare exact object subjects for object-scoped measurements."""
@@ -617,7 +617,7 @@ class ObjectMeasurementInputModule(
         blocks: tuple[ModuleBlock, ...],
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Require selection intent before reconstructing multiple object subjects."""
 

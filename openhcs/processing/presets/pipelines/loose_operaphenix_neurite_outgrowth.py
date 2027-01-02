@@ -25,7 +25,7 @@ from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.dataset_sources.source_bindings_config import LazyStepSourceBindingsConfig
 from arraypipe.config.pipeline_config import (
@@ -366,7 +366,7 @@ def loose_operaphenix_neurite_demo_contribution(
             artifact_type=ObjectLabelsArtifactType,
             output_position=0,
             block_position=0,
-            step_context=ArtifactDeclarationStepContext(
+            step_context=ArtifactStepContext(
                 step_name=analysis_step.name,
                 step_index=analysis_step_index,
             ),

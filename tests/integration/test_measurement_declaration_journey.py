@@ -18,7 +18,7 @@ from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.array_callable.custom_functions.manager import register_custom_function
 from arraypipe.array_callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.array_callable.function_pattern_normalization import normalize_function_pattern
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.invocation_contract_providers import MainFlowArtifactContractProvider
 from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
@@ -579,7 +579,7 @@ def test_headless_entrypoint_requires_subject_and_executes_corrected_rows(
     source_input = _source("DNA", "1").input_spec()
     binding = MainFlowArtifactContractProvider()(
         invocation,
-        ArtifactDeclarationStepContext(
+        ArtifactStepContext(
             main_flow_artifacts=ArtifactSpecCollection((source_input,)),
         ),
     )

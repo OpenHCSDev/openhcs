@@ -28,7 +28,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.context.processing_context import ExecutingContext
@@ -592,7 +592,7 @@ class SaveImagesModule(
         blocks,
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Select the exact saved-image source named by the active public callable."""
 
@@ -676,7 +676,7 @@ class SaveImagesModule(
         *,
         binding: SettingToKeywordBinding,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Preserve every scoped image choice when selection is omitted."""
 
@@ -704,7 +704,7 @@ class SaveImagesModule(
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         """Declare the materialized image artifact absent from CellProfiler settings."""

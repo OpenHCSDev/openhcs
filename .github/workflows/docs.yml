@@ -76,7 +76,7 @@ jobs:
 
       - name: Install documentation environment
         run: |
-          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@fab29bb9555252dd97e1ea2389da31c8d89f9df1"
+          uv pip install --python "${{ steps.setup-python.outputs.python-path }}" build "git+https://github.com/OpenHCSDev/release-ops@main"
           python -m release_ops.cli install-candidate \
             --dependency-source submodules \
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
@@ -150,8 +150,15 @@ jobs:
           for index in "${!docs_roots[@]}"; do
             docs_root="${docs_roots[$index]}"
             docs_name="${docs_names[$index]}"
-            python -m sphinx -E -W --keep-going -b html \
-              "${docs_root}" "${RUNNER_TEMP}/owner-docs-${docs_name}"
+            if [ -f "${docs_root}/conf.py" ]; then
+              python -m sphinx -E -W --keep-going -b html \
+                "${docs_root}" "${RUNNER_TEMP}/owner-docs-${docs_name}"
+            else
+              sub_repo="${docs_root%%/docs*}"
+              python -m release_ops.cli build-docs \
+                --root "${sub_repo}" \
+                --output "${RUNNER_TEMP}/owner-docs-${docs_name}"
+            fi
           done
 
       - name: Build OpenHCS documentation against current owner inventories

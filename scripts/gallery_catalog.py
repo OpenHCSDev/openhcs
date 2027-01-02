@@ -42,9 +42,10 @@ from arraypipe.authoring.ui_identities import (
     PipelineEditorWidgetIdentity,
 )
 from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
-from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
+from formbridge.bridge.identities import UiStableWindowIdentity
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from arraypipe.qt.windows.dual_editor_tabs import DualEditorTab
+import openhcs.application  # noqa: F401
 from openhcs.pyqt_gui.widgets.plate_manager import PlateViewerTab
 
 
@@ -835,7 +836,7 @@ class UiWindowReferenceGalleryScenario(UiBridgeStillGalleryScenario):
     @classmethod
     def from_identity(
         cls,
-        identity: type[UiStableWindowIdentityDeclaration],
+        identity: type[UiStableWindowIdentity],
     ) -> UiWindowReferenceGalleryScenario:
         """Build a documentation scenario without copying window identity facts."""
 
@@ -865,17 +866,17 @@ class UiWindowReferenceGalleryScenario(UiBridgeStillGalleryScenario):
 
 
 @dataclass(frozen=True, slots=True)
-class StableUiWindowReferenceGalleryDeclaration(GalleryScenarioDeclarationABC):
+class StableUiWindowReferenceGallery(GalleryScenarioDeclarationABC):
     """Derive complete stable-window reference coverage from UI declarations."""
 
     def scenarios(self) -> tuple[GalleryScenarioABC, ...]:
-        declarations = UiStableWindowIdentityDeclaration.declaration_types()
+        declarations = UiStableWindowIdentity.declaration_types()
         superseded = {
             base
             for identity in declarations
             for base in identity.__bases__
-            if base is not UiStableWindowIdentityDeclaration
-            and issubclass(base, UiStableWindowIdentityDeclaration)
+            if base is not UiStableWindowIdentity
+            and issubclass(base, UiStableWindowIdentity)
         }
         return tuple(
             UiWindowReferenceGalleryScenario.from_identity(identity)
@@ -898,7 +899,7 @@ class UiContextReferenceGalleryScenario(StillGalleryScenarioABC):
 
 
 @dataclass(frozen=True, slots=True)
-class ContextualUiReferenceGalleryDeclaration(GalleryScenarioDeclarationABC):
+class ContextualUiReferenceGallery(GalleryScenarioDeclarationABC):
     """Curated task-state visuals whose mechanics derive from live declarations."""
 
     def scenarios(self) -> tuple[GalleryScenarioABC, ...]:
@@ -1603,13 +1604,13 @@ class StitchedNeuriteOverviewGalleryScenarioCatalog(GalleryScenarioCatalog):
 class StableUiWindowReferenceGalleryScenarioCatalog(GalleryScenarioCatalog):
     """Add registry-derived stable-window reference scenarios to documentation."""
 
-    declaration = StableUiWindowReferenceGalleryDeclaration()
+    declaration = StableUiWindowReferenceGallery()
 
 
 class ContextualUiReferenceGalleryScenarioCatalog(GalleryScenarioCatalog):
     """Add declaration-driven contextual task states to documentation."""
 
-    declaration = ContextualUiReferenceGalleryDeclaration()
+    declaration = ContextualUiReferenceGallery()
 
 
 class OpenHCSGalleryScenarioCatalog(
@@ -1674,7 +1675,7 @@ class GalleryReleaseContext:
 
 
 @dataclass(frozen=True, slots=True)
-class GalleryReleaseDeclaration(GalleryReleaseContext):
+class GalleryRelease(GalleryReleaseContext):
     """Authoritative release context plus website-only attribution."""
 
     dataset_attribution: GalleryDatasetAttribution
@@ -1720,7 +1721,7 @@ class GalleryReleaseRecord(GalleryReleaseContext):
     captures: tuple[GalleryScenarioReleaseRecord, ...]
 
 
-GALLERY_RELEASE = GalleryReleaseDeclaration(
+GALLERY_RELEASE = GalleryRelease(
     captured_at="2026-09-17",
     capture_contract=GalleryCaptureContract(
         surface="real OpenHCS, Napari, and Fiji/ImageJ X11 windows",

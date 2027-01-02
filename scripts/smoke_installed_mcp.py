@@ -94,7 +94,7 @@ def _assert_installed_mcp_source(health: dict) -> None:
     """Require the parent's exact application authority and SDK server module."""
 
     decoded = dataclass_from_mapping(McpServerHealthResult, health)
-    from arraypipe.mcp.server import require_mcp_server_import_authority
+    from arraypipe.mcp.dev_client_models import require_mcp_server_import_authority
     require_mcp_server_import_authority(decoded, OpenHCSRuntimeImportAuthority.current())
 
 

@@ -13,7 +13,7 @@ from python_introspect import declared_public_names
 
 
 @dataclass(frozen=True, slots=True)
-class DirectParentReferenceMeasurementFeature:
+class DirectParentReferenceMeasurementFeature(RuntimeMeasurementFeatureDeclaration):
     """Nominal identity encoded by a ``Parent_<object>`` measurement name."""
 
     parent_object_name: str
@@ -21,15 +21,9 @@ class DirectParentReferenceMeasurementFeature:
     def __post_init__(self) -> None:
         if not self.parent_object_name:
             raise ValueError("Direct parent-reference object name cannot be empty.")
-
-
-class DirectParentReferenceFeatureDeclaration(RuntimeMeasurementFeatureDeclaration):
-    """Parse and render direct parent references at their row-production owner."""
-
     declaration_key = "direct_parent_reference"
     semantic_marker_types = (DirectParentReferenceFeatureMarker,)
     prefix = "Parent_"
-
     @classmethod
     def from_feature_name(
         cls,
@@ -41,7 +35,6 @@ class DirectParentReferenceFeatureDeclaration(RuntimeMeasurementFeatureDeclarati
         if not parent_object_name:
             return None
         return DirectParentReferenceMeasurementFeature(parent_object_name)
-
     @classmethod
     def feature_name(cls, identity: object) -> str:
         if not isinstance(identity, DirectParentReferenceMeasurementFeature):
@@ -52,7 +45,7 @@ class DirectParentReferenceFeatureDeclaration(RuntimeMeasurementFeatureDeclarati
         return f"{cls.prefix}{identity.parent_object_name}"
 
 
-class ChildCountFeatureDeclaration(RuntimeMeasurementFeatureDeclaration):
+class ChildCountFeature(RuntimeMeasurementFeatureDeclaration):
     """Own the child-name grammar shared by export readers and CP producers."""
 
     declaration_key = "child_count_reference"
@@ -100,7 +93,7 @@ class CellProfilerMeasurementFeatureKind(Enum):
                 return None
             return feature_name[len(_OBJECT_COUNT_PREFIX) :].strip() or None
         if self is CellProfilerMeasurementFeatureKind.CHILD_COUNT:
-            return ChildCountFeatureDeclaration.from_feature_name(feature_name)
+            return ChildCountFeature.from_feature_name(feature_name)
         return None
 
     def feature(self, object_name: str) -> CellProfilerMeasurementFeature:
@@ -116,7 +109,7 @@ class CellProfilerMeasurementFeatureKind(Enum):
             )
         if self is CellProfilerMeasurementFeatureKind.CHILD_COUNT:
             return CellProfilerMeasurementFeature(
-                name=ChildCountFeatureDeclaration.feature_name(object_name),
+                name=ChildCountFeature.feature_name(object_name),
                 kind=self,
                 object_name=object_name.strip(),
             )

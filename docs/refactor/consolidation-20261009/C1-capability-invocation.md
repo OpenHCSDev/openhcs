@@ -1,13 +1,13 @@
 # C1: Capability invocation family
 
 **Head audited:** `openhcs` `main` at `c1ec3c5e7` (#1164). **Rules:** [00-RULES.md](00-RULES.md) (including 1a). **Step 2.**
-**Shared abstractions** ([02-SHARED-ABSTRACTIONS.md](02-SHARED-ABSTRACTIONS.md)). *Builds:* none. *Uses:* the `AgentCapabilityDeclaration` exemplar (`agent/capabilities.py`).
+**Shared abstractions** ([02-SHARED-ABSTRACTIONS.md](02-SHARED-ABSTRACTIONS.md)). *Builds:* none. *Uses:* the `AgentCapability` exemplar (`agent/capabilities.py`).
 
 ## What is wrong
 
 **A capability's execution shape is encoded as absence across seven nullable slots, and the MCP server re-derives that shape eleven times, once per slot, with a hand-written binding class beside each generated one.**
 
-- `AgentCapabilityDeclaration` (`agent/capabilities.py:1313`) carries seven `*_invocation: ClassVar[... | None] = None` slots and seven `execute_*` classmethods (`:1363-1438`), each raising `TypeError` when its slot is `None`.
+- `AgentCapability` (`agent/capabilities.py:1313`) carries seven `*_invocation: ClassVar[... | None] = None` slots and seven `execute_*` classmethods (`:1363-1438`), each raising `TypeError` when its slot is `None`.
 - `mcp/server.py` has 11 `generated_*_capability_declarations()` filters (`:591, 664, 817, 1067, 1233, 1382, 1494, 1627, 1813, 1828, 2083`), each repeating "names of the explicit bindings excluded + `isinstance(declaration.X_invocation, …)`", and pairs 10 `Mcp*BindingABC` registries with 10 `GeneratedMcp*Binding` classes. `build_server` walks the 21 resulting loops (`:2322-2468`).
 - 7 explicit server bindings supply what the declaration could own: `HealthCheckMcpToolBinding`, 4 UI list bindings (`UiListCodeDocuments/StateSurfaces/Actions/Windows`, whose declarations declare no invocation at all), `UiGetWidgetTreeMcpToolBinding` (also no invocation), `ViewerProbeMcpToolBinding` (also no invocation). 7 of 108 declarations have no invocation.
 - `to_spec()` (`:1441`) copies 21 class attributes into `AgentCapabilitySpec` (`:974`), a dataclass restating the declaration's ClassVars; 12 server call sites and the namespace call it per access.
@@ -28,7 +28,7 @@
 ## Guards
 
 `tests/unit/agent/test_capability_invocation_guards.py`:
-- no `*_invocation` attribute and no `execute_*` method on `AgentCapabilityDeclaration`; no `to_spec`/`AgentCapabilitySpec` anywhere in `openhcs/`;
+- no `*_invocation` attribute and no `execute_*` method on `AgentCapability`; no `to_spec`/`AgentCapabilitySpec` anywhere in `openhcs/`;
 - no function named `generated_*_capability_declarations` and no class named `Mcp*BindingABC`/`GeneratedMcp*Binding` in `openhcs/mcp/`;
 - no `kind =` assignment and no `cli_connection_profile` in any capability declaration;
 - every registered declaration has an `AgentCapabilityInvocation`.

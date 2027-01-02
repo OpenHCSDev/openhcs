@@ -18,7 +18,7 @@ from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactStepContext
 from arraypipe.orchestrator.dataset_step_execution import RuntimeArtifactPartitionBatchRequest
 from arraypipe.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,
@@ -569,7 +569,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
         blocks,
         *,
         invocation: NormalizedFunctionItem,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ModuleBlock, ...]:
         """Reconstruct compound settings needed by exact public compilation."""
 
@@ -628,7 +628,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
     ) -> tuple[ArtifactSpec, ...]:
         """Select the exact artifacts exported to the database."""
 
@@ -684,7 +684,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
         module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
+        step_context: ArtifactStepContext,
         artifact_inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
         """Declare the terminal database file bundle."""
