@@ -7061,7 +7061,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Selected Application.xdg_paths implementation supplies the application-name-owned XdgAppPaths value consumed by LoggingConfig.",
-        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b"
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -7474,7 +7474,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Application.qualified_name composes the application name and capability suffix used by the documented MCP operation.",
-        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b"
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -9141,7 +9141,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Application-owned log filename prefixes and extra-log classification hook define the host discovery boundary.",
-        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b"
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4"
       },
       {
         "path": "openhcs/application/__init__.py",

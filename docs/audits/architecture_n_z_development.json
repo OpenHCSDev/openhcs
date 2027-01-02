@@ -2346,7 +2346,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
-        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b",
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4",
         "role": "Generic Application declaration; OpenHCS specializes its endpoint identity, launcher and runtime imports."
       },
       {
@@ -3535,7 +3535,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
-        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b",
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4",
         "role": "Owns application-specific environment names, child-environment keys and import authority."
       },
       {

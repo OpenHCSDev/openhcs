@@ -2824,7 +2824,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "Selected ownership/source scopes: Application. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "6b4dbaa617940e19c9dc381b54615f4c9e9e39a6d8451e50f7abe14f9975739b"
+        "sha256": "613cf54596ef8e9842e6cdaeaa189480f53eb1c2f572afd075af176f72c6f6d4"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -3765,7 +3765,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/application.py",
         "role": "The kernel Application declares product identity, runtime import authority, transport and application extension packages. This ownership review does not run those launches.",
-        "sha256": "5ab24b9824ccc3fb3d0ea762a3427733aa4cd1fdf234a5123fb3abe25c9628c0",
+        "sha256": "885d9bd73283aa5c8647d8e98799fffe5125e9d757a84fae94ba63b7bcb57acd",
         "symbols": [
           "Application"
         ]
